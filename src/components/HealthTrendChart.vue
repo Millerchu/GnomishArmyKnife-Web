@@ -15,10 +15,10 @@
         <span>共 <b>{{ points.length }}</b> 点</span>
       </div>
       <div v-else class="chart-stats">
-        <span>最新 <b>{{ formatValue(latestPoint?.value) }}</b></span>
+        <span class="stat-latest">最新 <b>{{ formatValue(latestPoint?.value) }}</b></span>
         <span>最高 <b>{{ formatValue(maxValue) }}</b></span>
         <span>最低 <b>{{ formatValue(minValue) }}</b></span>
-        <span>共 <b>{{ points.length }}</b> 点</span>
+        <span class="stat-count">共 <b>{{ points.length }}</b> 点</span>
       </div>
     </div>
 
@@ -638,5 +638,33 @@ function formatPointDisplay(point) {
 .point-value-label.active {
   fill: #7bf0cc;
   font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .chart-summary-bar {
+    gap: 6px 12px;
+  }
+
+  .chart-active-value {
+    font-size: 16px;
+  }
+
+  .stat-latest,
+  .stat-count {
+    display: none;
+  }
+
+  .chart-canvas-wrap {
+    padding: 6px 2px 2px;
+  }
+
+  .axis-label,
+  .point-value-label {
+    font-size: 13px;
+  }
+
+  .ref-line-label {
+    font-size: 12px;
+  }
 }
 </style>

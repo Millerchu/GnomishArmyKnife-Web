@@ -4,11 +4,6 @@
       <span>测量 {{ summary.recordCount || 0 }}</span>
       <span>报告 {{ summary.reportCount || 0 }}</span>
       <span>就诊 {{ summary.visitCount || 0 }}</span>
-      <template #actions>
-        <button type="button" class="action-btn" :disabled="loading || submitting" @click="openCreateRecordDialog">+ 新增指标</button>
-        <button type="button" class="ghost-btn" :disabled="submitting" @click="openCreateReportDialog">+ 新增报告</button>
-        <button type="button" class="ghost-btn" :disabled="submitting" @click="openCreateVisitDialog">+ 新增就诊</button>
-      </template>
     </AppPageHeader>
 
     <section class="app-card panel-section">
@@ -17,31 +12,34 @@
           <h2 class="panel-title">指标概览</h2>
           <span v-if="summary.latestMeasureDate" class="meta-date">最近更新 {{ summary.latestMeasureDate }}</span>
         </div>
-        <div class="trend-range-switch" role="group" aria-label="趋势条数范围">
-          <button
-            v-for="limitOption in trendLimitOptions"
-            :key="limitOption"
-            class="trend-chip range-chip"
-            :class="{ active: trendLimit === limitOption }"
-            type="button"
-            @click="selectTrendLimit(limitOption)"
-          >
-            最近 {{ limitOption }} 条
-          </button>
+        <div class="overview-controls">
+          <div class="trend-range-switch" role="group" aria-label="趋势条数范围">
+            <button
+              v-for="limitOption in trendLimitOptions"
+              :key="limitOption"
+              class="trend-chip range-chip"
+              :class="{ active: trendLimit === limitOption }"
+              type="button"
+              @click="selectTrendLimit(limitOption)"
+            >
+              最近 {{ limitOption }} 条
+            </button>
+          </div>
+          <button type="button" class="action-btn compact-action-btn" :disabled="loading || submitting" @click="openCreateRecordDialog">+ 新增指标</button>
         </div>
       </div>
 
       <div v-if="loading && !records.length" class="empty-state">加载中...</div>
 
       <template v-else>
-        <!-- 4×2 整齐核心 KPI 卡片（含身高、体重、BMI、体脂、血压、静息心率、步数、睡眠），点击直接联动下方图表 -->
+        <!-- 4×2 整齐核心 KPI 卡片（含身高、体重、BMI、体脂、血压、静息心率、步数、睡眠），移动端自动隐藏暂无项 -->
         <div class="metric-grid">
           <button
             v-for="item in primaryKpiCards"
             :key="item.key"
             type="button"
             class="app-card metric-card"
-            :class="{ active: trendMetricKey === item.key }"
+            :class="{ active: trendMetricKey === item.key, 'is-empty': item.isEmpty && hasAnyPrimaryValue }"
             @click="selectTrendMetric(item.key)"
           >
             <div class="metric-card-top">
@@ -52,9 +50,26 @@
           </button>
         </div>
 
-        <!-- 其余化验与日常生理指标（全部采用 中文(英文缩写) 形式，带最新值，点击联动图表） -->
-        <div class="secondary-metrics-panel">
-          <div v-for="group in secondaryMetricGroups" :key="group.title" class="secondary-group-row">
+        <!-- 移动端折叠触发条：默认收起次级指标，避免把趋势图挤出首屏 -->
+        <div v-if="populatedSecondaryCount > 0" class="mobile-secondary-toggle-row">
+          <button
+            type="button"
+            class="mobile-secondary-toggle"
+            @click="showMobileSecondary = !showMobileSecondary"
+          >
+            <span>{{ showMobileSecondary ? '收起更多指标' : `更多化验与生理指标（${populatedSecondaryCount} 项）` }}</span>
+            <span class="toggle-arrow">{{ showMobileSecondary ? '▴' : '▾' }}</span>
+          </button>
+        </div>
+
+        <!-- 其余化验与日常生理指标（全部采用 中文(英文缩写) 形式，移动端默认折叠且隐藏空项） -->
+        <div class="secondary-metrics-panel" :class="{ 'mobile-expanded': showMobileSecondary }">
+          <div
+            v-for="group in secondaryMetricGroups"
+            :key="group.title"
+            class="secondary-group-row"
+            :class="{ 'group-all-empty': group.allEmpty }"
+          >
             <span class="secondary-group-title">{{ group.title }}</span>
             <div class="secondary-group-chips">
               <button
@@ -62,7 +77,7 @@
                 :key="item.key"
                 type="button"
                 class="trend-chip metric-value-chip"
-                :class="{ active: trendMetricKey === item.key }"
+                :class="{ active: trendMetricKey === item.key, 'chip-empty': item.latestRaw === '暂无' }"
                 @click="selectTrendMetric(item.key)"
               >
                 <span>{{ item.label }}</span>
@@ -597,6 +612,7 @@ export default {
     const activeArchiveTab = ref('reports')
     const showAllRecords = ref(false)
     const showAllReports = ref(false)
+    const showMobileSecondary = ref(false)
     const trendMetricKey = ref('weightKg')
     const trendLimit = ref(12)
     const trendPoints = ref([])
@@ -703,13 +719,15 @@ export default {
         key,
         label: config?.label || key,
         value: displayValue,
+        isEmpty: displayValue === '暂无',
         badge: key === 'bloodPressure' ? '双曲线' : ''
       }
     }))
 
-    const secondaryMetricGroups = computed(() => SECONDARY_METRIC_GROUPS.map((group) => ({
-      title: group.title,
-      items: group.keys.map((key) => {
+    const hasAnyPrimaryValue = computed(() => primaryKpiCards.value.some((item) => !item.isEmpty))
+
+    const secondaryMetricGroups = computed(() => SECONDARY_METRIC_GROUPS.map((group) => {
+      const items = group.keys.map((key) => {
         const config = METRIC_OPTIONS.find((item) => item.key === key)
         const latestVal = findLatestMetricValue(key)
         const latestRaw = config ? formatNumber(latestVal, config.decimals) : '暂无'
@@ -719,7 +737,15 @@ export default {
           latestRaw
         }
       })
-    })))
+      return {
+        title: group.title,
+        items,
+        allEmpty: items.every((item) => item.latestRaw === '暂无')
+      }
+    }))
+
+    const populatedSecondaryCount = computed(() => secondaryMetricGroups.value
+      .reduce((sum, group) => sum + group.items.filter((item) => item.latestRaw !== '暂无').length, 0))
 
     const metricOptions = METRIC_OPTIONS
     const coreMetricFields = CORE_METRIC_FIELDS
@@ -1277,12 +1303,15 @@ export default {
       activeArchiveTab,
       showAllRecords,
       showAllReports,
+      showMobileSecondary,
       visibleRecords,
       visibleReports,
       activeTrendMetric,
       latestRecord,
       primaryKpiCards,
+      hasAnyPrimaryValue,
       secondaryMetricGroups,
+      populatedSecondaryCount,
       metricOptions,
       coreMetricFields,
       trendLimitOptions,
@@ -1389,6 +1418,33 @@ export default {
   display: flex;
   align-items: baseline;
   gap: 10px;
+}
+
+.overview-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mobile-secondary-toggle-row {
+  display: none;
+}
+
+.mobile-secondary-toggle {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
 }
 
 .panel-title {
@@ -1938,7 +1994,12 @@ button:disabled {
 
 @media (max-width: 768px) {
   .health-page {
-    padding: 12px 10px 20px;
+    padding: 10px 10px 20px;
+  }
+
+  .panel-section {
+    padding: 14px 12px;
+    border-radius: 18px;
   }
 
   .panel-head,
@@ -1948,6 +2009,74 @@ button:disabled {
   .report-card-foot {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .overview-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .metric-grid {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .metric-card {
+    padding: 10px 11px;
+    border-radius: 13px;
+  }
+
+  .metric-card.is-empty,
+  .metric-badge {
+    display: none;
+  }
+
+  .metric-label {
+    font-size: 12px;
+  }
+
+  .metric-value {
+    margin-top: 4px;
+    font-size: 16.5px;
+    white-space: nowrap;
+  }
+
+  .mobile-secondary-toggle-row {
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .secondary-metrics-panel {
+    display: none;
+    padding: 8px 0 10px;
+  }
+
+  .secondary-metrics-panel.mobile-expanded {
+    display: grid;
+  }
+
+  .secondary-group-row.group-all-empty,
+  .secondary-group-title,
+  .metric-value-chip.chip-empty {
+    display: none;
+  }
+
+  .trend-panel {
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .archive-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    box-sizing: border-box;
+  }
+
+  .archive-tab-btn {
+    flex: 1 0 auto;
+    padding: 0 10px;
+    font-size: 12.5px;
   }
 
   .form-inline-grid,
