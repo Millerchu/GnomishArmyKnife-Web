@@ -4,6 +4,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import RequirementBoard from '../RequirementBoard.vue'
+import {deleteAttachment, getAttachmentBlob, uploadAttachment} from '@/api/attachment'
 import {
   createRequirementItem,
   getRequirementItemDetail,
@@ -23,12 +24,24 @@ vi.mock('@/api/requirementBoard', () => ({
   deleteRequirementItem: vi.fn()
 }))
 
+vi.mock('@/api/attachment', () => ({
+  deleteAttachment: vi.fn(),
+  getAttachmentBlob: vi.fn(),
+  uploadAttachment: vi.fn()
+}))
+
+const screenshot = {
+  id: '1994671264488833025', image: true, contentType: 'image/png',
+  originalFileName: '问题截图.png', thumbnailAvailable: true
+}
+
 function buildResponse(payload) {
-  return {data: {code: 200, message: 'success', data: payload}}
+  return {data: {code: '0', message: 'success', data: payload}}
 }
 
 function buildBoardPayload() {
   return {
+    maxScreenshotCount: 9,
     total: 2,
     statusCounts: [
       {status: 'PENDING_REVIEW', count: 1},
@@ -54,6 +67,14 @@ function buildBoardPayload() {
   }
 }
 
+async function selectScreenshot(wrapper, formSelector) {
+  const input = wrapper.get(`${formSelector} input[type="file"]`)
+  Object.defineProperty(input.element, 'files', {
+    value: [new File(['image'], screenshot.originalFileName, {type: 'image/png'})]
+  })
+  await input.trigger('change')
+}
+
 async function mountBoard(attachToBody = false, roleCode = 'ADMIN') {
   const wrapper = mount(RequirementBoard, {
     ...(attachToBody ? {attachTo: document.body} : {}),
@@ -73,6 +94,9 @@ async function mountBoard(attachToBody = false, roleCode = 'ADMIN') {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  getAttachmentBlob.mockResolvedValue({data: new Blob(['image'], {type: 'image/png'})})
+  uploadAttachment.mockResolvedValue(buildResponse(screenshot))
+  deleteAttachment.mockResolvedValue(buildResponse(null))
   listRequirementItems.mockResolvedValue(buildResponse(buildBoardPayload()))
   listRequirementApps.mockResolvedValue(buildResponse([
     {appCode: 'APP_USER_MANAGEMENT', appName: '用户管理'},
@@ -314,6 +338,95 @@ describe('RequirementBoard', () => {
     })
     expect(wrapper.emitted('notice')?.[0]).toEqual(['success', 'Bug已提交', 'Bug已共享给所有登录用户。'])
     expect(listRequirementItems).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for screenshot upload and sends the exact attachment ID when publishing', async () => {
+    let finishUpload
+    uploadAttachment.mockImplementationOnce(() => new Promise(resolve => { finishUpload = resolve }))
+    createRequirementItem.mockResolvedValue(buildResponse({id: '102', attachments: [screenshot]}))
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+    await wrapper.findAll('#requirement-form select')[1].setValue('APP_TODO_LIST')
+    await wrapper.get('#requirement-form input[type="text"], #requirement-form input:not([type])').setValue('提交截图')
+    await selectScreenshot(wrapper, '#requirement-form')
+
+    expect(wrapper.get('[form="requirement-form"]').element.disabled).toBe(true)
+    await wrapper.get('#requirement-form').trigger('submit')
+    expect(createRequirementItem).not.toHaveBeenCalled()
+
+    finishUpload(buildResponse(screenshot))
+    await flushPromises()
+    await wrapper.get('#requirement-form').trigger('submit')
+    await flushPromises()
+
+    expect(uploadAttachment).toHaveBeenCalledWith(expect.any(File), 'IMAGE', expect.any(Function))
+    expect(createRequirementItem).toHaveBeenCalledWith(expect.objectContaining({attachmentIds: [screenshot.id]}))
+    expect(deleteAttachment).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('hides the screenshot upload on older servers', async () => {
+    const {maxScreenshotCount, ...legacyBoard} = buildBoardPayload()
+    listRequirementItems.mockResolvedValue(buildResponse(legacyBoard))
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+
+    expect(wrapper.find('#requirement-form input[type="file"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows existing screenshots inline and removes a saved screenshot only through the feedback update', async () => {
+    const item = {...buildBoardPayload().list[0], progressLogs: [], attachments: [screenshot]}
+    getRequirementItemDetail.mockResolvedValue(buildResponse(item))
+    updateRequirementItem.mockResolvedValue(buildResponse({...item, version: 2, attachments: []}))
+    const wrapper = await mountBoard(false, 'USER')
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.requirement-card').trigger('click')
+    await flushPromises()
+    await wrapper.get('.attachment-gallery > button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[aria-label="原图预览"]').exists()).toBe(true)
+    expect(getAttachmentBlob).toHaveBeenCalledWith(screenshot.id, false)
+
+    await wrapper.get('.notice-plain-button').trigger('click')
+    await wrapper.get('#requirement-edit-form [title="移除"]').trigger('click')
+    expect(deleteAttachment).not.toHaveBeenCalled()
+    await wrapper.get('#requirement-edit-form').trigger('submit')
+    await flushPromises()
+
+    expect(updateRequirementItem).toHaveBeenCalledWith('100', expect.objectContaining({version: 1, attachmentIds: []}))
+    expect(wrapper.find('.attachment-gallery').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('cleans a pending screenshot when the draft closes', async () => {
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+    await selectScreenshot(wrapper, '#requirement-form')
+    await flushPromises()
+    wrapper.vm.closeFormDialog()
+    await flushPromises()
+
+    expect(deleteAttachment).toHaveBeenCalledWith(screenshot.id)
+    expect(createRequirementItem).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('cleans an upload that completes after leaving the board', async () => {
+    let finishUpload
+    uploadAttachment.mockImplementationOnce(() => new Promise(resolve => { finishUpload = resolve }))
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+    await selectScreenshot(wrapper, '#requirement-form')
+    wrapper.unmount()
+    finishUpload(buildResponse(screenshot))
+    await flushPromises()
+
+    expect(deleteAttachment).toHaveBeenCalledWith(screenshot.id)
   })
 
   it('filters the user board by feedback type', async () => {

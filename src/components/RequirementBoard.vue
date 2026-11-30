@@ -194,19 +194,19 @@
 
     <MacDialog
       v-model="showFormDialog"
-      :form-state="requirementForm"
-      :title="formMode === 'create' ? '发布反馈' : '编辑反馈'"
+      :form-state="{...createForm, attachments: createForm.attachments.map(({id}) => id)}"
+      title="发布反馈"
       subtitle="选择类型和所属应用，让这条反馈更容易被找到。"
       width="640px"
       panel-class="requirement-form-dialog"
       mobile-presentation="sheet"
-      :close-disabled="formSubmitting"
+      :close-disabled="formSubmitting || createUploading"
       @cancel="closeFormDialog"
     >
       <form id="requirement-form" class="notice-form" @submit.prevent="submitRequirementForm">
         <label>
           <span>类型</span>
-          <select v-model="requirementForm.type" required>
+          <select v-model="createForm.type" required>
             <option v-for="type in typeOptions" :key="type.value" :value="type.value">
               {{ type.label }}
             </option>
@@ -214,7 +214,7 @@
         </label>
         <label>
           <span>所属应用</span>
-          <select v-model="requirementForm.appCode" required>
+          <select v-model="createForm.appCode" required>
             <option disabled value="">请选择应用</option>
             <option v-for="app in applicationOptions" :key="app.appCode" :value="app.appCode">
               {{ app.appName }}
@@ -223,7 +223,7 @@
         </label>
         <label>
           <span>优先级</span>
-          <select v-model="requirementForm.priority" required>
+          <select v-model="createForm.priority" required>
             <option v-for="priority in priorityOptions" :key="priority.value" :value="priority.value">
               {{ priority.label }}
             </option>
@@ -231,16 +231,25 @@
         </label>
         <label>
           <span>标题</span>
-          <input v-model.trim="requirementForm.title" maxlength="100" required placeholder="一句话说清楚需求或问题">
+          <input v-model.trim="createForm.title" maxlength="100" required placeholder="一句话说清楚需求或问题">
         </label>
         <label>
           <span>详细描述 <em>可选</em></span>
-          <textarea v-model.trim="requirementForm.description" maxlength="2000" rows="5" placeholder="补充使用场景、当前问题或期待结果"></textarea>
+          <textarea v-model.trim="createForm.description" maxlength="2000" rows="5" placeholder="补充使用场景、当前问题或期待结果"></textarea>
         </label>
+        <AttachmentManager
+          v-if="maxScreenshotCount"
+          v-model="createForm.attachments"
+          title="截图"
+          :max-count="maxScreenshotCount"
+          :disabled="formSubmitting"
+          :hint="screenshotHint"
+          @uploading="createUploading = $event"
+        />
       </form>
       <template #footer>
-        <button type="submit" class="notice-primary-button" form="requirement-form" :disabled="formSubmitting">
-          {{ formSubmitting ? '保存中...' : (formMode === 'create' ? '发布' : '保存修改') }}
+        <button type="submit" class="notice-primary-button" form="requirement-form" :disabled="formSubmitting || createUploading">
+          {{ formSubmitting ? '保存中...' : '发布' }}
         </button>
       </template>
     </MacDialog>
@@ -252,7 +261,7 @@
       width="800px"
       panel-class="requirement-detail-dialog"
       mobile-presentation="fullScreen"
-      :close-disabled="detailSubmitting"
+      :close-disabled="detailSubmitting || editUploading"
       @cancel="closeDetailDialog"
     >
       <div v-if="detailLoading" class="notice-empty">正在读取反馈详情...</div>
@@ -306,8 +315,21 @@
             <span>详细描述 <em>可选</em></span>
             <textarea v-model.trim="requirementForm.description" maxlength="2000" rows="5"></textarea>
           </label>
+          <AttachmentManager
+            v-if="editScreenshotsAvailable"
+            v-model="requirementForm.attachments"
+            title="截图"
+            :max-count="maxScreenshotCount"
+            :disabled="detailSubmitting"
+            :hint="screenshotHint"
+            @uploading="editUploading = $event"
+          />
         </form>
         <p v-else class="notice-detail-description">{{ detailRequirement.description || '提交者暂未补充详细描述。' }}</p>
+        <section v-if="!detailEditing && detailRequirement.attachments?.length" class="notice-detail-images">
+          <h3>截图</h3>
+          <AttachmentGallery :key="detailRequirement.id" :attachments="detailRequirement.attachments" inline-preview />
+        </section>
 
         <section v-if="!detailEditing && isCurrentUserAdmin" class="notice-progress" aria-labelledby="requirement-progress-title">
           <div>
@@ -347,10 +369,10 @@
       </div>
       <template #footer>
         <template v-if="detailRequirement && !detailLoading">
-          <button v-if="detailEditing" type="button" class="notice-plain-button" :disabled="detailSubmitting" @click="cancelContentEdit">取消</button>
+          <button v-if="detailEditing" type="button" class="notice-plain-button" :disabled="detailSubmitting || editUploading" @click="cancelContentEdit">取消</button>
           <button v-else-if="canEditDetail" type="button" class="notice-plain-button" :disabled="detailSubmitting" @click="startContentEdit">编辑</button>
           <button v-if="canDeleteDetail && !detailEditing" type="button" class="notice-danger-button" :disabled="detailSubmitting" @click="removeRequirement">删除</button>
-          <button v-if="detailEditing" type="submit" class="notice-primary-button" form="requirement-edit-form" :disabled="detailSubmitting">
+          <button v-if="detailEditing" type="submit" class="notice-primary-button" form="requirement-edit-form" :disabled="detailSubmitting || editUploading">
             {{ detailSubmitting ? '保存中...' : '保存修改' }}
           </button>
           <button
@@ -370,8 +392,11 @@
 
 <script>
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
+import AttachmentGallery from '@/components/AttachmentGallery.vue'
+import AttachmentManager from '@/components/AttachmentManager.vue'
 import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
+import {deleteAttachment} from '@/api/attachment'
 import {
   createRequirementItem,
   deleteRequirementItem,
@@ -420,8 +445,8 @@ function extractErrorMessage(error, fallback) {
   return payload.message || payload.msg || fallback
 }
 
-function buildRequirementForm(appCode = '') {
-  return {id: null, appCode, type: 'REQUIREMENT', priority: 'MEDIUM', title: '', description: '', version: null}
+function buildRequirementForm() {
+  return {id: null, appCode: '', type: 'REQUIREMENT', priority: 'MEDIUM', title: '', description: '', version: null, attachments: []}
 }
 
 function buildProgressForm(status = 'PENDING_REVIEW') {
@@ -430,7 +455,7 @@ function buildProgressForm(status = 'PENDING_REVIEW') {
 
 export default {
   name: 'RequirementBoard',
-  components: {MacDialog},
+  components: {AttachmentGallery, AttachmentManager, MacDialog},
   props: {
     currentUser: {
       type: Object,
@@ -450,14 +475,20 @@ export default {
     // 原生 details 菜单可能延伸出浮层，展开时暂停自动隐藏。
     const openStatusMenus = new Set()
     const showFormDialog = ref(false)
-    const formMode = ref('create')
     const formSubmitting = ref(false)
+    const createForm = reactive(buildRequirementForm())
+    const createUploading = ref(false)
     const showDetailDialog = ref(false)
     const detailLoading = ref(false)
     const detailSubmitting = ref(false)
     const detailRequirement = ref(null)
     const detailEditing = ref(false)
     const requirementForm = reactive(buildRequirementForm())
+    const editUploading = ref(false)
+    const maxScreenshotCount = ref(0)
+    const editScreenshotsAvailable = computed(() => maxScreenshotCount.value > 0
+      && Array.isArray(detailRequirement.value?.attachments))
+    const screenshotHint = computed(() => `所有登录用户均可查看。最多 ${maxScreenshotCount.value} 张，每张不超过 10 MB，支持 JPG、PNG、WebP、GIF。`)
     const progressForm = reactive(buildProgressForm())
     const contentBaseline = ref('')
     // 只比较待提交字段，加载和查看/编辑模式切换不属于修改。
@@ -466,7 +497,8 @@ export default {
       type: requirementForm.type,
       priority: requirementForm.priority,
       title: requirementForm.title,
-      description: requirementForm.description
+      description: requirementForm.description,
+      attachmentIds: requirementForm.attachments.map(({id}) => id)
     })
     const contentDirty = computed(() => detailEditing.value && contentSnapshot() !== contentBaseline.value)
     const detailDirty = computed(() => Boolean(detailRequirement.value) && !detailLoading.value && (
@@ -476,6 +508,7 @@ export default {
     ))
     const query = reactive({pageNo: 1, pageSize: 50, keyword: '', status: '', appCode: '', priority: '', type: ''})
     let panelHideTimer = null
+    let detailLoadVersion = 0
 
     const totalPages = computed(() => Math.max(1, Math.ceil(boardTotal.value / query.pageSize)))
     const allStatusCount = computed(() => statusCounts.value.reduce((total, item) => total + Number(item.count || 0), 0))
@@ -484,7 +517,10 @@ export default {
     const canEditDetail = computed(() => detailRequirement.value && `${detailRequirement.value.creatorUserId}` === currentUserId.value)
     const canDeleteDetail = computed(() => canEditDetail.value || isCurrentUserAdmin.value)
 
-    const resetRequirementForm = (appCode = '') => Object.assign(requirementForm, buildRequirementForm(appCode))
+    const discardPendingScreenshots = (form) => {
+      const pending = form.attachments.filter((attachment) => attachment._pending)
+      void Promise.allSettled(pending.map(({id}) => deleteAttachment(id)))
+    }
     const resetProgressForm = (status = 'PENDING_REVIEW') => Object.assign(progressForm, buildProgressForm(status))
 
     const loadApps = async () => {
@@ -505,6 +541,8 @@ export default {
         requirements.value = Array.isArray(payload.list) ? payload.list : []
         statusCounts.value = Array.isArray(payload.statusCounts) ? payload.statusCounts : []
         boardTotal.value = Number(payload.total || 0)
+        maxScreenshotCount.value = Number.isInteger(payload.maxScreenshotCount) && payload.maxScreenshotCount > 0
+          ? payload.maxScreenshotCount : 0
       } catch (error) {
         boardError.value = extractErrorMessage(error, '用户看板暂时无法加载，请稍后重试。')
         if (!options.preserveExisting) {
@@ -642,31 +680,33 @@ export default {
     }
 
     const openCreateDialog = () => {
-      formMode.value = 'create'
-      resetRequirementForm()
+      if (showFormDialog.value) return
       closePanel()
       showFormDialog.value = true
     }
 
     const closeFormDialog = (force = false) => {
-      if (formSubmitting.value && !force) {
+      if ((formSubmitting.value || createUploading.value) && !force) {
         return
       }
+      if (!force) discardPendingScreenshots(createForm)
       showFormDialog.value = false
-      resetRequirementForm()
+      Object.assign(createForm, buildRequirementForm())
     }
 
     const submitRequirementForm = async () => {
+      if (formSubmitting.value || createUploading.value) return
       formSubmitting.value = true
       try {
         await createRequirementItem({
-          appCode: requirementForm.appCode,
-          type: requirementForm.type,
-          priority: requirementForm.priority,
-          title: requirementForm.title,
-          description: requirementForm.description || null
+          appCode: createForm.appCode,
+          type: createForm.type,
+          priority: createForm.priority,
+          title: createForm.title,
+          description: createForm.description || null,
+          ...(createForm.attachments.length ? {attachmentIds: createForm.attachments.map(({id}) => id)} : {})
         })
-        const typeName = formatType(requirementForm.type)
+        const typeName = formatType(createForm.type)
         emit('notice', 'success', `${typeName}已提交`, `${typeName}已共享给所有登录用户。`)
         closeFormDialog(true)
         await loadBoard()
@@ -678,30 +718,39 @@ export default {
     }
 
     const openDetailDialog = async (item) => {
+      if (editUploading.value || detailSubmitting.value || detailDirty.value) return
+      const version = ++detailLoadVersion
       detailRequirement.value = null
       detailEditing.value = false
+      Object.assign(requirementForm, buildRequirementForm())
       closePanel()
       showDetailDialog.value = true
       detailLoading.value = true
       try {
-        detailRequirement.value = unwrapData(await getRequirementItemDetail(item.id)) || null
+        const detail = unwrapData(await getRequirementItemDetail(item.id))
+        if (version !== detailLoadVersion) return
+        detailRequirement.value = detail || null
         resetProgressForm(detailRequirement.value?.status)
       } catch (error) {
+        if (version !== detailLoadVersion) return
         emit('notice', 'error', '读取失败', extractErrorMessage(error, '读取反馈详情失败，请稍后重试。'))
         showDetailDialog.value = false
       } finally {
-        detailLoading.value = false
+        if (version === detailLoadVersion) detailLoading.value = false
       }
     }
 
     const closeDetailDialog = (force = false) => {
-      if (detailSubmitting.value && !force) {
+      if ((detailSubmitting.value || editUploading.value) && !force) {
         return
       }
+      detailLoadVersion++
+      detailLoading.value = false
+      discardPendingScreenshots(requirementForm)
       showDetailDialog.value = false
       detailEditing.value = false
       detailRequirement.value = null
-      resetRequirementForm()
+      Object.assign(requirementForm, buildRequirementForm())
       resetProgressForm()
     }
 
@@ -716,24 +765,27 @@ export default {
         priority: detailRequirement.value.priority || 'MEDIUM',
         title: detailRequirement.value.title,
         description: detailRequirement.value.description || '',
-        version: detailRequirement.value.version
+        version: detailRequirement.value.version,
+        attachments: [...(detailRequirement.value.attachments || [])]
       })
       contentBaseline.value = contentSnapshot()
       detailEditing.value = true
     }
 
     const cancelContentEdit = async () => {
-      if (detailSubmitting.value) return
+      if (detailSubmitting.value || editUploading.value) return
       if (contentDirty.value && !await confirmDialog('当前编辑内容尚未保存，确认放弃本次修改吗？', {
         title: '放弃未保存的更改？',
         confirmText: '放弃修改',
         cancelText: '继续编辑'
       })) return
+      discardPendingScreenshots(requirementForm)
       detailEditing.value = false
-      resetRequirementForm()
+      Object.assign(requirementForm, buildRequirementForm())
     }
 
     const submitContentUpdate = async () => {
+      if (detailSubmitting.value || editUploading.value) return
       detailSubmitting.value = true
       try {
         detailRequirement.value = unwrapData(await updateRequirementItem(requirementForm.id, {
@@ -742,10 +794,12 @@ export default {
           priority: requirementForm.priority,
           title: requirementForm.title,
           description: requirementForm.description || null,
-          version: requirementForm.version
+          version: requirementForm.version,
+          ...(editScreenshotsAvailable.value ? {attachmentIds: requirementForm.attachments.map(({id}) => id)} : {})
         }))
         // 内容保存不清空进度草稿，避免切换到编辑模式前的填写被静默丢弃。
         detailEditing.value = false
+        Object.assign(requirementForm, buildRequirementForm())
         await loadBoard()
         const typeName = formatType(detailRequirement.value.type)
         emit('notice', 'success', `${typeName}已更新`, `${typeName}内容、类型和所属应用已保存。`)
@@ -826,7 +880,12 @@ export default {
     }
 
     onMounted(() => Promise.all([loadApps(), loadBoard()]))
-    onBeforeUnmount(cancelPanelHide)
+    onBeforeUnmount(() => {
+      cancelPanelHide()
+      detailLoadVersion++
+      if (!formSubmitting.value) discardPendingScreenshots(createForm)
+      if (!detailSubmitting.value) discardPendingScreenshots(requirementForm)
+    })
 
     return {
       requirements,
@@ -848,8 +907,9 @@ export default {
       query,
       totalPages,
       showFormDialog,
-      formMode,
       formSubmitting,
+      createForm,
+      createUploading,
       showDetailDialog,
       detailLoading,
       detailSubmitting,
@@ -857,6 +917,10 @@ export default {
       detailEditing,
       detailDirty,
       requirementForm,
+      editUploading,
+      editScreenshotsAvailable,
+      maxScreenshotCount,
+      screenshotHint,
       progressForm,
       canEditDetail,
       canDeleteDetail,
@@ -1633,6 +1697,15 @@ export default {
   white-space: pre-wrap;
   color: var(--theme-text-soft);
   line-height: 1.7;
+}
+
+.notice-detail-images {
+  display: grid;
+  gap: 10px;
+}
+
+.notice-detail-images h3 {
+  font-size: 14px;
 }
 
 .notice-progress {

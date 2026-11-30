@@ -5,8 +5,8 @@
         <strong>{{ title }}</strong>
         <span>{{ modelValue.length }} / {{ maxCount }}</span>
       </div>
-      <label class="attachment-upload" :class="{disabled: uploading || modelValue.length >= maxCount}">
-        <input :accept="accept" type="file" multiple :disabled="uploading || modelValue.length >= maxCount" @change="handleFiles" />
+      <label class="attachment-upload" :class="{disabled: editingLocked || modelValue.length >= maxCount}">
+        <input :accept="accept" type="file" multiple :disabled="editingLocked || modelValue.length >= maxCount" @change="handleFiles" />
         {{ uploading ? `上传中 ${progress}%` : '选择文件' }}
       </label>
     </div>
@@ -20,7 +20,7 @@
         :key="attachment.id"
         class="attachment-card"
         :class="{'is-dragging': draggingIndex === index}"
-        draggable="true"
+        :draggable="!editingLocked"
         @dragstart="startDrag(index)"
         @dragover.prevent
         @drop.prevent="dropAt(index)"
@@ -38,21 +38,21 @@
           <span>{{ formatSize(attachment.fileSize) }}</span>
         </div>
         <div class="attachment-actions">
-          <button type="button" :disabled="index === 0" title="前移" @click="move(index, -1)">←</button>
-          <button type="button" :disabled="index === modelValue.length - 1" title="后移" @click="move(index, 1)">→</button>
-          <button type="button" class="danger" title="移除" @click="remove(attachment)">×</button>
+          <button type="button" :disabled="editingLocked || index === 0" title="前移" @click="move(index, -1)">←</button>
+          <button type="button" :disabled="editingLocked || index === modelValue.length - 1" title="后移" @click="move(index, 1)">→</button>
+          <button type="button" class="danger" :disabled="editingLocked" title="移除" @click="remove(attachment)">×</button>
         </div>
       </article>
     </div>
     <div v-if="failedFiles.length" class="attachment-failures">
       <span>{{ failedFiles.length }} 个文件上传失败</span>
-      <button type="button" :disabled="uploading" @click="retryFailed">重试失败项</button>
+      <button type="button" :disabled="editingLocked || modelValue.length >= maxCount" @click="retryFailed">重试失败项</button>
     </div>
   </section>
 </template>
 
 <script>
-import {ref} from 'vue'
+import {computed, onBeforeUnmount, ref} from 'vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import {deleteAttachment, uploadAttachment} from '@/api/attachment'
 
@@ -66,6 +66,7 @@ export default {
   props: {
     modelValue: {type: Array, default: () => []},
     usageType: {type: String, default: 'IMAGE'},
+    disabled: {type: Boolean, default: false},
     maxCount: {type: Number, default: 9},
     accept: {type: String, default: 'image/jpeg,image/png,image/webp,image/gif'},
     title: {type: String, default: '附件与图片'},
@@ -78,11 +79,14 @@ export default {
     const errorMessage = ref('')
     const failedFiles = ref([])
     const draggingIndex = ref(null)
+    const editingLocked = computed(() => props.disabled || uploading.value)
+    let unmounted = false
+    onBeforeUnmount(() => { unmounted = true })
 
     const update = (items) => emit('update:modelValue', items.map((item, index) => ({...item, sortNo: index})))
 
     const uploadFiles = async (files) => {
-      if (!files.length) return
+      if (editingLocked.value || !files.length) return
       uploading.value = true
       emit('uploading', true)
       errorMessage.value = ''
@@ -100,6 +104,10 @@ export default {
           failed.push(files[index])
         }
       })
+      if (unmounted) {
+        await Promise.allSettled(uploaded.map(({id}) => deleteAttachment(id)))
+        return
+      }
       if (uploaded.length) update([...props.modelValue, ...uploaded])
       failedFiles.value = failed
       errorMessage.value = failed.length ? '部分文件上传失败，可保留成功项并重试失败项' : ''
@@ -116,21 +124,22 @@ export default {
     }
 
     const retryFailed = async () => {
-      const files = [...failedFiles.value]
-      failedFiles.value = []
+      const remaining = props.maxCount - props.modelValue.length
+      const files = failedFiles.value.slice(0, remaining)
       await uploadFiles(files)
     }
 
     const remove = async (attachment) => {
+      if (editingLocked.value) return
+      update(props.modelValue.filter((item) => item.id !== attachment.id))
       if (attachment._pending) {
         try { await deleteAttachment(attachment.id) } catch (error) { /* 延迟清理会兜底 */ }
       }
-      update(props.modelValue.filter((item) => item.id !== attachment.id))
     }
 
     const move = (index, direction) => {
       const target = index + direction
-      if (target < 0 || target >= props.modelValue.length) return
+      if (editingLocked.value || target < 0 || target >= props.modelValue.length) return
       const items = [...props.modelValue]
       ;[items[index], items[target]] = [items[target], items[index]]
       update(items)
@@ -140,7 +149,7 @@ export default {
     const dropAt = (targetIndex) => {
       const sourceIndex = draggingIndex.value
       draggingIndex.value = null
-      if (sourceIndex === null || sourceIndex === targetIndex) return
+      if (editingLocked.value || sourceIndex === null || sourceIndex === targetIndex) return
       const items = [...props.modelValue]
       const [moved] = items.splice(sourceIndex, 1)
       items.splice(targetIndex, 0, moved)
@@ -156,7 +165,7 @@ export default {
     const fileBadge = (item) => `${item.originalFileName || ''}`.split('.').pop()?.slice(0, 4).toUpperCase() || 'FILE'
 
     return {
-      uploading, progress, errorMessage, failedFiles, draggingIndex,
+      uploading, progress, errorMessage, failedFiles, draggingIndex, editingLocked,
       handleFiles, retryFailed, remove, move, startDrag, dropAt, formatSize, fileBadge
     }
   }

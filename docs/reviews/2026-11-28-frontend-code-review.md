@@ -109,7 +109,8 @@
 - **修复建议**：为全部 `/system/*` 路由统一配置 `meta: {requiresAdmin: true}`（及统一的页内无权限或跳回 `/home` 策略），并在路由表末尾增加 `{path: '/:pathMatch(.*)*', redirect: '/home'}`。
 
 ### H-08：`RequirementBoard.vue` 上传并提交图片附件，但后端需求看板未接入附件契约，截图静默丢失且残留孤儿文件
-- **整改状态（2026-11-30）：已完成（轻量方案）。** 移除需求看板前端图片上传与 `attachmentIds` 提交，不再产生孤儿文件与“截图静默丢失”。**剩余缺口：** 后端需求看板尚未提供附件字段、常量与策略，如需恢复截图需先补后端契约。
+- **整改状态（2026-11-30）：已完成前后端实现和本地联调。** 创建和编辑接收 `attachmentIds`，详情返回 `attachments`。截图复用统一附件存储，登录用户可查看，原提交者通过反馈编辑增删截图，删除反馈时关联截图进入延迟清理。取消或离开弹窗时清理未提交截图，旧后端未返回 `maxScreenshotCount` 时隐藏上传入口。
+- **联调验证**：在隔离的本地 PostgreSQL 上通过桌面浏览器发布带图反馈、移动视口跨账号查看原图、替换截图和删除反馈。未登录访问原图返回 401，其他账号直接删除截图返回 404。NAS 部署及真机验收待完成。
 - **位置**：`src/components/RequirementBoard.vue:240, 310, 313-316, 669, 682, 720, 751, 765`
 - **对照后端**：`CreateRequirementRequest.java`、`UpdateRequirementRequest.java`、`RequirementDetailVO.java`、`AttachmentConstants.java`
 - **问题分析**：前端在新建与详情编辑弹窗中均挂载 `AttachmentManager` 将截图上传至 `/attachments` 并在保存时提交 `attachmentIds`，但后端需求看板 DTO/VO 与 `AttachmentConstants` 均未定义附件字段与业务类型，Jackson 反序列化直接忽略 `attachmentIds`。用户看到“提交成功”但图片全部丢失，服务端残留未绑定的孤儿文件；且取消新增/编辑时前端也未清理 `_pending` 附件。
@@ -272,7 +273,7 @@
 | H-05 | 已完成 | `AppManagement.vue`、`DataMigration.vue`、`useHomeShell.js`、删除 `appCatalogDraft.js` / `permissionDraft.js` | 移除 localStorage 草稿回退 |
 | H-06 | 已完成（前后端） | `Register.vue`、`PasswordMemo.vue`；后端 `RegisterRequest`、`VerifyAccessRequest` | 口令加密传输、剪贴板清理 |
 | H-07 | 已完成 | `router/index.js` | 管理路由守卫 + 404 兜底 |
-| H-08 | 已完成（轻量方案） | `RequirementBoard.vue` | 移除无后端契约的附件上传；后端契约仍缺失 |
+| H-08 | 已完成（前后端，本地联调通过） | `RequirementBoard.vue`、`RequirementBoardService`、`RequirementScreenshotAccessPolicy` | 恢复截图上传、查看和编辑，支持取消清理与反馈删除联动 |
 | H-09 | 已完成 | `WorkLog.vue` | 去掉 2 倍查询；日详情逐条可编辑/删除 |
 | H-10 | 已完成 | `PersonalBills.vue`、`AiSubscriptions.vue`、`AiIntegrationsPanel.vue` | 智订角标与定位、本地日期、删除保护 |
 | H-11 | 已完成 | `useSessionRecorder.js`、`InstrumentPractice.vue`、`package.json` | 被动停录落库、未保存片段处理、门禁补齐 |
@@ -297,7 +298,7 @@
 
 ### 7.3 剩余风险
 
-1. **H-08 后端契约缺口**：需求看板截图功能已在前端下线，后端补齐附件字段、常量与策略后才能恢复。
+1. **H-08 待部署**：前后端更新后才会显示截图上传入口。旧版本未成功绑定到反馈的截图无法从反馈详情恢复。
 2. **H-02 / H-06 需前后端同时发布**：个人中心自助接口、登出吊销、RSA 加密字段依赖后端新版本，仅发前端会出现 404 / 400。
 3. **H-11 未保存片段仅存在于内存**：保存失败后刷新页面仍会丢失，已提供“重试”和导出入口兜底。
 4. **H-10 定位依赖个人账单权限**：未授权 `APP_PERSONAL_BILLS` 时只高亮支付流水，不显示账单关联区。
