@@ -29,6 +29,8 @@ describe('就诊快捷新增金额', () => {
     wrappers.push(wrapper)
     await wrapper.find('.type-picker select').setValue('HEALTH_VISIT')
     await flushPromises()
+    await wrapper.find('.field-hospitalName input').setValue('测试医院')
+    await wrapper.find('.field-chiefComplaint textarea').setValue('复查')
     await wrapper.find('#quick-create-form').trigger('submit')
     await flushPromises()
     const notice = wrapper.get('.form-error')
@@ -62,5 +64,30 @@ describe('就诊快捷新增金额', () => {
     await flushPromises()
     expect(createHealthVisit).toHaveBeenCalledWith(expect.objectContaining({amount: expected, hospitalName: '测试医院'}))
     expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it.each([
+    ['主诉、诊断摘要、治疗方案、医嘱至少填写一项。', '.field-hospitalName input', '测试医院'],
+    ['附件文件名与文件地址必须同时填写。', '.field-chiefComplaint textarea', '复查']
+  ])('本地校验拦截未满足契约的就诊记录：%s', async (message, selector, value) => {
+    const wrapper = mount(QuickCreateDialog, {
+      props: {modelValue: true, types: QUICK_CREATE_TYPES.filter(type => type.typeCode === 'HEALTH_VISIT')},
+      global: {stubs: {MacDialog: {template: '<div><slot/><slot name="footer"/></div>'}}}
+    })
+    wrappers.push(wrapper)
+    await wrapper.find('.type-picker select').setValue('HEALTH_VISIT')
+    await flushPromises()
+    await wrapper.find('.field-hospitalName input').setValue('测试医院')
+    await wrapper.find('.field-chiefComplaint textarea').setValue('复查')
+    if (message.includes('至少填写一项')) {
+      await wrapper.find('.field-chiefComplaint textarea').setValue('')
+    } else {
+      await wrapper.find('.field-caseRecordUrl input').setValue('https://example.com/a.pdf')
+    }
+    await wrapper.find(selector).setValue(selector.endsWith('input') ? value : '复查')
+    await wrapper.find('#quick-create-form').trigger('submit')
+    await flushPromises()
+    expect(createHealthVisit).not.toHaveBeenCalled()
+    expect(wrapper.get('.form-error').text()).toBe(message)
   })
 })

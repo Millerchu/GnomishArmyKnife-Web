@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import request, {LONG_TRANSFER_TIMEOUT} from '@/api/request'
 
 // 健康模块覆盖指标记录、趋势摘要、体检报告和报告上传。
 export function listHealthRecords(params) {
@@ -80,7 +80,8 @@ export function uploadHealthReportFile(file) {
   return request.post('/health-records/reports/upload', formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
-    }
+    },
+    timeout: LONG_TRANSFER_TIMEOUT
   })
 }
 

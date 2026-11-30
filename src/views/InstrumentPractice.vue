@@ -341,7 +341,19 @@
             <span>{{ tuningLabel(take) }} · {{ take.bpm }} BPM · {{ take.meter }}</span>
             <small>{{ formatDuration(take.durationMs) }} · {{ take.eventCount ?? take.events?.length ?? 0 }} 个动作</small>
             <small>完成于 {{ formatTakeCompletedAt(take.createdAt) }}</small>
+            <small v-if="unsavedTakeIds.has(String(take.id))" class="take-unsaved">尚未保存到 NAS</small>
           </div>
+          <button
+            v-if="unsavedTakeIds.has(String(take.id))"
+            class="take-retry"
+            type="button"
+            data-test="retry-take"
+            :disabled="savingTake"
+            aria-label="重试保存到 NAS"
+            @click="persistTake(take)"
+          >
+            <span>重试</span>
+          </button>
           <button
             class="take-play"
             type="button"
@@ -533,7 +545,8 @@ const meterOptions = Object.freeze(['2/4', '3/4', '4/4', '6/8'])
 const router = useRouter()
 const audio = useInstrumentAudio()
 const metronome = useMetronome({engine: audio.engine})
-const recorder = useSessionRecorder({engine: audio.engine})
+const recorder = useSessionRecorder({engine: audio.engine, onForcedStop: (take) => persistTake(take)})
+const unsavedTakeIds = ref(new Set())
 
 const currentInstrumentId = ref('guzheng')
 const instrumentSwitcherRef = ref(null)
@@ -845,7 +858,10 @@ function stopScorePlayback() {
 }
 
 async function finishRecording({announce = true} = {}) {
-  const take = recorder.stopRecording()
+  return persistTake(recorder.stopRecording(), {announce})
+}
+
+async function persistTake(take, {announce = true} = {}) {
   if (!take) {
     return null
   }
@@ -861,6 +877,9 @@ async function finishRecording({announce = true} = {}) {
     const nextTakes = recorder.takes.value.filter((item) => (
       String(item.id) !== String(take.id) && !overwritten.has(String(item.id))
     ))
+    unsavedTakeIds.value = new Set([...unsavedTakeIds.value].filter((id) => (
+      String(id) !== String(take.id) && !overwritten.has(String(id))
+    )))
     recorder.replaceTakes([...nextTakes, savedTake])
     if (announce) {
       showNotice(overwritten.size
@@ -869,7 +888,8 @@ async function finishRecording({announce = true} = {}) {
     }
     return savedTake
   } catch (error) {
-    showNotice(extractErrorMessage(error, '保存至 NAS 失败；当前页面内仍可回放或导出'))
+    unsavedTakeIds.value = new Set([...unsavedTakeIds.value, String(take.id)])
+    showNotice(extractErrorMessage(error, '保存至 NAS 失败；当前页面内仍可回放、重试保存或导出'))
     return take
   } finally {
     savingTake.value = false
@@ -880,8 +900,11 @@ async function deleteTake(take) {
   if (!take) {
     return
   }
+  const unsaved = unsavedTakeIds.value.has(String(take.id))
   const confirmed = await confirmDialog(
-    `${instrumentLabel(take.instrumentId)}练习片段将被永久删除，无法恢复。`,
+    unsaved
+      ? '这段练习片段尚未保存到 NAS，删除后无法恢复。'
+      : `${instrumentLabel(take.instrumentId)}练习片段将被永久删除，无法恢复。`,
     {
       title: '删除练习片段？',
       tone: 'danger',
@@ -890,6 +913,12 @@ async function deleteTake(take) {
     }
   )
   if (!confirmed) {
+    return
+  }
+  if (unsaved) {
+    recorder.deleteTake(take.id)
+    unsavedTakeIds.value = new Set([...unsavedTakeIds.value].filter((id) => id !== String(take.id)))
+    showNotice('未保存的练习片段已删除')
     return
   }
   try {
@@ -1063,8 +1092,15 @@ function toggleLandscapeChrome() {
   landscapeChromeHidden.value = !landscapeChromeHidden.value
 }
 
-function goHome() {
+async function goHome() {
   recorder.stopPlayback()
+  if (recorder.isRecording.value) {
+    const take = await finishRecording({announce: false})
+    if (take && unsavedTakeIds.value.has(String(take.id))) {
+      showNotice('练习片段尚未保存到 NAS，请重试保存或导出后再离开')
+      return
+    }
+  }
   router.push('/home')
 }
 
@@ -1961,6 +1997,27 @@ button {
 
 .take-delete {
   color: rgba(255, 151, 112, 0.88);
+}
+
+.take-unsaved {
+  color: rgba(255, 209, 126, 0.94);
+}
+
+.take-retry {
+  width: auto;
+  min-width: 2.65rem;
+  padding: 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 209, 126, 0.94);
+  background: var(--theme-field-surface, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.12));
+  border-radius: 0.82rem;
+}
+
+.take-retry:disabled {
+  cursor: progress;
+  opacity: 0.6;
 }
 
 .take-play svg,

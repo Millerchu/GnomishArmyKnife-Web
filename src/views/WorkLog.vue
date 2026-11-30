@@ -451,22 +451,22 @@
         </div>
         <div v-if="detailDayLogs.length" class="detail-list">
           <article
-            v-for="group in detailProjectGroups"
-            :key="group.projectCode"
+            v-for="card in detailLogCards"
+            :key="card.log.id"
             class="detail-item"
-            :class="{selected: group.logIds.includes(selectedLogId)}"
+            :class="{selected: card.log.id === selectedLogId}"
             role="button"
             tabindex="0"
-            @click="openEditDialog(group.primaryLog)"
-            @keydown.enter.prevent="openEditDialog(group.primaryLog)"
+            @click="openEditDialog(card.log)"
+            @keydown.enter.prevent="openEditDialog(card.log)"
           >
             <div class="detail-item-head">
-              <strong>{{ group.projectText }}</strong>
+              <strong>{{ card.projectText }}</strong>
               <div class="detail-item-actions">
                 <div class="detail-type-row">
                   <span
-                    v-for="type in group.types"
-                    :key="`${group.projectCode}-${type.code}`"
+                    v-for="type in card.types"
+                    :key="`${card.log.id}-${type.code}`"
                     class="detail-type-chip type-chip"
                     :class="`type-tone-${type.tone}`"
                   >{{ type.label }}</span>
@@ -474,21 +474,21 @@
                 <button
                   type="button"
                   class="detail-delete-btn"
-                  :aria-label="`删除${group.projectText}日志`"
-                  @click.stop="deleteLogEntry(group.primaryLog, `${group.projectText}日志`)"
+                  :aria-label="`删除${card.projectText}日志`"
+                  @click.stop="deleteLogEntry(card.log, `${card.projectText}日志`)"
                   @keydown.enter.stop
                 >删除</button>
               </div>
             </div>
 
             <div class="detail-meta-row">
-              <span>{{ group.logDate }}</span>
-              <span v-if="group.locationsText">{{ group.locationsText }}</span>
-              <span v-if="group.zentaoNosText">{{ group.zentaoNosText }}</span>
+              <span>{{ card.log.logDate }}</span>
+              <span v-if="card.locationText !== '-'">{{ card.locationText }}</span>
+              <span v-if="card.zentaoNoText">{{ card.zentaoNoText }}</span>
             </div>
 
             <ol class="detail-work-list">
-              <li v-for="(workItem, index) in group.workItems" :key="`${group.projectCode}-${index}`">
+              <li v-for="(workItem, index) in card.workItems" :key="`${card.log.id}-${index}`">
                 <span>{{ workItem.content }}</span>
                 <span class="work-status-badge" :class="getWorkStatusClass(workItem.status)">
                   {{ formatWorkStatus(workItem.status) }}
@@ -497,10 +497,10 @@
             </ol>
 
             <div class="detail-foot-row">
-              <span>{{ formatPersonDayText(group.personDayTotal) }}</span>
-              <span>{{ formatHoursText(group.overtimeHoursTotal) }}</span>
-              <span v-if="group.allowanceTotal">补助 {{ formatMoneyText(group.allowanceTotal) }}</span>
-              <span v-if="group.remarksText">{{ group.remarksText }}</span>
+              <span>{{ formatPersonDayText(card.personDayTotal) }}</span>
+              <span>{{ formatHoursText(card.overtimeHoursTotal) }}</span>
+              <span v-if="card.allowanceTotal">补助 {{ formatMoneyText(card.allowanceTotal) }}</span>
+              <span v-if="card.remarkText">{{ card.remarkText }}</span>
               <strong class="detail-edit-cue">编辑 ›</strong>
             </div>
           </article>
@@ -871,16 +871,21 @@ import {
   getMonthRange,
   getPreviousLogDate,
   selectPreviousLogDefaults,
-  mergeLogsByIdentity,
   parseDate,
   parseWorkItemEntries,
   serializeWorkItemEntries,
   shiftMonthByOffset
 } from '@/utils/workLogCalendar'
+import {readAuthState} from '@/utils/authStorage'
+import {
+  STANDARD_OFF_WORK_TIME,
+  calculateWeekdayOvertimeHours,
+  formatBackendOffWorkTime,
+  isWeekendDate
+} from '@/utils/workLogForm'
 
 const WEEK_TEXT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const MOBILE_MEDIA_QUERY = '(max-width: 720px)'
-const STANDARD_OFF_WORK_TIME = '18:00'
 const WORK_LOG_APP_CODE = 'APP_WORK_LOG'
 const WORK_LOG_MODULE_CODE = 'WORK_LOG'
 const TYPE_FIELD_CODE = 'typeCodes'
@@ -958,15 +963,6 @@ function toSafeIdText(value) {
   return String(value).trim()
 }
 
-function resolveLegacyRoundedUserId(userId) {
-  const normalized = toSafeIdText(userId)
-  if (!/^\d+$/.test(normalized)) {
-    return ''
-  }
-  const rounded = String(Number(normalized))
-  return rounded && rounded !== normalized ? rounded : ''
-}
-
 function unwrapData(res) {
   const payload = res?.data
   if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
@@ -1019,11 +1015,6 @@ function normalizeTimeValue(value) {
   return `${hours}:${minutes}`
 }
 
-function formatBackendOffWorkTime(value) {
-  const normalized = normalizeTimeValue(value)
-  return normalized ? `${normalized}:00` : null
-}
-
 function minutesFromTime(value) {
   const matched = normalizeTimeValue(value).match(/^(\d{2}):(\d{2})$/)
   if (!matched) {
@@ -1037,23 +1028,6 @@ function timeFromMinutes(value) {
   const hours = `${Math.floor(safeMinutes / 60)}`.padStart(2, '0')
   const minutes = `${safeMinutes % 60}`.padStart(2, '0')
   return `${hours}:${minutes}`
-}
-
-function isWeekendDate(logDate) {
-  if (!logDate) {
-    return false
-  }
-  const day = parseDate(logDate).getDay()
-  return day === 0 || day === 6
-}
-
-function calculateWeekdayOvertimeHours(offWorkTime) {
-  const offMinutes = minutesFromTime(offWorkTime)
-  const standardMinutes = minutesFromTime(STANDARD_OFF_WORK_TIME)
-  if (offMinutes == null || standardMinutes == null || offMinutes <= standardMinutes) {
-    return 0
-  }
-  return Number(((offMinutes - standardMinutes) / 60).toFixed(2))
 }
 
 function deriveOffWorkTimeFromHours(overtimeHours) {
@@ -1229,9 +1203,8 @@ export default {
   },
   setup() {
     const router = useRouter()
-    const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
+    const currentUser = readAuthState().user || {}
     const currentUserId = toSafeIdText(currentUser.id || currentUser.userId || currentUser.userid || '')
-    const legacyRoundedUserId = resolveLegacyRoundedUserId(currentUserId)
 
     const loading = ref(false)
     const submitting = ref(false)
@@ -1450,41 +1423,20 @@ export default {
 
     const selectedLog = computed(() => knownLogs.value.find((item) => item.id === selectedLogId.value) || null)
 
-    const detailProjectGroups = computed(() => {
-      const grouped = new Map()
-      detailDayLogs.value.forEach((item) => {
-        const projectCode = item.projectCode || 'NO_PROJECT'
-        if (!grouped.has(projectCode)) {
-          grouped.set(projectCode, [])
-        }
-        grouped.get(projectCode).push(item)
-      })
-      return Array.from(grouped.entries()).map(([projectCode, logs]) => {
-        const typeMap = new Map()
-        logs.flatMap((item) => formatTypeEntryList(item.typeCodes)).forEach((type) => {
-          if (!typeMap.has(type.code)) {
-            typeMap.set(type.code, type)
-          }
-        })
-        return {
-          projectCode,
-          projectText: projectCode === 'NO_PROJECT' ? '未关联项目' : formatProjectText(projectCode),
-          primaryLog: logs[0],
-          logIds: logs.map((item) => item.id),
-          logDate: logs[0]?.logDate || detailDate.value,
-          types: Array.from(typeMap.values()),
-          locationsText: joinOptionalValues(
-            logs.map((item) => formatLocationText(item.location)).filter((item) => item !== '-')
-          ),
-          zentaoNosText: joinOptionalValues(logs.map((item) => item.zentaoNo)),
-          remarksText: joinOptionalValues(logs.map((item) => item.remark)),
-          workItems: logs.flatMap((item) => item.workItems),
-          personDayTotal: logs.reduce((total, item) => total + getLogPersonDay(item), 0),
-          overtimeHoursTotal: logs.reduce((total, item) => total + toNumber(item.overtimeHours, 0), 0),
-          allowanceTotal: logs.reduce((total, item) => total + toNumber(item.businessTripAllowanceAmount, 0), 0)
-        }
-      })
-    })
+    // 同日同项目只应有一条日志；历史脏数据仍按条独立展示，保证每条都能编辑和删除。
+    const detailLogCards = computed(() => detailDayLogs.value.map((log) => ({
+      log,
+      projectText: !log.projectCode || log.projectCode === 'NO_PROJECT' ? '未关联项目' : formatProjectText(log.projectCode),
+      types: formatTypeEntryList(log.typeCodes),
+      locationText: formatLocationText(log.location),
+      zentaoNoText: joinOptionalValues([log.zentaoNo]),
+      remarkText: joinOptionalValues([log.remark]),
+      workItems: log.workItems || [],
+      personDayTotal: getLogPersonDay(log),
+      // 加班时长按日记录并同步到当天各条日志，展示单条值，不能再累加。
+      overtimeHoursTotal: toNumber(log.overtimeHours, 0),
+      allowanceTotal: toNumber(log.businessTripAllowanceAmount, 0)
+    })))
 
     watch(() => [isLeaveTypeSelected.value, ...form.workItems.map((item) => [item.content, item.personDay])], () => {
       if (!isLeaveTypeSelected.value) {
@@ -1584,12 +1536,6 @@ export default {
       return `${scene} ${formatMoneyText(item?.businessTripAllowanceAmount)}`
     }
 
-    async function requestLogsWithCompatibleUserIds(loader) {
-      const userIds = Array.from(new Set([currentUserId, legacyRoundedUserId].filter(Boolean)))
-      const responses = await Promise.all(userIds.map((userId) => loader(userId)))
-      return mergeLogsByIdentity(responses)
-    }
-
     function getDefaultOptionValue(options) {
       return options.find((item) => item.isDefault)?.value || options[0]?.value || ''
     }
@@ -1676,21 +1622,9 @@ export default {
     }
 
     async function fetchWeeklyLogs() {
-      if (!currentUserId) {
-        return
-      }
       loading.value = true
       try {
-        const list = await requestLogsWithCompatibleUserIds(async (userId) => {
-          const res = await listWorkLogs({
-            userId,
-            startDate: weekDays.value[0].date,
-            endDate: weekDays.value[6].date
-          })
-          const data = unwrapData(res)
-          const rawList = Array.isArray(data) ? data : []
-          return rawList.map(normalizeLog)
-        })
+        const list = await fetchLogsInRange(weekDays.value[0].date, weekDays.value[6].date)
         weeklyLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
       } catch (error) {
         console.error(error)
@@ -1701,21 +1635,10 @@ export default {
     }
 
     async function fetchMonthlyLogs() {
-      if (!currentUserId) {
-        return
-      }
       loading.value = true
       try {
         const range = monthRange.value
-        const list = await requestLogsWithCompatibleUserIds((userId) => listWorkLogs({
-          userId,
-          startDate: range.startDate,
-          endDate: range.endDate
-        }).then((res) => {
-          const data = unwrapData(res)
-          const rawList = Array.isArray(data) ? data : []
-          return rawList.map(normalizeLog)
-        }))
+        const list = await fetchLogsInRange(range.startDate, range.endDate)
         monthlyLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
       } catch (error) {
         console.error(error)
@@ -1726,19 +1649,8 @@ export default {
     }
 
     async function fetchDayDetails(date) {
-      if (!currentUserId) {
-        return []
-      }
       try {
-        const list = await requestLogsWithCompatibleUserIds((userId) => listWorkLogs({
-          userId,
-          startDate: date,
-          endDate: date
-        }).then((res) => {
-          const data = unwrapData(res)
-          const rawList = Array.isArray(data) ? data : []
-          return rawList.map(normalizeLog)
-        }))
+        const list = await fetchLogsInRange(date, date)
         detailDayLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
         return detailDayLogs.value
       } catch (error) {
@@ -1749,19 +1661,12 @@ export default {
     }
 
     async function fetchFormDayLogs(date, initializationId) {
-      if (!currentUserId || !date) {
+      if (!date) {
         formDayLogs.value = []
         return
       }
       try {
-        const dayLogs = await requestLogsWithCompatibleUserIds((userId) => listWorkLogs({
-          userId,
-          startDate: date,
-          endDate: date
-        }).then((res) => {
-          const data = unwrapData(res)
-          return (Array.isArray(data) ? data : []).map(normalizeLog)
-        }))
+        const dayLogs = await fetchLogsInRange(date, date)
         if (initializationId != null && !isCurrentCreateInitialization(initializationId)) return
         formDayLogs.value = dayLogs
       } catch (error) {
@@ -1773,25 +1678,21 @@ export default {
     }
 
     async function fetchYearLogs() {
-      if (!currentUserId) {
-        return
-      }
       try {
-        const list = await requestLogsWithCompatibleUserIds((userId) => listWorkLogs({
-          userId,
-          startDate: `${yearFilter.value}-01-01`,
-          endDate: `${yearFilter.value}-12-31`
-        }).then((res) => {
-          const data = unwrapData(res)
-          const rawList = Array.isArray(data) ? data : []
-          return rawList.map(normalizeLog)
-        }))
+        const list = await fetchLogsInRange(`${yearFilter.value}-01-01`, `${yearFilter.value}-12-31`)
         yearLogs.value = list
           .sort((prev, next) => parseDate(next.logDate) - parseDate(prev.logDate))
       } catch (error) {
         console.error(error)
         alert('加载年度日志失败')
       }
+    }
+
+    // 后端按登录 Token 解析用户，不再传 userId；历史上为兼容精度截断 ID 发双份请求，已无必要。
+    async function fetchLogsInRange(startDate, endDate) {
+      const res = await listWorkLogs({startDate, endDate})
+      const data = unwrapData(res)
+      return (Array.isArray(data) ? data : []).map(normalizeLog)
     }
 
     async function fetchUnfinishedWorkItems(initializationId) {
@@ -2476,10 +2377,6 @@ export default {
     })
 
     onMounted(async () => {
-      if (!currentUserId) {
-        alert('未获取到当前登录用户，请重新登录')
-        return
-      }
       await loadDictionaryOptions()
       await fetchWeeklyLogs()
     })
@@ -2508,7 +2405,7 @@ export default {
       selectedDate,
       detailDate,
       detailDayLogs,
-      detailProjectGroups,
+      detailLogCards,
       selectedLog,
       selectedLogId,
       showDayDetail,

@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import Home from '../Home.vue'
 import {getCurrentUserAccessibleApps} from '@/api/permission'
 import {getMyAvatarAttachments, saveMyAvatarAttachments} from '@/api/attachment'
-import {updateSystemUser} from '@/api/systemUser'
+import {getMyProfileApi, updateMyProfileApi} from '@/api/auth'
 import {getWeeklyBrief} from '@/api/workLog'
 import WorkLogCard from '@/components/workbench/WorkLogCard.vue'
 import {useWorkbenchAccess} from '@/composables/useWorkbenchAccess'
@@ -34,17 +34,15 @@ vi.mock('@/api/attachment', () => ({
   saveMyAvatarAttachments: vi.fn()
 }))
 
-vi.mock('@/api/systemUser', () => ({
-  listSystemUsers: vi.fn(),
-  updateSystemUser: vi.fn()
+vi.mock('@/api/auth', () => ({
+  changePasswordApi: vi.fn(),
+  getPasswordPublicKeyApi: vi.fn(),
+  getMyProfileApi: vi.fn(),
+  updateMyProfileApi: vi.fn(),
+  logoutApi: vi.fn()
 }))
 
 vi.mock('@/api/workLog', () => ({listUnfinishedWorkItems: vi.fn(async () => ({data: {data: []}})), getWeeklyBrief: vi.fn(async () => ({data: {data: []}}))}))
-
-vi.mock('@/api/auth', () => ({
-  changePasswordApi: vi.fn(),
-  getPasswordPublicKeyApi: vi.fn()
-}))
 
 vi.mock('@/utils/rsaEncrypt', () => ({
   encryptPasswordByPublicKey: vi.fn(() => 'encrypted-password')
@@ -143,7 +141,7 @@ describe('Home mobile behavior', () => {
     const card = wrapper.findComponent(WorkLogCard).vm.$.uid
     let finish
     getCurrentUserAccessibleApps.mockReturnValueOnce(new Promise(resolve => {finish = resolve}))
-    updateSystemUser.mockResolvedValue(buildApiResponse({id: '1001', username: 'mobile-user', displayName: '新昵称'}))
+    updateMyProfileApi.mockResolvedValue(buildApiResponse({id: '1001', username: 'mobile-user', displayName: '新昵称'}))
     saveMyAvatarAttachments.mockResolvedValue(buildApiResponse([]))
     wrapper.vm.profileForm.displayName = '新昵称'
     await wrapper.vm.submitProfile(); await flushPromises()

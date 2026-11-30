@@ -25,11 +25,13 @@ const routes = [
     {path: '/health', component: () => import('../views/HealthRecord.vue')},
     {path: '/work-log', component: () => import('../views/WorkLog.vue')},
     {path: '/instrument-practice', component: () => import('../views/InstrumentPractice.vue')},
-    {path: '/system/users', component: () => import('../views/UserManagement.vue')},
-    {path: '/system/apps', component: () => import('../views/AppManagement.vue')},
-    {path: '/system/permissions', component: () => import('../views/PermissionManagement.vue')},
-    {path: '/system/data-migrations', component: () => import('../views/DataMigration.vue')},
-    {path: '/system/dictionaries', component: () => import('../views/DataDictionary.vue')}
+    {path: '/system/users', meta: {requiresAdmin: true}, component: () => import('../views/UserManagement.vue')},
+    {path: '/system/apps', meta: {requiresAdmin: true}, component: () => import('../views/AppManagement.vue')},
+    {path: '/system/permissions', meta: {requiresAdmin: true}, component: () => import('../views/PermissionManagement.vue')},
+    {path: '/system/data-migrations', meta: {requiresAdmin: true}, component: () => import('../views/DataMigration.vue')},
+    {path: '/system/dictionaries', meta: {requiresAdmin: true}, component: () => import('../views/DataDictionary.vue')},
+    // 未匹配路径统一回到首页，避免登录后渲染无导航白屏。
+    {path: '/:pathMatch(.*)*', redirect: '/home'}
 ]
 
 const router = createRouter({

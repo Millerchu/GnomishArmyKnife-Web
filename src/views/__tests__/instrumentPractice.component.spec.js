@@ -5,7 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {MAX_PERSISTED_TAKES_PER_INSTRUMENT} from '@/features/instrument-practice/audio/sessionRecorder.js'
 import InstrumentPractice from '../InstrumentPractice.vue'
-import {deleteInstrumentPracticeScore, getInstrumentPracticeTake, listInstrumentPracticeScores, saveInstrumentPracticeScore} from '@/api/instrumentPractice.js'
+import {createInstrumentPracticeTake, deleteInstrumentPracticeScore, deleteInstrumentPracticeTake, getInstrumentPracticeTake, listInstrumentPracticeScores, saveInstrumentPracticeScore} from '@/api/instrumentPractice.js'
 import {__instrumentPracticeMocks} from '@/features/instrument-practice/composables/index.js'
 
 const routerPush = vi.fn()
@@ -66,6 +66,7 @@ vi.mock('@/features/instrument-practice/composables/index.js', async () => {
       metronome.isRunning.value = false
     })
   }
+  let recorderOptions = {}
   const recorder = {
     takes: ref([]),
     isRecording: ref(false),
@@ -114,7 +115,9 @@ vi.mock('@/features/instrument-practice/composables/index.js', async () => {
       recorder.isPlaybackPaused.value = false
       return true
     }),
-    deleteTake: vi.fn(),
+    deleteTake: vi.fn((takeId) => {
+      recorder.takes.value = recorder.takes.value.filter((take) => String(take.id) !== String(takeId))
+    }),
     replaceTakes: vi.fn((takes) => {
       recorder.takes.value = takes
     }),
@@ -126,8 +129,11 @@ vi.mock('@/features/instrument-practice/composables/index.js', async () => {
   return {
     useInstrumentAudio: () => audio,
     useMetronome: () => metronome,
-    useSessionRecorder: () => recorder,
-    __instrumentPracticeMocks: {audio, metronome, recorder}
+    useSessionRecorder: (options) => {
+      recorderOptions = options || {}
+      return recorder
+    },
+    __instrumentPracticeMocks: {audio, metronome, recorder, forcedStop: (take) => recorderOptions.onForcedStop?.(take)}
   }
 })
 
@@ -542,6 +548,80 @@ describe('随身乐器页面流程', () => {
     expect(wrapper.get('.instrument-practice-page').classes()).not.toContain('chrome-hidden')
     expect(wrapper.get('.practice-header').attributes('aria-hidden')).toBe('false')
     expect(wrapper.get('.landscape-chrome-toggle').text()).toContain('隐藏控件')
+    wrapper.unmount()
+  })
+})
+
+describe('练习片段持久化', () => {
+  const localTake = {id: 'local-uuid', instrumentId: 'guzheng', tuningId: 'd-pentatonic', bpm: 80, meter: '4/4', durationMs: 1000, events: [], createdAt: 1}
+
+  it('自动停录或切后台被动结束的录音同样保存至 NAS', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    __instrumentPracticeMocks.recorder.takes.value = [localTake]
+
+    __instrumentPracticeMocks.forcedStop(localTake)
+    await flushPromises()
+
+    expect(createInstrumentPracticeTake).toHaveBeenCalledWith(localTake)
+    expect(__instrumentPracticeMocks.recorder.takes.value.map(take => take.id)).toEqual([101])
+    wrapper.unmount()
+  })
+
+  it('保存失败的片段标记为未保存：删除只移除本地记录，不请求后端', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    __instrumentPracticeMocks.recorder.takes.value = [localTake]
+    createInstrumentPracticeTake.mockRejectedValueOnce(new Error('网络不可用'))
+
+    __instrumentPracticeMocks.forcedStop(localTake)
+    await flushPromises()
+    await wrapper.get('button[aria-label="打开已保存的练习录音列表"]').trigger('click')
+    expect(wrapper.get('.take-card').text()).toContain('尚未保存到 NAS')
+
+    await wrapper.get('button[aria-label="删除片段"]').trigger('click')
+    await flushPromises()
+    expect(confirmDialogMock).toHaveBeenLastCalledWith(expect.stringContaining('尚未保存到 NAS'), expect.anything())
+    expect(__instrumentPracticeMocks.recorder.deleteTake).toHaveBeenCalledWith('local-uuid')
+    expect(deleteInstrumentPracticeTake).not.toHaveBeenCalled()
+    expect(wrapper.find('.take-card').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('保存失败的片段可重试保存，成功后移除未保存标记', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    __instrumentPracticeMocks.recorder.takes.value = [localTake]
+    createInstrumentPracticeTake.mockRejectedValueOnce(new Error('网络不可用'))
+
+    __instrumentPracticeMocks.forcedStop(localTake)
+    await flushPromises()
+    await wrapper.get('button[aria-label="打开已保存的练习录音列表"]').trigger('click')
+    expect(wrapper.get('.take-card').text()).toContain('尚未保存到 NAS')
+
+    await wrapper.get('[data-test="retry-take"]').trigger('click')
+    await flushPromises()
+    expect(createInstrumentPracticeTake).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.take-card').text()).not.toContain('尚未保存到 NAS')
+    expect(wrapper.find('[data-test="retry-take"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('录制中返回首页先保存片段；保存失败时留在当前页', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    __instrumentPracticeMocks.recorder.isRecording.value = true
+    createInstrumentPracticeTake.mockRejectedValueOnce(new Error('网络不可用'))
+
+    await wrapper.get('.back-button').trigger('click')
+    await flushPromises()
+    expect(routerPush).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('练习片段尚未保存到 NAS，请重试保存或导出后再离开')
+
+    __instrumentPracticeMocks.recorder.isRecording.value = true
+    await wrapper.get('.back-button').trigger('click')
+    await flushPromises()
+    expect(routerPush).toHaveBeenCalledWith('/home')
     wrapper.unmount()
   })
 })

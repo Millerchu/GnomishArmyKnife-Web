@@ -21,6 +21,15 @@ export function logoutApi() {
   return request.post('/auth/logout')
 }
 
+// 个人中心自助读写当前登录用户资料，普通用户可用。
+export function getMyProfileApi() {
+  return request.get('/auth/profile')
+}
+
+export function updateMyProfileApi(data) {
+  return request.put('/auth/profile', data)
+}
+
 export function changePasswordApi(data) {
   return request.post('/auth/change-password', data)
 }

@@ -55,7 +55,7 @@
             <header><div><strong>{{ formatDay(group.date) }}</strong><span>{{ formatWeekday(group.date) }}</span></div><p>支 {{ formatCurrency(group.expense) }} · 收 {{ formatCurrency(group.income) }}</p></header>
             <button v-for="item in group.items" :key="item.id" class="bill-row" type="button" @click="openEditBillDialog(item)">
               <span class="category-icon" :style="categoryStyle(item.categoryName)">{{ categoryIcon(item.categoryName) }}</span>
-              <span class="bill-copy"><b>{{ item.categoryName }}<small v-if="item.sourceType === 'TRAVEL_RECORD'"> · 行程{{ item.sourceEntry === 'REFUND' ? '退款' : '支出' }} ↗</small><small v-else-if="item.sourceType === 'FUEL_RECORD'"> · 油耗支出 ↗</small><small v-else-if="item.sourceType === 'HEALTH_VISIT'"> · 就诊支出 ↗</small><small v-else-if="item.amount < 0"> · 退款冲减</small></b><small>{{ item.merchantName || item.note || '未填写说明' }}</small></span>
+              <span class="bill-copy"><b>{{ item.categoryName }}<small v-if="item.sourceType === 'TRAVEL_RECORD'"> · 行程{{ item.sourceEntry === 'REFUND' ? '退款' : '支出' }} ↗</small><small v-else-if="item.sourceType === 'FUEL_RECORD'"> · 油耗支出 ↗</small><small v-else-if="item.sourceType === 'HEALTH_VISIT'"> · 就诊支出 ↗</small><small v-else-if="item.sourceType === 'AI_SUBSCRIPTION'"> · 智订支付{{ item.sourceEntry === 'REFUND' ? '退款' : '' }} ↗</small><small v-else-if="item.amount < 0"> · 退款冲减</small></b><small>{{ item.merchantName || item.note || '未填写说明' }}</small></span>
               <span class="bill-meta"><b :class="item.billType === 'EXPENSE' ? 'expense' : 'income'">{{ formatBillAmount(item) }}</b><small>{{ [item.paymentMethod, item.accountName].filter(Boolean).join(' · ') || '未选账户' }}</small></span>
             </button>
           </section>
@@ -174,6 +174,7 @@ import PersonalBankCardManager from '@/components/personal-bills/PersonalBankCar
 import { confirmDialog } from '@/components/systemDialog'
 import { createAnnualBudget, createPersonalBill, deleteAnnualBudget, deletePersonalBill, getPersonalBillSummary, listAnnualBudgets, listPersonalBills, updateAnnualBudget, updatePersonalBill } from '@/api/personalBills'
 import { listDataDictionaryOptionsByUsage } from '@/api/dataDictionary'
+import { localToday } from '@/utils/growthRecords'
 
 const router = useRouter()
 const route = useRoute()
@@ -202,7 +203,7 @@ const amountExpression = ref('')
 const amountInput = ref(null)
 
 const currentMonth = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` }
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localToday()
 const query = reactive({ month: /^\d{4}-(0[1-9]|1[0-2])$/.test(route.query.month || '') ? route.query.month : currentMonth(), currency: initialCurrency, travelRecordId: /^\d+$/.test(route.query.travelRecordId || '') ? route.query.travelRecordId : undefined, billType: '', categoryName: '', keyword: '', pageNo: 1, pageSize: 20 })
 const summary = reactive({ currentMonthExpense: 0, currentMonthIncome: 0, currentMonthBalance: 0, currentYearExpense: 0, annualBudgetAmount: 0, annualBudgetUsed: 0, annualBudgetRemaining: 0, annualBudgetUsageRate: 0, monthComparison: {}, dailyTrend: [] })
 const categoryDistribution = ref([])
@@ -306,12 +307,12 @@ async function submitBillDialog(keepOpen) {
     if (keepOpen && billDialogMode.value === 'create') { resetBillForm(); billBaselineKey.value += 1; nextTick(() => amountInput.value?.focus()) } else showBillDialog.value = false
   } catch (error) { window.alert(error?.response?.data?.message || '保存账单失败') } finally { submitting.value = false }
 }
-async function removeBill(item) { if (!item || !await confirmDialog('这笔账单将被永久删除。', { title: '删除账单？', confirmText: '删除账单' })) return; await deletePersonalBill(item.id); showBillDialog.value = false; await loadBills() }
+async function removeBill(item) { if (!item || submitting.value || !await confirmDialog('这笔账单将被永久删除。', { title: '删除账单？', confirmText: '删除账单' })) return; submitting.value = true; try { await deletePersonalBill(item.id); showBillDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '删除账单失败') } finally { submitting.value = false } }
 function openCreateBudgetDialog() { budgetDialogMode.value = 'create'; editingBudget.value = null; Object.assign(budgetForm, { year: selectedYear.value, categoryName: budgetCategoryOptions.value[0]?.value || '', budgetName: '', annualLimit: 0, alertThreshold: 0.8, note: '' }); showBudgetDialog.value = true }
 function showBudgetManager() { activeView.value = 'stats'; window.requestAnimationFrame(() => document.querySelector('.budget-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }
 function openEditBudgetDialog(item) { budgetDialogMode.value = 'edit'; editingBudget.value = item; Object.assign(budgetForm, { year: item.year || selectedYear.value, categoryName: item.categoryName, budgetName: item.budgetName || item.categoryName, annualLimit: item.annualLimit, alertThreshold: item.alertThreshold, note: item.note || '' }); showBudgetDialog.value = true }
 async function submitBudgetDialog() { budgetSubmitting.value = true; try { const payload = { ...budgetForm }; if (budgetDialogMode.value === 'create') await createAnnualBudget(payload); else await updateAnnualBudget(editingBudget.value.id, payload); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '保存预算失败') } finally { budgetSubmitting.value = false } }
-async function removeBudget(item) { if (!item || !await confirmDialog('这项年度预算将被永久删除。', { title: '删除预算？', confirmText: '删除预算' })) return; await deleteAnnualBudget(item.id); showBudgetDialog.value = false; await loadBills() }
+async function removeBudget(item) { if (!item || budgetSubmitting.value || !await confirmDialog('这项年度预算将被永久删除。', { title: '删除预算？', confirmText: '删除预算' })) return; budgetSubmitting.value = true; try { await deleteAnnualBudget(item.id); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '删除预算失败') } finally { budgetSubmitting.value = false } }
 
 const formatAmount = value => Number(value || 0).toFixed(2)
 const formatCurrency = value => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: query.currency }).format(Number(value || 0))

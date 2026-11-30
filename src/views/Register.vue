@@ -19,7 +19,8 @@
           type="password"
           minlength="6"
           maxlength="64"
-          placeholder="注册密码（initialPassword）"
+          placeholder="注册密码"
+          autocomplete="new-password"
           required
           :disabled="loading"
         />
@@ -80,11 +81,20 @@
 <script>
 import {reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import {registerApi} from '@/api/auth'
+import {getPasswordPublicKeyApi, registerApi} from '@/api/auth'
+import {encryptPasswordByPublicKey} from '@/utils/rsaEncrypt'
 
 function extractErrorMessage(error, fallback) {
   const data = error?.response?.data || {}
   return data.message || data.msg || fallback
+}
+
+function unwrapData(res) {
+  const payload = res?.data
+  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+    return payload.data
+  }
+  return payload
 }
 
 export default {
@@ -126,19 +136,17 @@ export default {
 
       loading.value = true
       try {
-        const payload = {
+        const keyRes = await getPasswordPublicKeyApi()
+        const publicKey = (unwrapData(keyRes) || {}).publicKey || ''
+        const encryptedPassword = encryptPasswordByPublicKey(form.password, publicKey)
+
+        await registerApi({
           username: form.username,
-          password: form.password,
-          initialPassword: form.password,
+          encryptedPassword,
           displayName: form.displayName,
           phone: form.phone,
-          email: form.email,
-          roleCode: 'USER',
-          status: 'ENABLED',
-          enabled: true
-        }
-
-        await registerApi(payload)
+          email: form.email
+        })
 
         alert('注册成功，请登录')
         router.push('/login')

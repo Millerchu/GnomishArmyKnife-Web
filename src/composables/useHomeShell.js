@@ -3,8 +3,7 @@ import {unwrapData} from '@/utils/workbenchApps'
 
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
-import {changePasswordApi, getPasswordPublicKeyApi} from '@/api/auth'
-import {listSystemUsers, updateSystemUser} from '@/api/systemUser'
+import {changePasswordApi, getPasswordPublicKeyApi, getMyProfileApi, logoutApi, updateMyProfileApi} from '@/api/auth'
 import {clearAuthState, readAuthState, writeAuthState} from '@/utils/authStorage'
 import {encryptPasswordByPublicKey} from '@/utils/rsaEncrypt'
 import {getMyAvatarAttachments, saveMyAvatarAttachments} from '@/api/attachment'
@@ -220,25 +219,7 @@ export default function useHomeShell() {
   }
 
   const loadCurrentUserProfile = async () => {
-    const currentUser = normalizeCurrentUser(user.value || {})
-    if (!currentUser.username && !currentUser.id) {
-      return
-    }
-
-    const res = await listSystemUsers({
-      pageNo: 1,
-      pageSize: 100,
-      keyword: currentUser.username || ''
-    })
-    const payload = unwrapData(res) || {}
-    const rawList = payload.list || payload.records || payload.rows || payload.items || []
-    const list = Array.isArray(rawList) ? rawList.map((item) => normalizeCurrentUser(item)) : []
-    const profile = list.find((item) => {
-      if (currentUser.id !== null && currentUser.id !== undefined) {
-        return `${item.id}` === `${currentUser.id}`
-      }
-      return item.username === currentUser.username
-    }) || {}
+    const profile = normalizeCurrentUser(unwrapData(await getMyProfileApi()) || {})
 
     if (!profile.username && !profile.displayName && !profile.phone && !profile.email) {
       return
@@ -248,7 +229,9 @@ export default function useHomeShell() {
     clearSurfaceNotice()
   }
 
-  const logout = () => {
+  const logout = async () => {
+    // 先吊销服务端 Token；即使请求失败也要清理本地登录态。
+    await logoutApi().catch(() => {})
     clearAuthState(localStorage)
     router.push('/login')
   }
@@ -406,25 +389,11 @@ export default function useHomeShell() {
   const submitProfile = async () => {
     dialogLoading.value = true
     try {
-      const currentUser = normalizeCurrentUser(user.value || {})
-      if (currentUser.id === null || currentUser.id === undefined) {
-        throw new Error('当前用户ID缺失，无法更新个人信息')
-      }
-
-      const payload = {
-        username: profileForm.username,
+      const res = await updateMyProfileApi({
         displayName: profileForm.displayName,
         phone: profileForm.phone,
-        email: profileForm.email,
-        roleCode: currentUser.roleCode || 'USER',
-        status: currentUser.status || 'ENABLED',
-        enabled: typeof currentUser.enabled === 'boolean'
-          ? currentUser.enabled
-          : (currentUser.status || 'ENABLED') === 'ENABLED',
-        remark: currentUser.remark || ''
-      }
-
-      const res = await updateSystemUser(currentUser.id, payload)
+        email: profileForm.email
+      })
       const avatarResponse = await saveMyAvatarAttachments(profileAvatarAttachments.value.map((item) => item.id))
       avatarAttachments.value = Array.isArray(unwrapData(avatarResponse)) ? unwrapData(avatarResponse) : []
       const savedUser = normalizeCurrentUser(unwrapData(res) || {})

@@ -51,26 +51,30 @@
         </header>
         <RequestErrorMessage v-if="loadError" class="form-error" :message="loadError" :error="loadFailure" />
         <div class="field-grid">
-          <template v-for="field in visibleFields" :key="field.key">
+          <template v-for="field in visibleFields" :key="field.selectKey ? `${field.key}-${field.selectKey}` : field.key">
           <BillFundingAccount v-if="field.type === 'bill-funding-account'" class="form-field field-accountName"
             v-model:bank-card-id="form.bankCardId" v-model:account-name="form.accountName" />
           <label v-else class="form-field" :class="[{'wide-field': ['textarea', 'work-items'].includes(field.type)}, `field-${field.key}`]">
             <span>{{ field.label }}<b v-if="field.required && !(isWorkLogLeave && field.key === 'workItems')"> *</b></span>
             <textarea v-if="field.type === 'textarea'" v-model.trim="form[field.key]" :rows="field.rows || 3" :maxlength="field.maxlength" :placeholder="field.placeholder" @change="handleFieldChange(field)" />
-            <select v-else-if="field.type === 'select'" v-model="form[field.key]" :required="field.required">
+            <select v-else-if="field.type === 'select'" v-model="form[field.key]" :required="field.required" @change="handleFieldChange(field)">
               <option v-for="option in field.options" :key="option[0]" :value="option[0]">{{ option[1] }}</option>
             </select>
-            <select v-else-if="field.type === 'package-select'" v-model="form[field.key]" :required="field.required" :disabled="loadingDependencies">
-              <option value="">{{ loadingDependencies ? '正在加载软件列表...' : '请选择所属软件' }}</option>
-              <option v-for="item in packages" :key="item.id" :value="item.id">{{ item.softwareName || item.name }}</option>
+            <select v-else-if="field.type === 'fuel-vehicle-select'" v-model="form.vehicleName" required :disabled="loadingDependencies" @change="handleFieldChange(field)">
+              <option value="">{{ fuelVehiclePlaceholder }}</option>
+              <option v-for="item in fuelVehicles" :key="item.id || item.vehicleName" :value="item.vehicleName">{{ item.vehicleName }}</option>
+            </select>
+            <select v-else-if="field.type === 'health-visit-select'" v-model="form.visitId" :disabled="loadingDependencies" @change="handleFieldChange(field)">
+              <option value="">{{ healthVisitPlaceholder }}</option>
+              <option v-for="item in healthVisits" :key="item.id" :value="String(item.id)">{{ item.visitDate }} · {{ item.hospitalName }}</option>
             </select>
             <select v-else-if="field.type === 'child-select'" v-model="form.childId" required :disabled="loadingDependencies || !growthChildren.length">
               <option value="">{{ childPickerPlaceholder }}</option>
               <option v-for="child in growthChildren" :key="child.id" :value="String(child.id)">{{ child.name }}</option>
             </select>
-            <select v-else-if="field.type === 'dictionary-select'" v-model="form[field.key]" :required="field.required" :disabled="loadingDependencies || !dictionaryOptions[field.key]?.length">
-              <option value="">{{ loadingDependencies ? '正在加载字典...' : (dictionaryOptions[field.key]?.length ? '请选择' : '暂无可用字典项') }}</option>
-              <option v-for="item in dictionaryOptions[field.key]" :key="item.value" :value="item.value">{{ item.label }}</option>
+            <select v-else-if="field.type === 'dictionary-select'" v-model="form[field.key]" :required="field.required" :disabled="loadingDependencies || !selectOptions(field).length" @change="handleFieldChange(field)">
+              <option value="">{{ loadingDependencies ? '正在加载字典...' : (selectOptions(field).length ? '请选择' : '暂无可用字典项') }}</option>
+              <option v-for="item in selectOptions(field)" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
             <div v-else-if="field.type === 'dictionary-multi'" class="dictionary-checks">
               <label v-for="item in dictionaryOptions[field.key]" :key="item.value" :class="{selected: form[field.key]?.includes(item.value)}">
@@ -134,21 +138,23 @@ import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import {createWorkLog, listWorkLogs} from '@/api/workLog'
 import {createPasswordMemo} from '@/api/passwordMemo'
 import {createTodoTask} from '@/api/todoList'
-import {createFuelRecord} from '@/api/fuelStats'
+import {createFuelRecord, listFuelVehicles} from '@/api/fuelStats'
 import {createWowCharacter} from '@/api/wowCharacter'
 import {createAnnualBudget, createPersonalBill} from '@/api/personalBills'
 import BillFundingAccount from '@/components/personal-bills/BillFundingAccount.vue'
 import {createKnowledgeEntry} from '@/api/knowledgeBase'
-import {createSoftwarePackage, createSoftwareVersion, listSoftwarePackages} from '@/api/softwareRepo'
 import {dentalCleaningPayload} from '@/utils/dentalCleaning'
 import {buildCoreMetricPayload, validateCoreMetricForm} from '@/utils/healthMetrics'
-import {createDentalCleaning, createHealthRecord, createHealthReport, createHealthVisit} from '@/api/healthRecord'
+import {createDentalCleaning, createHealthRecord, createHealthReport, createHealthVisit, listHealthVisits} from '@/api/healthRecord'
 import {createGrowthChild, createGrowthMeasurement, createGrowthVaccination, createGrowthMilestone, listGrowthChildren} from '@/api/growthRecords'
 import {createTravelRecord} from '@/api/travelRecords'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {serializeWorkItemEntries, getPreviousLogDate, selectPreviousLogDefaults} from '@/utils/workLogCalendar'
 import {growthPayload, hasGrowthMeasurement, localToday} from '@/utils/growthRecords'
 import {travelPayload, validateTravelRecord} from '@/utils/travelRecords'
+import {applyFuelVehicleDefaults, fuelEnergyFieldLabels, fuelEnergyOptions, fuelRecordPayload, normalizeFuelVehicle, resolveFuelEnergyType, validateFuelRecord} from '@/utils/fuelRecordForm'
+import {calculateWeekdayOvertimeHours, formatBackendOffWorkTime, isWeekendDate, WORK_LOG_TYPE_CODES} from '@/utils/workLogForm'
+import {getAllowedFactionsByRaceCode, getAllowedRaceCodesByClassCode, getAllowedSpecCodesByClassCode} from '@/constants/wowCharacterRules'
 import {getPresetIconSvg} from '@/constants/appIconLibrary'
 
 const props = defineProps({
@@ -168,8 +174,10 @@ const submitError = ref('')
 const loadError = ref('')
 const submitFailure = shallowRef(null)
 const loadFailure = shallowRef(null)
-const packages = ref([])
+const fuelVehicles = ref([])
+const healthVisits = ref([])
 const growthChildren = ref([])
+const workLogRemainingPersonDay = ref(1)
 const dictionaryOptions = reactive({})
 const form = reactive({})
 const initialSnapshot = ref('{}')
@@ -185,14 +193,50 @@ const childPickerPlaceholder = computed(() => {
   if (loadError.value) return '宝宝档案加载失败'
   return growthChildren.value.length ? '请选择宝宝' : '请先选择「新增宝宝档案」'
 })
-const isWorkLogLeave = computed(() => activeType.value?.api === 'workLog' && form.typeCodes?.includes('LEAVE'))
+const isWorkLogLeave = computed(() => activeType.value?.api === 'workLog' && form.typeCodes?.includes(WORK_LOG_TYPE_CODES.LEAVE))
+const isWorkLogWeekend = computed(() => isWeekendDate(form.logDate))
+const hasWorkLogCityTrip = computed(() => Boolean(form.typeCodes?.includes(WORK_LOG_TYPE_CODES.CITY_BUSINESS_TRIP)))
+const hasWorkLogOutOfCityTrip = computed(() => Boolean(form.typeCodes?.includes(WORK_LOG_TYPE_CODES.OUT_OF_CITY_BUSINESS_TRIP) || form.typeCodes?.includes(WORK_LOG_TYPE_CODES.LEGACY_BUSINESS_TRIP)))
+const currentFuelVehicle = computed(() => fuelVehicles.value.find((item) => item.vehicleName === form.vehicleName) || null)
+const fuelVehiclePlaceholder = computed(() => {
+  if (loadingDependencies.value) return '正在加载车辆...'
+  if (loadError.value) return '车辆加载失败'
+  return fuelVehicles.value.length ? '请选择车辆' : '请先在油耗统计中维护车辆'
+})
+const healthVisitPlaceholder = computed(() => {
+  if (loadingDependencies.value) return '正在加载就诊记录...'
+  return healthVisits.value.length ? '不关联' : '不关联（暂无就诊记录）'
+})
 const visibleFields = computed(() => {
   const type = activeType.value
   const fields = type?.fields || []
   if (type?.api === 'workLog') {
-    return fields.filter(field => field.key === 'personDay' ? isWorkLogLeave.value :
-      !isWorkLogLeave.value || !['projectCode', 'location'].includes(field.key))
+    const weekend = isWorkLogWeekend.value
+    return fields.filter(field => {
+      if (field.key === 'personDay') return isWorkLogLeave.value
+      if (isWorkLogLeave.value) return !['projectCode', 'location', 'businessTripAllowanceScene', 'businessTripReimbursed'].includes(field.key)
+      if (field.key === 'offWorkTime') return !weekend
+      if (field.key === 'overtimeHours') return weekend
+      if (field.key === 'businessTripAllowanceScene') return hasWorkLogOutOfCityTrip.value
+      if (field.key === 'businessTripReimbursed') return hasWorkLogCityTrip.value || hasWorkLogOutOfCityTrip.value
+      return true
+    })
   }
+  if (type?.api === 'fuel') {
+    const energyType = resolveFuelEnergyType(currentFuelVehicle.value)
+    const labels = fuelEnergyFieldLabels(energyType)
+    const {fuelTypeOptions, fillTypeOptions} = fuelEnergyOptions(energyType)
+    const pairOptions = (options) => options.map((item) => [item.value, item.label])
+    return fields.map(field => {
+      if (field.key === 'fuelDate') return {...field, label: energyType === 'ELECTRIC' ? '充电日期' : '加油日期'}
+      if (field.key === 'fuelType') return {...field, label: labels.fuelType, options: pairOptions(fuelTypeOptions), selectKey: energyType}
+      if (field.key === 'fillType') return {...field, label: labels.fillType, options: pairOptions(fillTypeOptions), selectKey: energyType}
+      if (field.key === 'fuelVolume') return {...field, label: labels.volume}
+      if (labels[field.key]) return {...field, label: labels[field.key]}
+      return field
+    })
+  }
+  if (type?.api === 'bill') return fields.filter(field => field.key !== 'refund' || form.billType === 'EXPENSE')
   if (!type?.growthKind) return fields
   const allowFuture = type.growthKind === 'vaccination' && form.status === 'PLANNED'
   return fields.map(field => field.type === 'date' ? {
@@ -217,6 +261,9 @@ function resetForm(type = activeType.value) {
   aiDirty.value = false
   aiBusy.value = false
   growthChildren.value = []
+  fuelVehicles.value = []
+  healthVisits.value = []
+  workLogRemainingPersonDay.value = 1
   Object.keys(form).forEach((key) => delete form[key])
   if (type) Object.assign(form, type.defaults())
   initialSnapshot.value = JSON.stringify(form)
@@ -227,17 +274,32 @@ function resetForm(type = activeType.value) {
 }
 
 async function loadDependencies(type) {
-  packages.value = []
   Object.keys(dictionaryOptions).forEach((key) => delete dictionaryOptions[key])
   const dictionaryFields = type?.fields?.filter((field) => field.dictionaryUsage) || []
-  if (!type?.loadPackages && !type?.loadChildren && !dictionaryFields.length) return
+  const dependencyFree = !type?.loadChildren && !type?.loadFuelVehicles && !type?.loadHealthVisits && !dictionaryFields.length
+  if (dependencyFree) return
   loadingDependencies.value = true
   try {
     const tasks = []
-    if (type.loadPackages) {
-      tasks.push(listSoftwarePackages({pageNo: 1, pageSize: 100}).then((response) => {
-        const payload = unwrapData(response) || {}
-        packages.value = payload.list || payload.records || payload.items || (Array.isArray(payload) ? payload : [])
+    if (type.loadFuelVehicles) {
+      tasks.push(listFuelVehicles().then((response) => {
+        const list = unwrapData(response)
+        if (!Array.isArray(list)) throw new Error('车辆数据格式不正确')
+        if (activeType.value !== type) return
+        fuelVehicles.value = list.map((item) => normalizeFuelVehicle(item))
+        const preferred = fuelVehicles.value.find((item) => item.defaultVehicle) || (fuelVehicles.value.length === 1 ? fuelVehicles.value[0] : null)
+        if (preferred && !form.vehicleName) {
+          form.vehicleName = preferred.vehicleName
+          applyFuelVehicleDefaults(form, preferred)
+        }
+      }))
+    }
+    if (type.loadHealthVisits) {
+      tasks.push(listHealthVisits({pageNo: 1, pageSize: 100}).then((response) => {
+        const payload = unwrapData(response)
+        const list = Array.isArray(payload) ? payload : payload?.list || payload?.records || []
+        if (activeType.value !== type) return
+        healthVisits.value = list.filter((item) => item?.id != null && item.id !== '')
       }))
     }
     if (type.loadChildren) {
@@ -254,6 +316,7 @@ async function loadDependencies(type) {
         const payload = unwrapData(response)
         const list = Array.isArray(payload) ? payload : payload?.list || payload?.items || []
         dictionaryOptions[field.key] = list.map((item) => ({
+          itemCode: item.itemCode || item.code || item.itemValue || item.value || '',
           value: item.itemValue || item.value || item.itemCode || item.code || '',
           label: item.itemLabel || item.label || item.itemValue || item.value || '',
           isDefault: Boolean(item.isDefault)
@@ -281,6 +344,10 @@ async function loadDependencies(type) {
 }
 
 async function handleFieldChange(field) {
+  if (activeType.value?.api === 'wow') normalizeWowSelection(field.key)
+  if (activeType.value?.api === 'fuel' && field.key === 'vehicleName' && currentFuelVehicle.value) {
+    applyFuelVehicleDefaults(form, currentFuelVehicle.value)
+  }
   if (activeType.value?.api !== 'workLog' || field.key !== 'logDate' || !form.logDate) return
   loadingDependencies.value = true
   try {
@@ -319,8 +386,49 @@ async function loadWorkLogDefaults() {
     form.overtimeHours = basic.overtimeHours
   }
   const remaining = Math.max(0, Number((1 - day.reduce((sum, item) => sum + Number(item.personDay || 0), 0)).toFixed(1)))
+  workLogRemainingPersonDay.value = remaining
   form.personDay = remaining
   if (form.workItems.length === 1 && !form.workItems[0].content) form.workItems[0].personDay = remaining
+}
+
+function findWowOption(key, value) {
+  return (dictionaryOptions[key] || []).find((item) => item.value === value || item.itemCode === value || item.label === value) || null
+}
+
+function selectOptions(field) {
+  const options = dictionaryOptions[field.key] || []
+  if (activeType.value?.api !== 'wow') return options
+  const classOption = findWowOption('className', form.className)
+  const raceOption = findWowOption('raceName', form.raceName)
+  if (field.key === 'specName') {
+    const allowed = new Set(classOption ? getAllowedSpecCodesByClassCode(classOption.itemCode) : [])
+    return options.filter((item) => allowed.has(item.itemCode))
+  }
+  if (field.key === 'raceName') {
+    const allowedRaces = classOption ? new Set(getAllowedRaceCodesByClassCode(classOption.itemCode)) : null
+    return options.filter((item) => (!allowedRaces || allowedRaces.has(item.itemCode))
+      && (!form.faction || getAllowedFactionsByRaceCode(item.itemCode).includes(form.faction)))
+  }
+  if (field.key === 'faction') {
+    if (!raceOption) return options
+    const allowed = new Set(getAllowedFactionsByRaceCode(raceOption.itemCode))
+    return options.filter((item) => allowed.has(item.value))
+  }
+  if (field.key === 'professionPrimary') return options.filter((item) => item.value !== form.professionSecondary)
+  if (field.key === 'professionSecondary') return options.filter((item) => item.value !== form.professionPrimary)
+  return options
+}
+
+function normalizeWowSelection(changedKey) {
+  const keepIfListed = (key) => {
+    if (form[key] && !selectOptions({key}).some((item) => item.value === form[key])) form[key] = ''
+  }
+  keepIfListed('specName')
+  keepIfListed('raceName')
+  if (form.raceName) keepIfListed('faction')
+  if (form.professionPrimary && form.professionPrimary === form.professionSecondary) {
+    form[changedKey === 'professionPrimary' ? 'professionSecondary' : 'professionPrimary'] = ''
+  }
 }
 
 async function handleTypeChange(event) {
@@ -363,6 +471,53 @@ function removeWorkItem(fieldKey, index) {
   if (form[fieldKey].length > 1) form[fieldKey].splice(index, 1)
 }
 
+function validateWorkLogForm() {
+  const hasCityTrip = hasWorkLogCityTrip.value
+  const hasOutOfCityTrip = hasWorkLogOutOfCityTrip.value
+  if (hasCityTrip && hasOutOfCityTrip) return '市内出差和市外出差不能同时选择。'
+  if (isWorkLogLeave.value && !(Number(form.personDay) >= 0)) return '请填写请假人天。'
+  const totalPersonDay = isWorkLogLeave.value ? Number(form.personDay)
+    : Number(form.workItems.filter((item) => item.content.trim()).reduce((sum, item) => sum + Number(item.personDay || 0), 0).toFixed(1))
+  if (!isWorkLogLeave.value && !serializeWorkItemEntries(form.workItems.map((item) => item?.content))) return '请至少填写一条工作内容。'
+  if (!isWorkLogLeave.value && form.workItems.some((item) => item.content.trim() && (!Number.isFinite(Number(item.personDay)) || Number(item.personDay) < 0 || Number(item.personDay) > 1))) {
+    return '每条工作内容人天须为 0 到 1 之间且最多一位小数。'
+  }
+  if (totalPersonDay > workLogRemainingPersonDay.value + 1e-9) {
+    return `当天剩余 ${workLogRemainingPersonDay.value.toFixed(1)} 人天，请调整人天投入。`
+  }
+  if (!isWorkLogWeekend.value && !form.offWorkTime) return '请填写实际下班时间。'
+  return ''
+}
+
+function validateWowForm() {
+  const classOption = findWowOption('className', form.className)
+  const raceOption = findWowOption('raceName', form.raceName)
+  const specOption = findWowOption('specName', form.specName)
+  if (!classOption) return '职业字典未加载完成。'
+  if (!raceOption) return '请选择种族。'
+  if (!specOption) return '请选择专精。'
+  if (!getAllowedRaceCodesByClassCode(classOption.itemCode).includes(raceOption.itemCode)) return '当前职业不能选择这个种族。'
+  if (!getAllowedSpecCodesByClassCode(classOption.itemCode).includes(specOption.itemCode)) return '当前职业不能选择这个专精。'
+  if (!form.faction) return '请选择阵营。'
+  if (!getAllowedFactionsByRaceCode(raceOption.itemCode).includes(form.faction)) return '当前种族不能选择这个阵营。'
+  if (form.professionPrimary && form.professionPrimary === form.professionSecondary) return '两个专业不能相同。'
+  if (Number(form.mythicBestLevel) > 0 && !form.mythicDungeonName) return '当前钥匙层数大于 0 时，请选择当前钥匙副本。'
+  if (form.mythicDungeonName && !(Number(form.mythicBestLevel) > 0)) return '选择当前钥匙副本后，请填写大于 0 的当前钥匙层数。'
+  return ''
+}
+
+function validateHealthRecordForm(api) {
+  if (api === 'healthVisit') {
+    const hasDetail = ['chiefComplaint', 'diagnosisSummary', 'treatmentPlan', 'doctorAdvice'].some((key) => `${form[key] || ''}`.trim())
+    if (!hasDetail) return '主诉、诊断摘要、治疗方案、医嘱至少填写一项。'
+  }
+  const [fileNameKey, urlKey] = api === 'healthVisit' ? ['caseRecordFileName', 'caseRecordUrl'] : ['reportFileName', 'reportUrl']
+  const hasName = Boolean(`${form[fileNameKey] || ''}`.trim())
+  const hasUrl = Boolean(`${form[urlKey] || ''}`.trim())
+  if (hasName !== hasUrl) return '附件文件名与文件地址必须同时填写。'
+  return ''
+}
+
 function buildPayload(type) {
   if (type.growthKind) return growthPayload(type.growthKind, form)
   if (type.api === 'travel') return travelPayload(form)
@@ -373,7 +528,11 @@ function buildPayload(type) {
     payload.personDay = isWorkLogLeave.value ? Number(form.personDay)
       : Number(form.workItems.filter((item) => item.content.trim()).reduce((sum, item) => sum + Number(item.personDay || 0), 0).toFixed(1))
     if (isWorkLogLeave.value) { payload.projectCode = 'LEAVE'; payload.location = '居家' }
-    payload.overtimeHours = Number(form.overtimeHours || 0)
+    payload.overtimeHours = isWorkLogWeekend.value ? Number(form.overtimeHours || 0) : calculateWeekdayOvertimeHours(form.offWorkTime)
+    payload.offWorkTime = isWorkLogWeekend.value ? null : formatBackendOffWorkTime(form.offWorkTime)
+    payload.businessTripAllowanceScene = hasWorkLogCityTrip.value ? 'CITY'
+      : (hasWorkLogOutOfCityTrip.value ? form.businessTripAllowanceScene : null)
+    payload.businessTripReimbursed = hasWorkLogCityTrip.value || hasWorkLogOutOfCityTrip.value ? Boolean(form.businessTripReimbursed) : false
     payload.workItems = form.workItems
       .map((item) => ({content: `${item?.content || ''}`.trim(), status: item?.status || 'COMPLETED', ...(isWorkLogLeave.value ? {} : {personDay: Number(item.personDay)})}))
       .filter((item) => item.content)
@@ -386,13 +545,25 @@ function buildPayload(type) {
     payload.reminderAt = nullable(payload.reminderAt)
     payload.dueDate = nullable(payload.dueDate)
   }
-  if (type.api === 'fuel') ['odometerKm', 'fuelVolume', 'totalAmount', 'discountedAmount', 'unitPrice'].forEach((key) => { payload[key] = numeric(payload[key]) })
+  if (type.api === 'fuel') return fuelRecordPayload(form)
   if (type.api === 'bill') {
     payload.amount = numeric(payload.amount)
     payload.accountName = payload.accountName.trim()
+    payload.refund = form.billType === 'EXPENSE' && Boolean(form.refund)
+  }
+  if (type.api === 'budget') {
+    payload.year = Number(form.year)
+    payload.annualLimit = numeric(form.annualLimit)
+    payload.alertThreshold = Number(form.alertThreshold)
+    payload.budgetName = form.budgetName.trim()
   }
   if (type.api === 'wow') {
-    Object.assign(payload, {level: Number(form.level), itemLevel: Number(form.itemLevel), mythicBestLevel: Number(form.mythicBestLevel || 0), mythicRuns: [], weeklyVaults: [], keybindings: []})
+    Object.assign(payload, {
+      level: Number(form.level), itemLevel: Number(form.itemLevel), isFeatured: Boolean(form.isFeatured),
+      mythicBestLevel: Number(form.mythicBestLevel || 0), mythicDungeonName: form.mythicDungeonName || null,
+      mythicRuns: [], weeklyVaults: [], keybindings: [], macros: [],
+      professionPrimary: form.professionPrimary || null, professionSecondary: form.professionSecondary || null
+    })
   }
   if (type.api === 'knowledge') {
     payload.tags = `${form.tagsText}`.split(/[,，]/).map((item) => item.trim()).filter(Boolean)
@@ -403,7 +574,7 @@ function buildPayload(type) {
   if (type.api === 'healthRecord') return buildCoreMetricPayload(form)
   if (type.api === 'healthVisit' || type.api === 'healthReport') Object.keys(payload).forEach((key) => { if (key !== 'visitId') payload[key] = nullable(payload[key]) })
   if (type.api === 'healthVisit') payload.amount = numeric(payload.amount)
-  if (type.api === 'healthReport') payload.visitId = nullable(payload.visitId)
+  if (type.api === 'healthReport') payload.visitId = nullable(form.visitId) === null ? null : Number(form.visitId)
   return payload
 }
 
@@ -432,8 +603,7 @@ const growthHandlers = {
 const apiHandlers = {
   workLog: (payload) => createWorkLog(payload), passwordMemo: (payload) => createPasswordMemo(payload), todo: (payload) => createTodoTask(payload),
   fuel: (payload) => createFuelRecord(payload), wow: (payload) => createWowCharacter(payload), bill: (payload) => createPersonalBill(payload),
-  budget: (payload) => createAnnualBudget(payload), knowledge: (payload) => createKnowledgeEntry(payload), software: (payload) => createSoftwarePackage(payload),
-  softwareVersion: (payload) => { const packageId = payload.packageId; delete payload.packageId; return createSoftwareVersion(packageId, payload) },
+  budget: (payload) => createAnnualBudget(payload), knowledge: (payload) => createKnowledgeEntry(payload),
   dentalCleaning: (payload) => createDentalCleaning(payload),
   healthRecord: (payload) => createHealthRecord(payload), healthVisit: (payload) => createHealthVisit(payload), healthReport: (payload) => createHealthReport(payload),
   travel: saveTravel
@@ -446,9 +616,25 @@ async function submit() {
   submitFailure.value = null
   const passwordIdentityMissing = type.api === 'passwordMemo' && !form.username && !form.registeredPhone && !form.registeredEmail
   if (passwordIdentityMissing) { submitError.value = '用户名、注册手机、注册邮箱至少填写一项。'; return }
-  if (type.api === 'fuel' && Number(form.discountedAmount) > Number(form.totalAmount)) { submitError.value = '优惠后金额不能大于加油金额。'; return }
+  if (type.api === 'fuel') {
+    submitError.value = validateFuelRecord(form)
+    if (submitError.value) return
+  }
   if (type.api === 'bill' && Number(form.amount) <= 0) { submitError.value = '账单金额必须大于 0。'; return }
-  if (type.api === 'workLog' && !isWorkLogLeave.value && !serializeWorkItemEntries(form.workItems.map((item) => item?.content))) { submitError.value = '请至少填写一条工作内容。'; return }
+  if (type.api === 'budget' && !(Number(form.annualLimit) > 0)) { submitError.value = '项目年度额度必须大于 0。'; return }
+  if (type.api === 'budget' && !`${form.budgetName}`.trim()) { submitError.value = '请填写预算项目。'; return }
+  if (type.api === 'workLog') {
+    submitError.value = validateWorkLogForm()
+    if (submitError.value) return
+  }
+  if (type.api === 'wow') {
+    submitError.value = validateWowForm()
+    if (submitError.value) return
+  }
+  if (type.api === 'healthVisit' || type.api === 'healthReport') {
+    submitError.value = validateHealthRecordForm(type.api)
+    if (submitError.value) return
+  }
   if (type.loadChildren && !selectedGrowthChild.value) { submitError.value = '请选择宝宝。'; return }
   if (type.growthKind === 'measurement' && !hasGrowthMeasurement(form)) { submitError.value = '身高、体重、头围至少填写一项。'; return }
   if (type.api === 'travel') {

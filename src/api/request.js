@@ -2,6 +2,8 @@ import axios from 'axios'
 import {clearAuthState} from '@/utils/authStorage'
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+// 与 nginx.conf 的 300s 代理超时对齐，安装包/迁移包等大文件传输单独使用。
+export const LONG_TRANSFER_TIMEOUT = 300000
 const PUBLIC_REQUEST_PATHS = [
   '/auth/login',
   '/auth/register',
@@ -73,6 +75,19 @@ function shouldForceLogout(payload, status, url = '') {
   return isAuthExpiredCode(code) || isAuthExpiredMessage(message)
 }
 
+// responseType: 'blob' 的请求出错时响应体仍是 Blob，先还原成 JSON 才能读取后端提示。
+async function parseBlobErrorResponse(error) {
+  const data = error?.response?.data
+  if (!(data instanceof Blob) || data.size === 0 || (data.type && !/json$/i.test(data.type))) {
+    return
+  }
+  try {
+    error.response.data = JSON.parse(await data.text())
+  } catch (parseError) {
+    // 非 JSON 内容保留原始 Blob，由业务侧自行处理。
+  }
+}
+
 // 全局请求实例统一处理基础路径、超时和登录态透传。
 const request = axios.create({
   baseURL: apiBaseUrl,
@@ -98,7 +113,8 @@ request.interceptors.response.use(
     }
     return response
   },
-  (error) => {
+  async (error) => {
+    await parseBlobErrorResponse(error)
     const traceId = error?.response?.headers?.['x-trace-id']
     if (typeof traceId === 'string' && /^[0-9a-f]{32}$/.test(traceId)) {
       error.traceId = traceId

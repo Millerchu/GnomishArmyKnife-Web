@@ -403,7 +403,7 @@
         <div class="section-head">
           <div>
             <h2 class="panel-title">导出导入历史</h2>
-            <p class="panel-tip">展示已执行的导出、导入任务历史，支持按任务类型和状态筛选，并保留最近一次缓存结果兜底。</p>
+            <p class="panel-tip">展示已执行的导出、导入任务历史，支持按任务类型和状态筛选；排队或执行中的任务会自动刷新状态。</p>
           </div>
           <div class="section-actions">
             <span class="hero-tag subtle-tag">{{ historySourceLabel }}</span>
@@ -525,7 +525,7 @@
 
 <script>
 import AppPageHeader from '@/components/AppPageHeader.vue'
-import {computed, onMounted, reactive, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import AppIconImage from '@/components/AppIconImage.vue'
 import {confirmDialog} from '@/components/systemDialog'
@@ -539,7 +539,8 @@ import {
   listDataMigrationTasks
 } from '@/api/dataMigration'
 import {getPresetIconSvg} from '@/constants/appIconLibrary'
-import {mergeAppCatalogList, normalizeSystemApp, resolveAppCatalogList} from '@/utils/appCatalogDraft'
+import {readAuthState} from '@/utils/authStorage'
+import {normalizeSystemApp} from '@/utils/appCatalogDraft'
 
 const EXPORT_SCOPE_MODES = [
   {value: 'ALL', label: '全部数据', description: '同时导出系统数据和全部业务应用数据。'},
@@ -552,39 +553,6 @@ const IMPORT_MODES = [
   {value: 'MERGE', label: '合并导入', description: '尽量保留目标环境已有数据，按业务主键做增量合并。'},
   {value: 'OVERWRITE', label: '覆盖导入', description: '目标资源存在时执行覆盖更新，适合环境重建或强一致同步。'},
   {value: 'STRICT', label: '严格导入', description: '发现版本或主键冲突立即终止，适合高风险环境。'}
-]
-
-const DEFAULT_SYSTEM_RESOURCE_DEFINITIONS = [
-  {
-    code: 'SYSTEM_USERS',
-    name: '用户与账号',
-    description: '系统用户、角色标识、状态和个人资料等基础账号数据。',
-    attachmentSupported: false
-  },
-  {
-    code: 'SYSTEM_APPS',
-    name: '应用目录',
-    description: '应用管理维护的应用元数据、路由、图标和上下线配置。',
-    attachmentSupported: true
-  },
-  {
-    code: 'SYSTEM_PERMISSIONS',
-    name: '权限授权',
-    description: '用户与应用的授权矩阵、权限摘要和访问范围控制。',
-    attachmentSupported: false
-  },
-  {
-    code: 'SYSTEM_DICTIONARIES',
-    name: '数据字典',
-    description: '数据字典主表、字典项以及被业务模块引用的选项数据。',
-    attachmentSupported: false
-  },
-  {
-    code: 'SYSTEM_SETTINGS',
-    name: '系统参数',
-    description: '系统级开关、迁移元信息和后续接入的运行参数配置。',
-    attachmentSupported: false
-  }
 ]
 
 const ARCHITECTURE_FLOWS = [
@@ -614,8 +582,14 @@ const ARCHITECTURE_FLOWS = [
   }
 ]
 
-const TASK_HISTORY_STORAGE_KEY = 'data_migration_task_history_cache'
 const HISTORY_PAGE_SIZE_OPTIONS = [8, 12, 20]
+// 后端导出/导入为异步任务，排队与执行中需要定时刷新直到终态。
+const TASK_POLL_INTERVAL = 3000
+const ACTIVE_TASK_STATUSES = ['PENDING', 'RUNNING', 'PROCESSING']
+
+function isActiveTask(task) {
+  return ACTIVE_TASK_STATUSES.includes(`${task?.status || ''}`.toUpperCase())
+}
 
 function unwrapData(res) {
   const payload = res?.data
@@ -667,15 +641,6 @@ function parseListPayload(payload) {
   }
 }
 
-function readCurrentUser() {
-  try {
-    const raw = localStorage.getItem('user')
-    return JSON.parse(raw || '{}')
-  } catch (error) {
-    return {}
-  }
-}
-
 function normalizeCurrentUser(source = {}) {
   return {
     ...source,
@@ -694,10 +659,6 @@ function normalizeMigrationResource(item = {}, index = 0) {
     description: item.description || item.remark || '迁移资源说明待补充',
     attachmentSupported: Boolean(item.attachmentSupported ?? item.hasAttachment ?? false)
   }
-}
-
-function buildDefaultSystemResources() {
-  return DEFAULT_SYSTEM_RESOURCE_DEFINITIONS.map((item, index) => normalizeMigrationResource(item, index))
 }
 
 function normalizeMigrationTask(item = {}, index = 0) {
@@ -844,47 +805,6 @@ function sortTasks(list) {
   })
 }
 
-function buildTaskHistoryKey(task = {}) {
-  return `${task.id || ''}::${task.taskNo || ''}`
-}
-
-function mergeTaskHistory(currentList = [], incomingList = []) {
-  const taskMap = new Map()
-  currentList.concat(incomingList).forEach((item, index) => {
-    const normalized = normalizeMigrationTask(item, index)
-    taskMap.set(buildTaskHistoryKey(normalized), normalized)
-  })
-  return sortTasks(Array.from(taskMap.values()))
-}
-
-function readTaskHistoryCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(TASK_HISTORY_STORAGE_KEY) || '[]')
-    if (!Array.isArray(raw)) {
-      return []
-    }
-    return sortTasks(raw.map((item, index) => normalizeMigrationTask(item, index)))
-  } catch (error) {
-    return []
-  }
-}
-
-function persistTaskHistoryCache(list) {
-  localStorage.setItem(TASK_HISTORY_STORAGE_KEY, JSON.stringify(sortTasks(list).slice(0, 80)))
-}
-
-function filterTaskHistory(list, filters = {}) {
-  return list.filter((item) => {
-    if (filters.taskType && `${item.taskType}`.toUpperCase() !== `${filters.taskType}`.toUpperCase()) {
-      return false
-    }
-    if (filters.status && `${item.status}`.toUpperCase() !== `${filters.status}`.toUpperCase()) {
-      return false
-    }
-    return true
-  })
-}
-
 export default {
   components: {
     AppPageHeader,
@@ -896,25 +816,27 @@ export default {
     const buildAppShortText = (text) => Array.from((text || '').replace(/\s+/g, '')).slice(0, 2).join('') || '应'
 
     const router = useRouter()
-    const user = ref(normalizeCurrentUser(readCurrentUser()))
+    const user = ref(normalizeCurrentUser(readAuthState().user || {}))
     const activeTab = ref('export')
     const resourceLoading = ref(false)
+    const resourcesLoadFailed = ref(false)
     const exporting = ref(false)
     const importing = ref(false)
     const tasksLoading = ref(false)
     const tasksLoadFailed = ref(false)
     const fileDragging = ref(false)
-    const resourceSource = ref('draft')
-    const historySource = ref('cache')
+    const historySource = ref('')
     const downloadingTaskId = ref('')
     const deletingTaskId = ref('')
     const taskRefreshingId = ref('')
     const fileInputRef = ref(null)
     const systemResources = ref([])
     const businessApps = ref([])
-    const tasks = ref(readTaskHistoryCache())
+    const tasks = ref([])
     const selectedImportFile = ref(null)
     const pageSizeOptions = HISTORY_PAGE_SIZE_OPTIONS
+    let taskPollTimer = null
+    let active = false
 
     const exportForm = reactive({
       scopeMode: 'ALL',
@@ -940,7 +862,7 @@ export default {
     const historyPagination = reactive({
       pageNo: 1,
       pageSize: 12,
-      total: tasks.value.length
+      total: 0
     })
 
     const isAdmin = computed(() => user.value.roleCode === 'ADMIN')
@@ -960,14 +882,11 @@ export default {
       return matched ? matched.label : '合并导入'
     })
     const resourceSourceLabel = computed(() => {
-      return resourceSource.value === 'backend' ? '资源来自后端' : '资源来自前端基线'
+      return resourcesLoadFailed.value ? '资源加载失败' : '资源来自后端'
     })
     const historySourceLabel = computed(() => {
       if (historySource.value === 'backend') {
         return '历史来自后端'
-      }
-      if (historySource.value === 'cache') {
-        return '历史来自本地缓存'
       }
       return '历史暂不可用'
     })
@@ -986,11 +905,8 @@ export default {
       return `${formatTaskType(latest.taskType)} / ${formatTaskStatus(latest.status)}`
     })
     const historyEmptyText = computed(() => {
-      if (historySource.value === 'cache') {
-        return '当前展示的是本地缓存历史，等待后端恢复后会自动刷新真实记录。'
-      }
       if (tasksLoadFailed.value) {
-        return '历史记录接口暂不可用，且本地没有可用缓存。'
+        return '历史记录接口暂不可用，请刷新重试。'
       }
       return '暂无迁移历史记录'
     })
@@ -1085,10 +1001,7 @@ export default {
       syncScopeModeBySelection()
     }
 
-    const buildFallbackApps = () => {
-      return resolveAppCatalogList().map((item, index) => normalizeSystemApp(item, index))
-    }
-
+    // 可迁移资源严格以后端已注册的迁移处理器为准，前端目录项混入会导致自定义导出被后端拒绝。
     const fetchResources = async () => {
       resourceLoading.value = true
       try {
@@ -1103,38 +1016,44 @@ export default {
           || payload.businessData
           || []
 
-        systemResources.value = backendSystemResources.length
-          ? backendSystemResources.map((item, index) => normalizeMigrationResource(item, index))
-          : buildDefaultSystemResources()
-
-        businessApps.value = backendBusinessApps.length
-          ? mergeAppCatalogList(buildFallbackApps(), backendBusinessApps)
-          : buildFallbackApps()
-
-        resourceSource.value = 'backend'
+        systemResources.value = backendSystemResources.map((item, index) => normalizeMigrationResource(item, index))
+        businessApps.value = backendBusinessApps
+          .map((item, index) => normalizeSystemApp(item, index))
+          .filter((item) => item.featureCode)
+        resourcesLoadFailed.value = false
       } catch (error) {
-        console.warn('数据迁移资源接口未接通，回退到前端基线资源', error)
-        systemResources.value = buildDefaultSystemResources()
-        businessApps.value = buildFallbackApps()
-        resourceSource.value = 'draft'
+        console.error('读取数据迁移资源失败', error)
+        systemResources.value = []
+        businessApps.value = []
+        resourcesLoadFailed.value = true
       } finally {
         ensureValidSelections()
         resourceLoading.value = false
       }
     }
 
-    const fetchTasks = async () => {
-      const loadCachedHistory = () => {
-        const cachedTasks = readTaskHistoryCache()
-        const filteredTasks = filterTaskHistory(cachedTasks, historyFilters)
-        const start = (historyPagination.pageNo - 1) * historyPagination.pageSize
-        const end = start + historyPagination.pageSize
-        tasks.value = filteredTasks.slice(start, end)
-        historyPagination.total = filteredTasks.length
-        historySource.value = filteredTasks.length ? 'cache' : 'unavailable'
+    const stopTaskPolling = () => {
+      if (taskPollTimer) {
+        clearTimeout(taskPollTimer)
+        taskPollTimer = null
       }
+    }
 
-      tasksLoading.value = true
+    const scheduleTaskPolling = () => {
+      stopTaskPolling()
+      if (!active || !tasks.value.some((item) => isActiveTask(item))) {
+        return
+      }
+      taskPollTimer = setTimeout(async () => {
+        taskPollTimer = null
+        await fetchTasks({silent: true})
+      }, TASK_POLL_INTERVAL)
+    }
+
+    const fetchTasks = async ({silent = false} = {}) => {
+      if (!silent) {
+        tasksLoading.value = true
+      }
       tasksLoadFailed.value = false
       try {
         const res = await listDataMigrationTasks({
@@ -1149,13 +1068,15 @@ export default {
         tasks.value = nextTasks
         historyPagination.total = parsed.total || nextTasks.length
         historySource.value = 'backend'
-        persistTaskHistoryCache(mergeTaskHistory(readTaskHistoryCache(), nextTasks))
       } catch (error) {
-        console.warn('读取数据迁移任务失败', error)
-        loadCachedHistory()
-        tasksLoadFailed.value = !tasks.value.length
+        console.error('读取数据迁移任务失败', error)
+        tasks.value = []
+        historyPagination.total = 0
+        historySource.value = ''
+        tasksLoadFailed.value = true
       } finally {
         tasksLoading.value = false
+        scheduleTaskPolling()
       }
     }
 
@@ -1180,12 +1101,8 @@ export default {
       try {
         const res = await createDataMigrationExport(buildExportPayload())
         const task = normalizeMigrationTask(unwrapData(res) || {}, 0)
-        persistTaskHistoryCache(mergeTaskHistory(readTaskHistoryCache(), [task]))
-        alert(task.canDownload ? '导出任务创建成功，正在准备下载包。' : '导出任务已创建，请在任务记录里查看状态。')
+        alert(isActiveTask(task) ? '导出任务已创建，正在后台准备下载包，完成后可在历史记录中下载。' : '导出任务已创建，请在任务记录里查看状态。')
         await fetchTasks()
-        if (task.canDownload || task.downloadUrl) {
-          await downloadTask(task)
-        }
       } catch (error) {
         console.error(error)
         alert(extractErrorMessage(error, '导出失败，请稍后重试'))
@@ -1248,8 +1165,7 @@ export default {
         formData.append('metadata', JSON.stringify(metadata))
         const res = await createDataMigrationImport(formData)
         const task = normalizeMigrationTask(unwrapData(res) || {}, 0)
-        persistTaskHistoryCache(mergeTaskHistory(readTaskHistoryCache(), [task]))
-        alert(task.status === 'SUCCESS' ? '导入完成' : '导入任务已创建，请在任务记录里查看状态。')
+        alert(isActiveTask(task) ? '导入任务已创建，正在后台执行，请在任务记录里查看进度。' : '导入完成')
         clearImportFile()
         importForm.remark = ''
         importForm.importMode = 'MERGE'
@@ -1297,13 +1213,6 @@ export default {
       }
     }
 
-    const removeTaskFromHistory = (taskId) => {
-      const nextCachedTasks = readTaskHistoryCache().filter((item) => `${item.id}` !== `${taskId}`)
-      persistTaskHistoryCache(nextCachedTasks)
-      tasks.value = tasks.value.filter((item) => `${item.id}` !== `${taskId}`)
-      historyPagination.total = Math.max(0, historyPagination.total - 1)
-    }
-
     const removeTask = async (task) => {
       if (!task?.id || task.taskType !== 'EXPORT') {
         return
@@ -1318,7 +1227,8 @@ export default {
       deletingTaskId.value = task.id
       try {
         await deleteDataMigrationTask(task.id)
-        removeTaskFromHistory(task.id)
+        tasks.value = tasks.value.filter((item) => `${item.id}` !== `${task.id}`)
+        historyPagination.total = Math.max(0, historyPagination.total - 1)
         if (!tasks.value.length && historyPagination.pageNo > 1) {
           historyPagination.pageNo -= 1
         }
@@ -1341,7 +1251,6 @@ export default {
       try {
         const res = await getDataMigrationTaskDetail(task.id)
         const detail = normalizeMigrationTask(unwrapData(res) || {}, 0)
-        persistTaskHistoryCache(mergeTaskHistory(readTaskHistoryCache(), [detail]))
         const nextTasks = tasks.value.map((item) => {
           return `${item.id}` === `${task.id}` ? detail : item
         })
@@ -1349,6 +1258,7 @@ export default {
           nextTasks.unshift(detail)
         }
         tasks.value = sortTasks(nextTasks)
+        scheduleTaskPolling()
       } catch (error) {
         console.warn('刷新任务详情失败，退回整体刷新', error)
         await fetchTasks()
@@ -1389,11 +1299,17 @@ export default {
     }
 
     onMounted(async () => {
+      active = true
       if (!isAdmin.value) {
         return
       }
       await fetchResources()
       await fetchTasks()
+    })
+
+    onBeforeUnmount(() => {
+      active = false
+      stopTaskPolling()
     })
 
     return {

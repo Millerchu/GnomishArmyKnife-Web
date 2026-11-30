@@ -19,6 +19,8 @@ import SystemDialogHost from './components/SystemDialogHost.vue'
 import MessageHost from './components/MessageHost.vue'
 import WorkbenchCommandHost from './components/workbench/WorkbenchCommandHost.vue'
 import {useWorkbenchAccess} from './composables/useWorkbenchAccess'
+import {useMessageSession} from './features/messages/useMessageSession'
+import {fetchBingWallpaper, normalizeWallpaperUrl} from './api/wallpaper'
 
 const FALLBACK_BACKGROUND = 'var(--theme-wallpaper-overlay), var(--theme-wallpaper-fallback)'
 
@@ -30,6 +32,7 @@ export default {
   },
   setup() {
     useWorkbenchAccess(true)
+    useMessageSession()
     const bgStyle = ref({
       background: FALLBACK_BACKGROUND,
       opacity: 1,
@@ -43,7 +46,7 @@ export default {
       const today = new Date().toDateString()
 
       // 如果缓存存在且是今天 → 直接用缓存
-      const cachedUrl = localStorage.getItem(cacheKey)
+      const cachedUrl = normalizeWallpaperUrl(localStorage.getItem(cacheKey))
       const cachedDate = localStorage.getItem(cacheDateKey)
 
       if (cachedUrl && cachedDate === today) {
@@ -53,11 +56,7 @@ export default {
 
       // 否则请求新壁纸
       try {
-        const res = await fetch(
-            'https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=zh-CN'
-        )
-        const data = await res.json()
-        const url = data.url
+        const url = await fetchBingWallpaper()
 
         // 缓存
         localStorage.setItem(cacheKey, url)
@@ -73,7 +72,7 @@ export default {
     // 设置背景并淡入
     const setBg = (url) => {
       bgStyle.value = {
-        background: `var(--theme-wallpaper-overlay), url(${url}) center/cover no-repeat`,
+        background: `var(--theme-wallpaper-overlay), url(${JSON.stringify(url)}) center/cover no-repeat`,
         opacity: 1,
         transition: 'opacity 1.2s ease'
       }

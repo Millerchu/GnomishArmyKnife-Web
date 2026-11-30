@@ -26,5 +26,3 @@ export function updateSystemUserStatus(id, data) {
 export function resetSystemUserPassword(id, data) {
     return request.post(`/system/users/${id}/reset-password`, data)
 }
-
-0

@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import request, {LONG_TRANSFER_TIMEOUT} from '@/api/request'
 
 // 软件仓库模块：软件主档、版本明细、概览统计和文件上传都从这里调用。
 export function listSoftwarePackages(params) {
@@ -28,7 +28,8 @@ export function uploadSoftwarePackageFile(file) {
   return request.post('/software-packages/upload', formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
-    }
+    },
+    timeout: LONG_TRANSFER_TIMEOUT
   })
 }
 

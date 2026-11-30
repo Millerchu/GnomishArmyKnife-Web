@@ -1,8 +1,6 @@
 import {USER_APP_DEFINITIONS} from '@/constants/appCatalog'
 import {inferIconChromaKey, isLegacyTextIconSeed, resolveFeatureAppIcon} from '@/constants/appIconAssets'
 
-const APP_CATALOG_DRAFT_STORAGE_KEY = 'system_app_catalog_draft'
-
 export function buildAppIconText(name = '') {
   return Array.from((name || '').replace(/\s+/g, '')).slice(0, 2).join('') || '应用'
 }
@@ -81,31 +79,6 @@ export function buildDefaultAppCatalog() {
     enabled: true,
     sortNo: item.sortNo ?? (index + 1) * 10
   }, index)))
-}
-
-export function readAppCatalogDraftList() {
-  try {
-    const raw = localStorage.getItem(APP_CATALOG_DRAFT_STORAGE_KEY)
-    const parsed = JSON.parse(raw || '[]')
-    if (!Array.isArray(parsed)) {
-      return []
-    }
-    return sortAppCatalog(parsed.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode))
-  } catch (error) {
-    return []
-  }
-}
-
-export function resolveAppCatalogList() {
-  const draftList = readAppCatalogDraftList()
-  return draftList.length ? draftList : buildDefaultAppCatalog()
-}
-
-export function persistAppCatalogDraftList(list) {
-  const normalized = Array.isArray(list)
-    ? list.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode)
-    : []
-  localStorage.setItem(APP_CATALOG_DRAFT_STORAGE_KEY, JSON.stringify(sortAppCatalog(normalized)))
 }
 
 export function mergeAppCatalogList(baseList, incomingList) {

@@ -35,7 +35,7 @@
 import {ref, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {readAuthState} from '../utils/authStorage'
-import {messageState as state, startMessageSession, stopMessageSession, refreshMessages, readAllMessages, dismissMessageNotice, sourceLabel, formatMessageTime} from '../features/messages/state'
+import {messageState as state, refreshMessages, readAllMessages, dismissMessageNotice, sourceLabel, formatMessageTime} from '../features/messages/state'
 defineProps({
   inline: {
     type: Boolean,
@@ -50,11 +50,11 @@ const busy = ref(false)
 const actionError = ref('')
 const host = ref(null)
 const bell = ref(null)
+// 会话的启停由根组件 useMessageSession 负责，这里只根据登录态决定是否展示。
 function syncAuth() {
   const auth = readAuthState()
   active.value = Boolean(auth.token && auth.user && !['/login', '/register'].includes(route.path))
-  if (active.value) startMessageSession(auth.token)
-  else { stopMessageSession(); open.value = false }
+  if (!active.value) open.value = false
 }
 function closePanel() { open.value = false; bell.value?.focus() }
 function togglePanel() { open.value = !open.value; if (open.value) refreshMessages() }
@@ -64,22 +64,16 @@ async function readAll() {
   busy.value = true; actionError.value = ''
   try { await readAllMessages() } catch { actionError.value = '标记失败，请重试' } finally { busy.value = false }
 }
-function visible() { if (document.visibilityState === 'visible') { syncAuth(); refreshMessages() } }
 watch(() => route.path, syncAuth)
 onMounted(() => {
   syncAuth()
   window.addEventListener('gak:auth-changed', syncAuth)
   window.addEventListener('storage', syncAuth)
-  window.addEventListener('online', refreshMessages)
-  document.addEventListener('visibilitychange', visible)
   document.addEventListener('pointerdown', outside)
 })
 onBeforeUnmount(() => {
-  stopMessageSession()
   window.removeEventListener('gak:auth-changed', syncAuth)
   window.removeEventListener('storage', syncAuth)
-  window.removeEventListener('online', refreshMessages)
-  document.removeEventListener('visibilitychange', visible)
   document.removeEventListener('pointerdown', outside)
 })
 </script>

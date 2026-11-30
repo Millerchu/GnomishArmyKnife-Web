@@ -73,7 +73,7 @@ export const USER_APP_DEFINITIONS = [
     category: '安全工具',
     dataSourceMode: 'REAL',
     securityLevel: 'CONFIDENTIAL',
-    encryptionMode: 'END_TO_END',
+    encryptionMode: 'FIELD',
     description: '管理账号密码、校验访问口令并控制明文查看。'
   },
   {

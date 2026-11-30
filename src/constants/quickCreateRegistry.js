@@ -1,9 +1,11 @@
 import {DENTAL_CLEANING_FIELDS, newDentalCleaning} from '../utils/dentalCleaning.js'
-import {GROWTH_METRICS, newGrowthRecord} from '../utils/growthRecords.js'
+import {GROWTH_METRICS, localToday, newGrowthRecord} from '../utils/growthRecords.js'
 import {CORE_METRIC_FIELDS} from '../utils/healthMetrics.js'
 import {newTravelRecord, TRANSPORT_TYPES, TRAVEL_STATUSES, TRAVEL_PURPOSES} from '../utils/travelRecords.js'
+import {FILL_TYPE_OPTIONS, FUEL_TYPE_OPTIONS} from '../utils/fuelRecordForm.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = localToday
+const PERSONAL_BILL_CURRENCIES = ['CNY', 'USD', 'EUR', 'HKD', 'JPY', 'GBP', 'SGD']
 
 const text = (key, label, required = false, extra = {}) => ({key, label, type: 'text', required, ...extra})
 const number = (key, label, required = false, extra = {}) => ({key, label, type: 'number', required, ...extra})
@@ -34,15 +36,18 @@ export const QUICK_CREATE_TYPES = [
   })),
   {
     typeCode: 'WORK_LOG', featureCode: 'APP_WORK_LOG', appName: '工作日志', label: '新增工作日志', api: 'workLog',
-    defaults: () => ({logDate: today(), typeCodes: [], location: '', projectCode: '', workItems: [{content: '', status: 'COMPLETED', personDay: 1}], zentaoNo: '', personDay: 1, overtimeHours: 0, remark: ''}),
+    defaults: () => ({logDate: today(), typeCodes: [], location: '', projectCode: '', workItems: [{content: '', status: 'COMPLETED', personDay: 1}], zentaoNo: '', personDay: 1, overtimeHours: 0, offWorkTime: '18:00', businessTripAllowanceScene: 'OUT_OF_CITY_DAILY', businessTripReimbursed: false, remark: ''}),
     fields: [
       {key: 'logDate', label: '日期', type: 'date', required: true},
       dictionary('typeCodes', '日志类型', 'APP_WORK_LOG', 'WORK_LOG', true, true),
       dictionary('location', '地点', 'APP_WORK_LOG', 'WORK_LOG', true),
       dictionary('projectCode', '所属项目', 'APP_WORK_LOG', 'WORK_LOG', true), number('personDay', '请假人天', true, {step: '0.1', min: 0, max: 1}),
       {key: 'workItems', label: '工作内容（每项填写人天）', type: 'work-items', required: true},
-      text('zentaoNo', '禅道编号'),
-      number('overtimeHours', '加班时长', false, {step: '0.5', min: 0}), area('remark', '备注')
+      {key: 'offWorkTime', label: '实际下班时间', type: 'time', required: true},
+      number('overtimeHours', '加班时长', false, {step: '0.5', min: 0}),
+      select('businessTripAllowanceScene', '市外出差补助场景', [['OUT_OF_CITY_TRANSIT', '往返机场/火车站'], ['OUT_OF_CITY_DAILY', '平时']], true),
+      {key: 'businessTripReimbursed', label: '出差补助已报销', type: 'checkbox'},
+      text('zentaoNo', '禅道编号'), area('remark', '备注')
     ]
   },
   {
@@ -63,37 +68,44 @@ export const QUICK_CREATE_TYPES = [
       {key: 'reminderAt', label: '提醒时间', type: 'datetime-local'}, area('stepsText', '子任务', {placeholder: '每行一个子任务'}), area('note', '备注')]
   },
   {
-    typeCode: 'FUEL_RECORD', featureCode: 'APP_FUEL_STATS', appName: '油耗统计', label: '新增加油记录', api: 'fuel',
-    defaults: () => ({vehicleName: '', fuelDate: today(), odometerKm: '', fuelVolume: '', totalAmount: '', discountedAmount: '', unitPrice: '', fuelType: '95', fillType: 'FULL', stationName: '', note: ''}),
-    fields: [text('vehicleName', '车辆名称', true), {key: 'fuelDate', label: '加油日期', type: 'date', required: true},
-      number('odometerKm', '当前里程(km)', true, {min: 0}), number('fuelVolume', '加油量(L)', true, {min: 0, step: '0.01'}),
-      number('totalAmount', '加油金额', true, {min: 0, step: '0.01'}), number('discountedAmount', '优惠后金额', true, {min: 0, step: '0.01'}),
-      number('unitPrice', '单价', false, {min: 0, step: '0.001'}), select('fuelType', '油号', [['92', '92号'], ['95', '95号'], ['98', '98号'], ['DIESEL', '柴油']]),
-      select('fillType', '加油方式', [['FULL', '加满'], ['FIXED_AMOUNT', '定额'], ['FIXED_VOLUME', '定量']]), text('stationName', '油站名称'), area('note', '备注')]
+    typeCode: 'FUEL_RECORD', featureCode: 'APP_FUEL_STATS', appName: '油耗统计', label: '新增加油记录', api: 'fuel', loadFuelVehicles: true,
+    defaults: () => ({vehicleName: '', fuelDate: today(), odometerKm: '', fuelVolume: '', machineUnitPrice: '', totalAmount: '', discountedAmount: '', fuelType: '95', fillType: 'FULL', fuelWarningLight: false, lastRecordKnown: true, stationName: '', note: ''}),
+    fields: [{key: 'vehicleName', label: '车辆', type: 'fuel-vehicle-select', required: true}, {key: 'fuelDate', label: '加油日期', type: 'date', required: true},
+      number('odometerKm', '当前里程(km)', true, {min: 0.1, step: '0.1'}), number('fuelVolume', '加油量(L)', true, {min: 0.01, step: '0.01'}),
+      number('machineUnitPrice', '机显单价', false, {min: 0.001, step: '0.001', placeholder: '留空则按机显金额 ÷ 加油量计算'}),
+      number('totalAmount', '机显金额', true, {min: 0.01, step: '0.01'}), number('discountedAmount', '实付金额', true, {min: 0, step: '0.01'}),
+      select('fuelType', '燃油标号', FUEL_TYPE_OPTIONS.map((item) => [item.value, item.label])),
+      select('fillType', '是否加满', FILL_TYPE_OPTIONS.map((item) => [item.value, item.label])),
+      {key: 'fuelWarningLight', label: '油量警告灯已亮', type: 'checkbox'}, {key: 'lastRecordKnown', label: '上次加油记录已知', type: 'checkbox'},
+      text('stationName', '油站名称', false, {maxlength: 128}), area('note', '备注', {maxlength: 500})]
   },
   {
     typeCode: 'WOW_CHARACTER', featureCode: 'APP_WOW_CHARACTER', appName: 'WoW角色统计', label: '新增角色', api: 'wow',
-    defaults: () => ({characterName: '', className: '', specName: '', raceName: '', realmName: '', faction: 'HORDE', level: 90, itemLevel: 0, isFeatured: false, mythicBestLevel: 0, mythicDungeonName: '', professionPrimary: '', professionSecondary: '', note: ''}),
+    defaults: () => ({characterName: '', className: '', specName: '', raceName: '', realmName: '', faction: '', level: 90, itemLevel: 0, isFeatured: false, mythicBestLevel: 0, mythicDungeonName: '', professionPrimary: '', professionSecondary: '', note: ''}),
     fields: [text('characterName', '角色名', true), dictionary('className', '职业', 'APP_WOW_CHARACTER', 'WOW_CHARACTER', true),
       dictionary('specName', '专精', 'APP_WOW_CHARACTER', 'WOW_CHARACTER', true), dictionary('raceName', '种族', 'APP_WOW_CHARACTER', 'WOW_CHARACTER', true),
       text('realmName', '服务器', true), dictionary('faction', '阵营', 'APP_WOW_CHARACTER', 'WOW_CHARACTER', true), number('level', '等级', true, {min: 1, max: 90}),
       number('itemLevel', '装等', true, {min: 0, step: '0.01'}), {key: 'isFeatured', label: '作为主角色展示', type: 'checkbox'},
-      number('mythicBestLevel', '当前钥匙层数', false, {min: 0}), dictionary('mythicDungeonName', '当前钥匙副本', 'APP_WOW_CHARACTER', 'WOW_CHARACTER'),
+      number('mythicBestLevel', '当前钥匙层数', false, {min: 0, max: 40}), dictionary('mythicDungeonName', '当前钥匙副本', 'APP_WOW_CHARACTER', 'WOW_CHARACTER'),
       dictionary('professionPrimary', '专业 1', 'APP_WOW_CHARACTER', 'WOW_CHARACTER'),
       {...dictionary('professionSecondary', '专业 2', 'APP_WOW_CHARACTER', 'WOW_CHARACTER'), dictionaryUsage: {appCode: 'APP_WOW_CHARACTER', moduleCode: 'WOW_CHARACTER', bizFieldCode: 'professionPrimary'}}, area('note', '备注')]
   },
   {
     typeCode: 'PERSONAL_BILL', featureCode: 'APP_PERSONAL_BILLS', appName: '个人账单', label: '快速记一笔', api: 'bill',
-    defaults: () => ({billType: 'EXPENSE', categoryName: '', amount: '', accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: ''}),
-    fields: [select('billType', '账单类型', [['EXPENSE', '支出'], ['INCOME', '收入']], true), dictionary('categoryName', '分类', 'APP_PERSONAL_BILLS', 'PERSONAL_BILLS', true), number('amount', '金额', true, {min: 0.01, step: '0.01', placeholder: '0.00'}),
+    defaults: () => ({billType: 'EXPENSE', refund: false, currency: 'CNY', categoryName: '', amount: '', accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: ''}),
+    fields: [select('billType', '账单类型', [['EXPENSE', '支出'], ['INCOME', '收入']], true),
+      select('refund', '记账方式', [[false, '付款支出'], [true, '退款冲减（减少支出）']]),
+      select('currency', '币种', PERSONAL_BILL_CURRENCIES.map((code) => [code, code])),
+      dictionary('categoryName', '分类', 'APP_PERSONAL_BILLS', 'PERSONAL_BILLS', true), number('amount', '金额', true, {min: 0.01, step: '0.01', placeholder: '0.00'}),
       {key: 'billDate', label: '日期', type: 'date', required: true}, {key: 'accountName', label: '资金账户', type: 'bill-funding-account'}, dictionary('paymentMethod', '支付方式', 'APP_PERSONAL_BILLS', 'PERSONAL_BILLS'), text('merchantName', '商户 / 对象'), area('note', '备注')]
   },
   {
     typeCode: 'ANNUAL_BUDGET', featureCode: 'APP_PERSONAL_BILLS', appName: '个人账单', label: '新增年度预算', api: 'budget',
-    defaults: () => ({year: new Date().getFullYear(), categoryName: '', annualLimit: '', alertThreshold: 0.8, note: ''}),
+    defaults: () => ({year: new Date().getFullYear(), categoryName: '', budgetName: '', annualLimit: '', alertThreshold: 0.8, note: ''}),
     fields: [number('year', '预算年份', true, {min: 2020, max: 2099}),
-      {...dictionary('categoryName', '分类', 'APP_PERSONAL_BILLS', 'PERSONAL_BILLS', true), dictionaryUsage: {appCode: 'APP_PERSONAL_BILLS', moduleCode: 'PERSONAL_BILLS', bizFieldCode: 'budgetCategoryName'}}, number('annualLimit', '年度预算额度', true, {min: 0, step: '0.01'}),
-      number('alertThreshold', '预警阈值', true, {min: 0.01, max: 1, step: '0.01'}), area('note', '备注')]
+      {...dictionary('categoryName', '分类', 'APP_PERSONAL_BILLS', 'PERSONAL_BILLS', true), dictionaryUsage: {appCode: 'APP_PERSONAL_BILLS', moduleCode: 'PERSONAL_BILLS', bizFieldCode: 'budgetCategoryName'}},
+      text('budgetName', '预算项目', true, {maxlength: 64}), number('annualLimit', '项目年度额度', true, {min: 0.01, step: '0.01'}),
+      number('alertThreshold', '预警阈值', true, {min: 0.01, max: 1, step: '0.01'}), area('note', '备注', {maxlength: 120})]
   },
   {
     typeCode: 'KNOWLEDGE_ENTRY', featureCode: 'APP_KNOWLEDGE_BASE', appName: '经验库', label: '新增经验', api: 'knowledge',
@@ -101,20 +113,6 @@ export const QUICK_CREATE_TYPES = [
     fields: [text('title', '标题', true), select('category', '分类', [['开发', '开发'], ['运维', '运维'], ['产品', '产品'], ['生活', '生活'], ['其他', '其他']]),
       text('scenario', '适用场景', true), text('source', '来源'), text('tagsText', '标签', false, {placeholder: '多个标签用逗号分隔'}),
       area('summary', '摘要', {required: true}), area('content', '详细内容', {required: true, rows: 8})]
-  },
-  {
-    typeCode: 'SOFTWARE_PACKAGE', featureCode: 'APP_SOFTWARE_REPO', appName: '软件仓库', label: '新增软件', api: 'software',
-    defaults: () => ({softwareName: '', vendorName: '', categoryName: '', platformCode: 'WINDOWS', officialSite: '', description: ''}),
-    fields: [text('softwareName', '软件名', true), text('vendorName', '厂商'), text('categoryName', '分类', true),
-      select('platformCode', '平台', [['WINDOWS', 'Windows'], ['MACOS', 'macOS'], ['LINUX', 'Linux'], ['CROSS_PLATFORM', '跨平台']]), text('officialSite', '官网地址'), area('description', '描述')]
-  },
-  {
-    typeCode: 'SOFTWARE_VERSION', featureCode: 'APP_SOFTWARE_REPO', appName: '软件仓库', label: '新增软件版本', api: 'softwareVersion', loadPackages: true,
-    defaults: () => ({packageId: '', versionName: '', releaseChannel: 'STABLE', packageType: '', packageSize: '', releaseDate: today(), systemRequirement: '', localFileName: '', localFileUrl: '', downloadUrl: '', isRecommended: false, changelog: ''}),
-    fields: [{key: 'packageId', label: '所属软件', type: 'package-select', required: true}, text('versionName', '版本号', true),
-      select('releaseChannel', '发布通道', [['STABLE', '稳定版'], ['BETA', '测试版'], ['NIGHTLY', '每日构建']]), text('packageType', '包类型'), text('packageSize', '包大小'),
-      {key: 'releaseDate', label: '发布日期', type: 'date'}, text('systemRequirement', '系统要求'), text('localFileName', '本地安装包文件名'),
-      text('localFileUrl', '本地文件地址'), text('downloadUrl', '外部下载地址'), {key: 'isRecommended', label: '设为推荐版本', type: 'checkbox'}, area('changelog', '更新说明')]
   },
   {
     typeCode: 'HEALTH_RECORD', featureCode: 'APP_HEALTH_RECORD', appName: '健康', label: '新增健康指标', api: 'healthRecord',
@@ -128,20 +126,20 @@ export const QUICK_CREATE_TYPES = [
   {
     typeCode: 'HEALTH_VISIT', featureCode: 'APP_HEALTH_RECORD', appName: '健康', label: '新增医院就诊', api: 'healthVisit',
     defaults: () => ({visitDate: today(), amount: '', hospitalName: '', departmentName: '', doctorName: '', visitType: '', chiefComplaint: '', diagnosisSummary: '', treatmentPlan: '', doctorAdvice: '', caseRecordFileName: '', caseRecordUrl: '', note: ''}),
-    fields: [number('amount', '实际自付金额（元）', false, {min: 0, max: 9999999999.99, step: '0.01', placeholder: '大于 0 自动同步个人账单'}), {key: 'visitDate', label: '就诊日期', type: 'date', required: true}, text('hospitalName', '医院名称', true), text('departmentName', '科室'), text('doctorName', '医生'),
+    fields: [number('amount', '实际自付金额（元）', false, {min: 0, max: 9999999999.99, step: '0.01', placeholder: '大于 0 自动同步个人账单'}), {key: 'visitDate', label: '就诊日期', type: 'date', required: true}, text('hospitalName', '医院名称', true, {maxlength: 64}), text('departmentName', '科室', false, {maxlength: 64}), text('doctorName', '医生', false, {maxlength: 64}),
       select('visitType', '就诊类型', [['OUTPATIENT', '门诊'], ['EMERGENCY', '急诊'], ['INPATIENT', '住院'], ['FOLLOW_UP', '复诊']]),
-      area('chiefComplaint', '主诉'), area('diagnosisSummary', '诊断摘要'), area('treatmentPlan', '治疗方案'), area('doctorAdvice', '医嘱'),
-      text('caseRecordFileName', '病历文件名'), text('caseRecordUrl', '病历文件地址'), area('note', '备注')]
+      area('chiefComplaint', '主诉', {maxlength: 240}), area('diagnosisSummary', '诊断摘要', {maxlength: 500}), area('treatmentPlan', '治疗方案', {maxlength: 500}), area('doctorAdvice', '医嘱', {maxlength: 500}),
+      text('caseRecordFileName', '病历文件名', false, {maxlength: 255}), text('caseRecordUrl', '病历文件地址', false, {maxlength: 255}), area('note', '备注', {maxlength: 255})]
   },
   {
     typeCode: 'DENTAL_CLEANING', featureCode: 'APP_HEALTH_RECORD', appName: '健康', label: '新增洁牙记录', api: 'dentalCleaning',
     defaults: newDentalCleaning, fields: DENTAL_CLEANING_FIELDS
   },
   {
-    typeCode: 'HEALTH_REPORT', featureCode: 'APP_HEALTH_RECORD', appName: '健康', label: '新增健康报告', api: 'healthReport',
+    typeCode: 'HEALTH_REPORT', featureCode: 'APP_HEALTH_RECORD', appName: '健康', label: '新增健康报告', api: 'healthReport', loadHealthVisits: true,
     defaults: () => ({visitId: '', examDate: today(), hospitalName: '', reportTitle: '', summary: '', doctorAdvice: '', reportFileName: '', reportUrl: ''}),
-    fields: [text('visitId', '关联就诊 ID'), {key: 'examDate', label: '检查日期', type: 'date', required: true}, text('hospitalName', '医院名称'), text('reportTitle', '报告标题', true),
-      area('summary', '报告摘要'), area('doctorAdvice', '医生建议'), text('reportFileName', '报告文件名'), text('reportUrl', '报告文件地址')]
+    fields: [{key: 'visitId', label: '关联就诊', type: 'health-visit-select'}, {key: 'examDate', label: '检查日期', type: 'date', required: true}, text('hospitalName', '医院名称', false, {maxlength: 64}), text('reportTitle', '报告标题', true, {maxlength: 64}),
+      area('summary', '报告摘要', {maxlength: 240}), area('doctorAdvice', '医生建议', {maxlength: 240}), text('reportFileName', '报告文件名', false, {maxlength: 255}), text('reportUrl', '报告文件地址', false, {maxlength: 255})]
   },
   {
     typeCode: 'TRAVEL_RECORD', featureCode: 'APP_TRAVEL_RECORD', appName: '行笺', label: '新增行程', api: 'travel',

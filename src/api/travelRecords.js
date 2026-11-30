@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import request, {LONG_TRANSFER_TIMEOUT} from '@/api/request'
 
 export const listTravelRecords = (params) => request.get('/travel-records', { params })
 export const getTravelRecord = (id) => request.get(`/travel-records/${id}`)
@@ -8,7 +8,7 @@ export const deleteTravelRecord = (id, deleteBills) =>
   request.delete(`/travel-records/${id}`, { params: { deleteBills } })
 export const getTravelSummary = (params) => request.get('/travel-records/summary', { params })
 export const exportTravelRecords = (params) =>
-  request.get('/travel-records/export', { params, responseType: 'blob' })
+  request.get('/travel-records/export', { params, responseType: 'blob', timeout: LONG_TRANSFER_TIMEOUT })
 export const listTravelGroups = () => request.get('/travel-groups')
 export const createTravelGroup = (data) => request.post('/travel-groups', data)
 export const updateTravelGroup = (id, data) => request.put(`/travel-groups/${id}`, data)

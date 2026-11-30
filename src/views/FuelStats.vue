@@ -702,25 +702,16 @@ import {
   updateFuelRecord,
   updateFuelVehicle
 } from '@/api/fuelStats'
+import {
+  ELECTRIC_FILL_TYPE_OPTIONS,
+  ELECTRIC_FUEL_TYPE_OPTIONS,
+  FILL_TYPE_OPTIONS,
+  FUEL_TYPE_OPTIONS,
+  applyFuelVehicleDefaults,
+  normalizeFuelVehicle
+} from '@/utils/fuelRecordForm'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
-const FUEL_TYPE_OPTIONS = [
-  {value: '92', label: '92 号汽油'},
-  {value: '95', label: '95 号汽油'},
-  {value: '98', label: '98 号汽油'},
-  {value: 'DIESEL', label: '柴油'}
-]
-const ELECTRIC_FUEL_TYPE_OPTIONS = [
-  {value: 'ELECTRIC', label: '交流 / 直流充电'}
-]
-const FILL_TYPE_OPTIONS = [
-  {value: 'FULL', label: '满油'},
-  {value: 'PARTIAL', label: '补油'}
-]
-const ELECTRIC_FILL_TYPE_OPTIONS = [
-  {value: 'FULL', label: '充满'},
-  {value: 'PARTIAL', label: '补电'}
-]
 const VEHICLE_ENERGY_TYPE_OPTIONS = [
   {value: 'FUEL', label: '燃油车'},
   {value: 'ELECTRIC', label: '新能源车'}
@@ -775,17 +766,6 @@ function normalizeRecord(item = {}) {
     consumptionAmount: item.consumptionAmount != null ? Number(item.consumptionAmount) : null,
     costPerKm: item.costPerKm != null ? Number(item.costPerKm) : null,
     attachments: Array.isArray(item.attachments) ? item.attachments : []
-  }
-}
-
-// 车辆档案与历史加油记录分开维护，名称仍作为旧记录兼容键。
-function normalizeFuelVehicle(item = {}) {
-  return {
-    id: item.id ?? '',
-    vehicleName: item.vehicleName || '',
-    energyType: item.energyType === 'ELECTRIC' ? 'ELECTRIC' : 'FUEL',
-    defaultFuelType: item.defaultFuelType || (item.energyType === 'ELECTRIC' ? 'ELECTRIC' : '95'),
-    defaultVehicle: Boolean(item.defaultVehicle ?? item.isDefault)
   }
 }
 
@@ -1481,13 +1461,10 @@ export default {
       if (!vehicle) {
         return
       }
-      form.fuelType = vehicle.defaultFuelType || (vehicle.energyType === 'ELECTRIC' ? 'ELECTRIC' : '95')
+      applyFuelVehicleDefaults(form, vehicle)
       const price = Number(latestFuelPrices.prices[form.fuelType] || 0)
       form.machineUnitPrice = price
       syncMachineAmountFromUnitPrice()
-      if (!formFillTypeOptions.value.some((item) => item.value === form.fillType)) {
-        form.fillType = 'FULL'
-      }
     }
 
     const vehicleBaselineKey = ref(0)

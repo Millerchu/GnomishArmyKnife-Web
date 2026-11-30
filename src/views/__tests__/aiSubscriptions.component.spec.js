@@ -2,6 +2,7 @@
 import {beforeEach, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import {ref} from 'vue'
+import {routeLocationKey} from 'vue-router'
 import AiSubscriptions from '../AiSubscriptions.vue'
 import * as api from '@/api/aiSubscriptions'
 const access = vi.hoisted(() => ({value: null}))
@@ -47,4 +48,22 @@ it('接口失败显示错误而不是空记录，重试可恢复', async () => {
   await wrapper.findAll('button').find(button => button.text() === '重试').trigger('click'); await flushPromises()
   expect(wrapper.text()).not.toContain('服务暂不可用')
   expect(wrapper.text()).toContain('本月确认成本')
+})
+it('从个人账单携带 recordId 进入时切到用量视图，定位到对应支付的账单关联区', async () => {
+  access.value.featureCodes.value = ['APP_AI_SUBSCRIPTION', 'APP_PERSONAL_BILLS']
+  api.listAiPayments.mockResolvedValue(ok([{id: 77, accountId: '9007199254740993', type: 'REFUND', amount: '4', currency: 'USD', paymentDate: '2026-11-12'}]))
+  const wrapper = mount(AiSubscriptions, {global: {stubs: {RouterLink: {template: '<a><slot/></a>'}, MacDialog: true, AiIntegrationsPanel: true}, provide: {[routeLocationKey]: {query: {recordId: '77'}}}}})
+  await flushPromises()
+  expect(wrapper.find('nav button[aria-current="page"]').text()).toBe('用量与费用')
+  const panel = wrapper.findComponent({name: 'AiIntegrationsPanel'})
+  expect(panel.exists()).toBe(true)
+  expect(panel.props('focusPaymentId')).toBe('77')
+  expect(wrapper.find('.record-list li.target').text()).toContain('USD 4.00')
+  await wrapper.findAll('nav button').find(button => button.text() === '总览').trigger('click')
+  expect(wrapper.find('nav button[aria-current="page"]').text()).toBe('总览')
+})
+it('非法 recordId 不影响默认视图', async () => {
+  const wrapper = mount(AiSubscriptions, {global: {stubs: {RouterLink: {template: '<a><slot/></a>'}, MacDialog: true, AiIntegrationsPanel: true}, provide: {[routeLocationKey]: {query: {recordId: 'abc'}}}}})
+  await flushPromises()
+  expect(wrapper.find('nav button[aria-current="page"]').text()).toBe('总览')
 })

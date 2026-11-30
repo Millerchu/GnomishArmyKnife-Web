@@ -225,6 +225,7 @@
                   class="input"
                   :type="passwordVisibility.create ? 'text' : 'password'"
                   maxlength="128"
+                  autocomplete="new-password"
                   placeholder="密码（可留空）"
                 />
                 <button
@@ -510,7 +511,9 @@ import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
+import {getPasswordPublicKeyApi} from '@/api/auth'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
+import {encryptPasswordByPublicKey} from '@/utils/rsaEncrypt'
 import {
   createPasswordMemoHistory,
   createPasswordMemo,
@@ -529,6 +532,7 @@ const PASSWORD_MEMO_APP_CODE = 'APP_PASSWORD_MEMO'
 const PASSWORD_MEMO_MODULE_CODE = 'PASSWORD_MEMO'
 const EMPTY_PASSWORD_LABEL = '未设置'
 const CATEGORY_FIELD_CODE = 'category'
+const CLIPBOARD_WIPE_DELAY = 60000
 
 // 兼容统一响应包装与直接返回数据的两种接口形态。
 function unwrapData(res) {
@@ -608,12 +612,22 @@ async function copyText(value) {
   copyInput.style.position = 'fixed'
   copyInput.style.opacity = '0'
   document.body.appendChild(copyInput)
-  copyInput.select()
-  const copied = typeof document.execCommand === 'function' && document.execCommand('copy')
-  document.body.removeChild(copyInput)
-  if (!copied) {
-    throw new Error('浏览器拒绝访问剪贴板')
+  try {
+    copyInput.select()
+    const copied = typeof document.execCommand === 'function' && document.execCommand('copy')
+    if (!copied) {
+      throw new Error('浏览器拒绝访问剪贴板')
+    }
+  } finally {
+    copyInput.remove()
   }
+}
+
+// 复制的是第三方明文密码，延迟清空剪贴板避免长期残留。
+function scheduleClipboardWipe() {
+  setTimeout(() => {
+    navigator.clipboard?.writeText('').catch(() => {})
+  }, CLIPBOARD_WIPE_DELAY)
 }
 
 function normalizeUrl(url) {
@@ -972,8 +986,11 @@ export default {
       detailStatusMessage.value = ''
       detailStatusType.value = ''
       try {
+        const keyRes = await getPasswordPublicKeyApi()
+        const publicKey = (unwrapData(keyRes) || {}).publicKey || ''
+        const encryptedLoginPassword = encryptPasswordByPublicKey(verifyForm.loginPassword, publicKey)
         const res = await verifyPasswordMemoAccess(activeDetail.value.id, {
-          loginPassword: verifyForm.loginPassword
+          encryptedLoginPassword
         })
         const payload = unwrapData(res) || {}
         const fullPassword = payload.password ?? payload.fullPassword
@@ -984,18 +1001,19 @@ export default {
           displayedMaskedPassword.value = EMPTY_PASSWORD_LABEL
         } else {
           await copyText(fullPassword)
+          scheduleClipboardWipe()
           displayedMaskedPassword.value = payload.maskedPassword || maskPasswordToFirstCharacter(fullPassword)
         }
         if (Array.isArray(payload.passwordHistory)) {
           activeDetail.value.passwordHistory = normalizeMemo({passwordHistory: payload.passwordHistory}).passwordHistory
         }
-        verifyForm.loginPassword = ''
-        detailStatusMessage.value = fullPassword === '' ? '此账号未设置密码' : '账号密码已自动复制到剪贴板'
+        detailStatusMessage.value = `${fullPassword === '' ? '此账号未设置密码' : '账号密码已自动复制到剪贴板'}，1 分钟后自动清空`
         detailStatusType.value = 'success'
       } catch (error) {
         detailStatusMessage.value = extractErrorMessage(error, '密码校验或复制失败，请稍后重试')
         detailStatusType.value = 'error'
       } finally {
+        verifyForm.loginPassword = ''
         verifyingPassword.value = false
       }
     }

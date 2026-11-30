@@ -213,6 +213,8 @@
             <span>初始密码</span>
             <input
               v-model="editForm.initialPassword"
+              type="password"
+              autocomplete="new-password"
               :disabled="submitting"
               maxlength="64"
               minlength="6"
@@ -302,6 +304,8 @@
             <span>新密码</span>
             <input
               v-model="resetForm.newPassword"
+              type="password"
+              autocomplete="new-password"
               :disabled="submitting"
               minlength="6"
               maxlength="64"
@@ -428,10 +432,11 @@ function parseListPayload(payload) {
 
 function generatePassword(length = 12) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$'
+  const random = new Uint32Array(length)
+  crypto.getRandomValues(random)
   let result = ''
   for (let i = 0; i < length; i += 1) {
-    const index = Math.floor(Math.random() * chars.length)
-    result += chars[index]
+    result += chars[random[i] % chars.length]
   }
   return result
 }

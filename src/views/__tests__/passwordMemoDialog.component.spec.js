@@ -16,7 +16,9 @@ import {
   updatePasswordMemoHistory,
   verifyPasswordMemoAccess
 } from '@/api/passwordMemo'
+import {getPasswordPublicKeyApi} from '@/api/auth'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
+import {encryptPasswordByPublicKey} from '@/utils/rsaEncrypt'
 
 const mountedWrappers = []
 
@@ -35,6 +37,14 @@ vi.mock('@/api/passwordMemo', () => ({
   updatePasswordMemoHistory: vi.fn(),
   updatePasswordMemoPassword: vi.fn(),
   verifyPasswordMemoAccess: vi.fn()
+}))
+
+vi.mock('@/api/auth', () => ({
+  getPasswordPublicKeyApi: vi.fn()
+}))
+
+vi.mock('@/utils/rsaEncrypt', () => ({
+  encryptPasswordByPublicKey: vi.fn((password) => `encrypted:${password}`)
 }))
 
 vi.mock('@/api/dataDictionary', () => ({
@@ -56,6 +66,8 @@ function createDeferred() {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('alert', vi.fn())
+  getPasswordPublicKeyApi.mockResolvedValue(buildApiResponse({publicKey: 'public-key'}))
+  encryptPasswordByPublicKey.mockImplementation((password) => `encrypted:${password}`)
   listPasswordMemos.mockResolvedValue(buildApiResponse({list: [], total: 0}))
   listDataDictionaryOptionsByUsage.mockResolvedValue(buildApiResponse([
     {itemLabel: '生活', itemValue: '生活', isDefault: true},
@@ -169,10 +181,11 @@ describe('PasswordMemo MacDialog integration', () => {
     await flushPromises()
     await nextTick()
 
-    expect(verifyPasswordMemoAccess).toHaveBeenCalledWith(7, {loginPassword: 'wrong-password'})
+    expect(verifyPasswordMemoAccess).toHaveBeenCalledWith(7, {encryptedLoginPassword: 'encrypted:wrong-password'})
     expect(panel.textContent).toContain('当前用户密码错误')
     expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
     expect(document.body.querySelector('.mac-dialog-panel.password-memo-verify-dialog')).not.toBeNull()
+    expect(passwordInput.value).toBe('')
   })
 
   it('校验成功后自动复制密码且页面仅保留首字符掩码', async () => {

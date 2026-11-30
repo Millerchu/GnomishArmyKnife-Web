@@ -171,15 +171,6 @@ describe('业务弹窗未保存保护', () => {
     expect(wrapper.vm.detailDirty).toBe(false)
   })
 
-  it('protects attachment-only changes in the requirement editor', async () => {
-    const wrapper = await openRequirement()
-    wrapper.vm.startContentEdit()
-    wrapper.vm.formAttachments = [{id: 'attachment-1'}]
-    await nextTick()
-    await closeDetail(wrapper)
-    expect(document.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
-  })
-
   it('refreshes vehicle baselines when selecting an existing vehicle and saving', async () => {
     updateFuelVehicle.mockResolvedValue({data: {}})
     const wrapper = mountComponent(FuelStats)

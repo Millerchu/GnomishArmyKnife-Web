@@ -4,7 +4,6 @@
       <span>应用 {{ pagination.total }}</span>
       <span>当前页启用 {{ enabledCount }}</span>
       <span>当前页受限 {{ confidentialCount }}</span>
-      <span>{{ catalogSourceLabel }}</span>
     </AppPageHeader>
 
     <section class="app-card filter-panel">
@@ -387,10 +386,7 @@ import {
 } from '@/constants/appCatalog'
 import {
   buildAppIconText,
-  mergeAppCatalogList,
-  normalizeSystemApp,
-  persistAppCatalogDraftList,
-  resolveAppCatalogList
+  normalizeSystemApp
 } from '@/utils/appCatalogDraft'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
@@ -511,7 +507,6 @@ export default {
     const uploadLoading = ref(false)
     const showEditorDialog = ref(false)
     const apps = ref([])
-    const catalogSource = ref('draft')
     const iconFileInput = ref(null)
     const editingSnapshot = ref(createEmptyForm())
 
@@ -534,7 +529,6 @@ export default {
     const totalPages = computed(() => Math.max(1, Math.ceil((pagination.total || 0) / pagination.pageSize)))
     const enabledCount = computed(() => apps.value.filter((item) => item.enabled).length)
     const confidentialCount = computed(() => apps.value.filter((item) => item.securityLevel === 'CONFIDENTIAL').length)
-    const catalogSourceLabel = computed(() => catalogSource.value === 'backend' ? '真实接口' : '本地草稿')
 
     const formatSecurityLevel = (value) => {
       return APP_SECURITY_LEVEL_OPTIONS.find((item) => item.value === value)?.label || value || '-'
@@ -597,33 +591,6 @@ export default {
       form.grantCount = normalized.grantCount || 0
     }
 
-    const applyLocalFilter = (list) => {
-      return list.filter((item) => {
-        const keyword = filters.keyword.trim().toLowerCase()
-        if (keyword) {
-          const searchable = [
-            item.name,
-            item.featureCode,
-            item.route,
-            item.category
-          ].join(' ').toLowerCase()
-          if (!searchable.includes(keyword)) {
-            return false
-          }
-        }
-        if (filters.status && (item.enabled ? 'ENABLED' : 'DISABLED') !== filters.status) {
-          return false
-        }
-        if (filters.securityLevel && item.securityLevel !== filters.securityLevel) {
-          return false
-        }
-        if (filters.dataSourceMode && item.dataSourceMode !== filters.dataSourceMode) {
-          return false
-        }
-        return true
-      })
-    }
-
     const loadApps = async () => {
       loading.value = true
       try {
@@ -643,23 +610,11 @@ export default {
         if (filters.dataSourceMode) {
           params.dataSourceMode = filters.dataSourceMode
         }
-
-        try {
-          const res = await listSystemApps(params)
-          const payload = unwrapData(res) || {}
-          const {list, total} = parseListPayload(payload)
-          apps.value = list.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode)
-          pagination.total = total
-          catalogSource.value = 'backend'
-          persistAppCatalogDraftList(mergeAppCatalogList(resolveAppCatalogList(), apps.value))
-        } catch (backendError) {
-          const draftList = applyLocalFilter(resolveAppCatalogList())
-          pagination.total = draftList.length
-          const start = (pagination.pageNo - 1) * pagination.pageSize
-          const end = start + pagination.pageSize
-          apps.value = draftList.slice(start, end)
-          catalogSource.value = 'draft'
-        }
+        const res = await listSystemApps(params)
+        const payload = unwrapData(res) || {}
+        const {list, total} = parseListPayload(payload)
+        apps.value = list.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode)
+        pagination.total = total
       } catch (error) {
         apps.value = []
         pagination.total = 0
@@ -676,7 +631,7 @@ export default {
     }
 
     const startCreateApp = () => {
-      const nextSortNo = Math.max(0, ...resolveAppCatalogList().map((item) => Number(item.sortNo || 0))) + 10
+      const nextSortNo = Math.max(0, ...apps.value.map((item) => Number(item.sortNo || 0))) + 10
       const nextForm = {
         ...createEmptyForm(),
         sortNo: nextSortNo
@@ -774,27 +729,6 @@ export default {
       return ''
     }
 
-    const persistLocalApp = (payload, nextId) => {
-      const currentList = resolveAppCatalogList()
-      const normalized = normalizeSystemApp({
-        ...payload,
-        id: nextId
-      })
-      const nextList = payload.id
-        ? currentList.map((item) => {
-          if (`${item.id}` === `${payload.id}`) {
-            return {
-              ...item,
-              ...normalized
-            }
-          }
-          return item
-        })
-        : [...currentList, normalized]
-      persistAppCatalogDraftList(nextList)
-      return normalized
-    }
-
     const submitApp = async () => {
       const errorMessage = validateForm()
       if (errorMessage) {
@@ -805,28 +739,17 @@ export default {
       const payload = normalizeFormPayload(form)
       saving.value = true
       try {
-        let savedApp = null
         if (payload.id) {
-          const res = await updateSystemApp(payload.id, payload)
-          savedApp = normalizeSystemApp(unwrapData(res) || payload)
+          await updateSystemApp(payload.id, payload)
           alert('应用信息已更新')
         } else {
-          const res = await createSystemApp(payload)
-          savedApp = normalizeSystemApp(unwrapData(res) || {
-            ...payload,
-            id: `draft-${Date.now()}`
-          })
+          await createSystemApp(payload)
           alert('应用已创建')
         }
-        persistLocalApp(savedApp, savedApp.id)
         showEditorDialog.value = false
         await loadApps()
       } catch (error) {
-        const fallbackId = payload.id || `draft-${Date.now()}`
-        persistLocalApp(payload, fallbackId)
-        showEditorDialog.value = false
-        await loadApps()
-        alert(extractErrorMessage(error, '后端接口暂未接通，已保存到本地草稿'))
+        alert(extractErrorMessage(error, '保存应用失败'))
       } finally {
         saving.value = false
       }
@@ -844,20 +767,9 @@ export default {
           status: nextStatus,
           enabled: nextStatus === 'ENABLED'
         })
-        persistLocalApp({
-          ...item,
-          status: nextStatus,
-          enabled: nextStatus === 'ENABLED'
-        }, item.id)
         await loadApps()
       } catch (error) {
-        persistLocalApp({
-          ...item,
-          status: nextStatus,
-          enabled: nextStatus === 'ENABLED'
-        }, item.id)
-        await loadApps()
-        alert(extractErrorMessage(error, '后端接口暂未接通，状态已保存到本地草稿'))
+        alert(extractErrorMessage(error, '更新应用状态失败'))
       } finally {
         saving.value = false
       }
@@ -922,7 +834,6 @@ export default {
       totalPages,
       enabledCount,
       confidentialCount,
-      catalogSourceLabel,
       iconFileInput,
       buildAppIconText,
       getPresetIconSvg,

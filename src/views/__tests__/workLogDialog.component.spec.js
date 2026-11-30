@@ -545,10 +545,11 @@ describe('WorkLog MacDialog integration', () => {
     expectDialogSubmissionLock(getDialogPanel(), false)
     expect(wrapper.vm.form.location).toBe('居家')
     wrapper.vm.form.location = 'OFFICE'
+    const queryCountBeforeDateChange = listWorkLogs.mock.calls.length
     wrapper.vm.form.logDate = '2026-01-02'
     await nextTick()
     expect(wrapper.vm.form.location).toBe('OFFICE')
-    expect(listWorkLogs).not.toHaveBeenCalledWith({startDate: '2026-01-01', endDate: '2026-01-01'})
+    expect(listWorkLogs.mock.calls.length).toBe(queryCountBeforeDateChange)
   })
 
   it('keeps current defaults when yesterday affiliation options have been disabled', async () => {
@@ -579,10 +580,12 @@ describe('WorkLog MacDialog integration', () => {
     const pending = createDeferred()
     const pendingDay = createDeferred()
     const pendingUnfinished = createDeferred()
+    let pendingDayRequests = 0
     listUnfinishedWorkItems.mockImplementationOnce(() => pendingUnfinished.promise)
-    listWorkLogs.mockImplementation(({startDate, endDate, userId}) => {
+    listWorkLogs.mockImplementation(({startDate, endDate}) => {
       if (startDate === '2025-12-31' && endDate === startDate) return pending.promise
-      if (userId && startDate === '2026-01-01' && endDate === startDate) return pendingDay.promise
+      // 仅首次打开弹窗时的当天人天查询挂起；重新打开后的“前一天默认值”查询直接返回。
+      if (startDate === '2026-01-01' && endDate === startDate && pendingDayRequests++ === 0) return pendingDay.promise
       return Promise.resolve(buildApiResponse([]))
     })
     wrapper.vm.selectDay('2026-01-01')
@@ -1081,9 +1084,9 @@ describe('WorkLog MacDialog integration', () => {
 
     await wrapper.vm.openDayDetail(logDate)
     await flushPromises()
-    expect(wrapper.vm.detailProjectGroups[0].personDayTotal).toBe(0)
+    expect(wrapper.vm.detailLogCards[0].personDayTotal).toBe(0)
     expect(wrapper.vm.detailDayLogs[0].personDay).toBe(0.6)
-    expect(wrapper.vm.detailProjectGroups[0].workItems[0].personDay).toBe(0.6)
+    expect(wrapper.vm.detailLogCards[0].workItems[0].personDay).toBe(0.6)
     const detailPanel = document.body.querySelector('.work-log-day-detail-dialog')
     expect(detailPanel.textContent).toContain('出差返程')
 
@@ -1138,10 +1141,10 @@ describe('WorkLog MacDialog integration', () => {
       '✓单元测试;'
     ])
     expect(listWorkLogs).toHaveBeenCalledWith(expect.objectContaining({
-      userId: '1001',
       startDate: expect.any(String),
       endDate: expect.any(String)
     }))
+    expect(listWorkLogs.mock.calls.some((call) => call[0].userId !== undefined)).toBe(false)
 
     const monthButton = wrapper.findAll('button').find((button) => button.text() === '月视图')
     await monthButton.trigger('click')

@@ -43,7 +43,7 @@
           <div class="subs-section-heading"><div><p class="eyebrow">USAGE & COST</p><h2>用量与费用</h2></div><div class="actions"><button type="button" @click="openEditor('usage')">＋ 用量</button><button type="button" @click="openEditor('payment')">＋ 支付</button></div></div>
           <div class="filters period-filter"><label>从<input v-model="dateFrom" type="date" /></label><label>至（不含）<input v-model="dateTo" type="date" /></label><label>计量状态<select v-model="usageStatus"><option value="">全部</option><option value="INCLUDED">计入统计</option><option value="REVIEW">待核对</option><option value="SUPERSEDED">已替代</option></select></label></div>
           <h3>用量观测 <small>· 按记录来源核算</small></h3><ul class="record-list"><li v-for="record in visibleUsage" :key="record.id"><div><strong>{{ accountName(record.accountId) }} · {{ record.kind === 'PACKAGE' ? '套餐额度' : '独立 API' }}</strong><span>{{ record.source === 'OFFICIAL' ? '官方同步' : '手动记录' }} · {{ record.metric }} · {{ record.dimension || '不分维度' }} · {{ record.mode === 'CUMULATIVE' ? '周期累计' : '本次增量' }}</span><small>{{ record.startDate }} — {{ record.endDate }}（不含） · {{ record.zoneId }}</small><small :class="{error: record.status === 'REVIEW'}">{{ AI_USAGE_LABELS[record.status] || record.status }}{{ record.reason ? `：${record.reason}` : '' }}</small></div><div class="record-value"><b>{{ record.quantity }} {{ record.unit }}</b><span>{{ record.kind === 'PACKAGE' ? '套餐内不额外计费' : aiMoney(record.cost, record.currency) }}</span><small>采集 {{ record.recordedAt || '未记录' }}</small><div v-if="record.source !== 'OFFICIAL'" class="actions"><button v-if="record.status === 'REVIEW'" type="button" :disabled="mutating" @click="resolveUsage(record, 'INDEPENDENT')">标为独立补充</button><button v-if="!['WITHDRAWN', 'SUPERSEDED', 'EXCLUDED'].includes(record.status)" type="button" :disabled="mutating" @click="resolveUsage(record, 'EXCLUDE')">排除统计</button><button v-if="record.status === 'EXCLUDED'" type="button" :disabled="mutating" @click="resolveUsage(record, 'NORMAL')">重新核对</button></div></div></li></ul><p v-if="!visibleUsage.length" class="empty-line">暂无符合条件的用量记录。</p>
-          <h3 class="payment-heading">支付流水</h3><ul class="record-list"><li v-for="payment in visiblePayments" :key="payment.id"><div><strong>{{ accountName(payment.accountId) }} · {{ AI_PAYMENT_LABELS[payment.type] }}</strong><span>{{ payment.paymentDate }} · {{ payment.note || '无备注' }}</span><small v-if="payment.coverageStart">覆盖 {{ payment.coverageStart }} — {{ payment.coverageEnd }}（不含）</small><small v-if="payment.originalPaymentId">关联原支付 #{{ payment.originalPaymentId }}</small></div><b>{{ payment.type === 'REFUND' ? '− ' : '' }}{{ aiMoney(payment.amount, payment.currency) }}</b></li></ul><p v-if="!visiblePayments.length" class="empty-line">暂无符合条件的支付记录。</p>
+          <h3 class="payment-heading">支付流水</h3><ul class="record-list"><li v-for="payment in visiblePayments" :key="payment.id" :class="{target: String(payment.id) === focusPaymentId}"><div><strong>{{ accountName(payment.accountId) }} · {{ AI_PAYMENT_LABELS[payment.type] }}</strong><span>{{ payment.paymentDate }} · {{ payment.note || '无备注' }}</span><small v-if="payment.coverageStart">覆盖 {{ payment.coverageStart }} — {{ payment.coverageEnd }}（不含）</small><small v-if="payment.originalPaymentId">关联原支付 #{{ payment.originalPaymentId }}</small></div><b>{{ payment.type === 'REFUND' ? '− ' : '' }}{{ aiMoney(payment.amount, payment.currency) }}</b></li></ul><p v-if="!visiblePayments.length" class="empty-line">暂无符合条件的支付记录。</p>
         </template>
         <template v-else>
           <div class="subs-section-heading"><div><p class="eyebrow">RENEWAL CALENDAR</p><h2>续费日历</h2></div><label>时间范围<select v-model.number="renewalDays"><option :value="7">未来 7 天</option><option :value="30">未来 30 天</option></select></label></div><p class="subs-muted">预计扣费不代表已支付。修改自动续费记录不会实际取消厂商订阅。</p><ul class="record-list"><li v-for="(event, index) in renewalEvents" :key="`${event.subscription.id}-${index}`"><div><strong>{{ event.date }} · {{ event.label }}</strong><span>{{ accountName(event.subscription.accountId) }} · {{ event.subscription.planName }}</span></div><div class="record-value"><b v-if="event.label === '预计扣费'">{{ aiMoney(event.subscription.amount, event.subscription.currency) }}</b><button type="button" @click="openEditor('subscription', event.subscription)">管理续费记录</button></div></li></ul><p v-if="!renewalEvents.length" class="empty-line">未来 {{ renewalDays }} 天没有符合条件的续费事件。</p>
@@ -52,7 +52,7 @@
         <AiIntegrationsPanel v-if="active === 'overview' && !dataLoading && !dataError" section="budget" :month="month" />
         <AiCostInsights v-if="active === 'overview' && summary?.hasRecords && !dataLoading && !dataError" :month="month" :tools="tools" />
         <AiSyncPanel v-if="active === 'accounts' && !dataLoading && !dataError" :accounts="accounts" @updated="loadData" />
-        <AiIntegrationsPanel v-if="active === 'usage' && !dataLoading && !dataError && featureCodes.includes('APP_PERSONAL_BILLS')" section="bills" :payments="payments" />
+        <AiIntegrationsPanel v-if="active === 'usage' && !dataLoading && !dataError && featureCodes.includes('APP_PERSONAL_BILLS')" section="bills" :payments="payments" :focus-payment-id="focusPaymentId" />
       </section>
     </template>
     <MacDialog v-model="editorOpen" :title="`${editing?.id ? '编辑' : '新增'}${AI_EDITOR_LABELS[editorKind]}`" width="760px" mobile-presentation="fullScreen" :dirty="editorDirty" :close-disabled="editorBusy">
@@ -80,10 +80,15 @@ const route = inject(routeLocationKey, null)
 const active = ref(route?.query.view === 'quota' ? 'quota' : 'overview')
 const month = ref(aiToday().slice(0, 7)), toolFilter = ref(''), accountFilter = ref('')
 const dateFrom = ref(''), dateTo = ref(''), usageStatus = ref(''), renewalDays = ref(30)
+const focusPaymentId = ref('')
 const tools = ref([]), accounts = ref([]), subscriptions = ref([]), usageRecords = ref([]), payments = ref([]), summary = ref(null)
 const dataLoading = ref(false), dataError = ref(''), summaryError = ref(''), notice = ref(''), mutating = ref(false)
 const editorOpen = ref(false), editorKind = ref('account'), editing = ref(null), editorDirty = ref(false), editorBusy = ref(false)
 const views = [{key: 'overview', label: '总览'}, {key: 'quota', label: '套餐额度'}, {key: 'accounts', label: '订阅与账号'}, {key: 'usage', label: '用量与费用'}, {key: 'renewals', label: '续费日历'}]
+watch(() => route?.query.recordId, value => {
+  focusPaymentId.value = /^\d+$/.test(String(value || '')) ? String(value) : ''
+  if (focusPaymentId.value) active.value = 'usage'
+}, {immediate: true})
 let generation = 0, summaryGeneration = 0
 const filteredAccounts = computed(() => accounts.value.filter(item => !toolFilter.value || item.toolCode === toolFilter.value))
 const visibleAccounts = computed(() => filteredAccounts.value.filter(item => !accountFilter.value || String(item.id) === accountFilter.value))
@@ -199,7 +204,7 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .record-list span,.record-list small{color:var(--theme-text-muted);font-size:12px;line-height:1.6}
 .record-list .record-value{text-align:right;align-items:flex-end;flex-shrink:0;max-width:45%}
 .record-value b{font-variant-numeric:tabular-nums}
-.payment-heading{margin-top:32px}
+.payment-heading{margin-top:32px}.record-list li.target{box-shadow:inset 3px 0 0 var(--theme-accent);background:var(--theme-surface-muted)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding:16px 14px 32px}
 .subs-header{gap:8px}
 .brand img{width:46px;height:46px}

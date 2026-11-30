@@ -20,13 +20,15 @@ function createFallbackClock() {
  * @param {{
  *   engine?: import('../audio/instrumentAudioEngine.js').InstrumentAudioEngine,
  *   clock?: () => number,
- *   dispatchEvent?: (event: import('../types.js').PerformanceEvent, when: number) => void
+ *   dispatchEvent?: (event: import('../types.js').PerformanceEvent, when: number) => void,
+ *   onForcedStop?: (take: import('../types.js').SessionTake) => void
  * }} options
  */
 export function useSessionRecorder({
     engine = getInstrumentAudioEngine(),
     clock,
     dispatchEvent,
+    onForcedStop,
     maxTakes = MAX_INSTRUMENT_TAKE_CACHE
 } = {}) {
     const PLAYBACK_VISUAL_DURATION_MS = 180
@@ -166,7 +168,7 @@ export function useSessionRecorder({
         recorder.start(metadata)
         isRecording.value = true
         durationTimerId = globalThis.setTimeout?.(() => {
-            stopRecording({durationMs: MAX_TAKE_DURATION_MS})
+            forcedStop({durationMs: MAX_TAKE_DURATION_MS})
         }, MAX_TAKE_DURATION_MS)
         return true
     }
@@ -177,6 +179,7 @@ export function useSessionRecorder({
             clearDurationTimer()
             isRecording.value = false
             syncTakes()
+            onForcedStop?.(result.take)
         }
         return result.accepted
     }
@@ -191,9 +194,18 @@ export function useSessionRecorder({
         return take
     }
 
+    // 满时长上限、切换回放或页面切后台时被动结束的录音，由调用方决定如何持久化。
+    function forcedStop(options) {
+        const take = stopRecording(options)
+        if (take) {
+            onForcedStop?.(take)
+        }
+        return take
+    }
+
     function replayTake(takeId, loadedTake) {
         if (isRecording.value) {
-            stopRecording()
+            forcedStop()
         }
         const take = loadedTake || recorder.takes.find(candidate => candidate.id === takeId)
         if (!take) {
@@ -204,7 +216,7 @@ export function useSessionRecorder({
 
     function playPerformanceSequence(sequence) {
         if (isRecording.value) {
-            stopRecording()
+            forcedStop()
         }
         if (!sequence?.id || !Array.isArray(sequence.events)) {
             return false
@@ -259,6 +271,9 @@ export function useSessionRecorder({
     }
 
     function clearTakes() {
+        if (isRecording.value) {
+            forcedStop()
+        }
         clearDurationTimer()
         stopPlayback()
         recorder.clear()
@@ -271,7 +286,7 @@ export function useSessionRecorder({
             return
         }
         if (isRecording.value) {
-            stopRecording()
+            forcedStop()
         }
         stopPlayback()
     }

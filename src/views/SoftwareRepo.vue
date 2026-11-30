@@ -361,7 +361,7 @@
               </button>
             </div>
             <input ref="uploadInputRef" class="hidden-input" type="file" @change="handleFileSelected" />
-            <small class="field-tip">上传后将优先使用本地文件服务器地址下载；后端未联通时仅临时记录文件名和当前会话下载链接。</small>
+            <small class="field-tip">安装包先上传到文件服务，保存后使用服务端下载地址；上传失败时请重试，不会保存临时链接。</small>
           </label>
 
           <label class="form-field dialog-span-all">
@@ -422,59 +422,6 @@ const CHANNEL_OPTIONS = [
   {value: 'STABLE', label: '稳定版'},
   {value: 'BETA', label: '测试版'},
   {value: 'LEGACY', label: '历史版'}
-]
-const DEFAULT_PACKAGES = [
-  {
-    id: 'software-1',
-    softwareName: 'Visual Studio Code',
-    vendorName: 'Microsoft',
-    categoryName: '开发工具',
-    platformCode: 'CROSS',
-    officialSite: 'https://code.visualstudio.com/',
-    description: '轻量代码编辑器，适合日常前端、脚本和 Markdown 编辑。',
-    versions: [
-      {id: 'version-1', versionName: '1.99.1', releaseChannel: 'STABLE', packageType: 'User EXE', packageSize: '103 MB', releaseDate: '2026-03-10', systemRequirement: 'Windows 10+', localFileName: 'VSCodeUserSetup-x64-1.99.1.exe', localFileUrl: 'http://127.0.0.1:9000/software/vscode/1.99.1/VSCodeUserSetup-x64-1.99.1.exe', downloadUrl: 'https://code.visualstudio.com/', isRecommended: true, changelog: '例行更新与插件兼容修复'},
-      {id: 'version-2', versionName: '1.97.3', releaseChannel: 'LEGACY', packageType: 'ZIP', packageSize: '96 MB', releaseDate: '2026-01-18', systemRequirement: 'Windows 10+', downloadUrl: 'https://code.visualstudio.com/', isRecommended: false, changelog: '保留旧版兼容场景'}
-    ]
-  },
-  {
-    id: 'software-2',
-    softwareName: 'Docker Desktop',
-    vendorName: 'Docker',
-    categoryName: '容器工具',
-    platformCode: 'WINDOWS',
-    officialSite: 'https://www.docker.com/products/docker-desktop/',
-    description: '本地容器开发环境，日常调试服务、数据库和依赖组件使用。',
-    versions: [
-      {id: 'version-3', versionName: '4.41.0', releaseChannel: 'STABLE', packageType: 'Installer EXE', packageSize: '620 MB', releaseDate: '2026-03-08', systemRequirement: 'Windows 11 / WSL2', localFileName: 'Docker Desktop Installer 4.41.0.exe', localFileUrl: 'http://127.0.0.1:9000/software/docker/4.41.0/Docker%20Desktop%20Installer.exe', downloadUrl: 'https://www.docker.com/products/docker-desktop/', isRecommended: true, changelog: '性能优化与安全修复'},
-      {id: 'version-4', versionName: '4.36.2', releaseChannel: 'LEGACY', packageType: 'Installer EXE', packageSize: '601 MB', releaseDate: '2025-12-22', systemRequirement: 'Windows 10 / WSL2', downloadUrl: 'https://www.docker.com/products/docker-desktop/', isRecommended: false, changelog: '保留兼容旧项目环境'}
-    ]
-  },
-  {
-    id: 'software-3',
-    softwareName: '7-Zip',
-    vendorName: 'Igor Pavlov',
-    categoryName: '系统工具',
-    platformCode: 'WINDOWS',
-    officialSite: 'https://www.7-zip.org/',
-    description: '轻量压缩解压工具，适合作为基础装机包。',
-    versions: [
-      {id: 'version-5', versionName: '24.09', releaseChannel: 'STABLE', packageType: 'x64 MSI', packageSize: '1.6 MB', releaseDate: '2026-02-12', systemRequirement: 'Windows 7+', localFileName: '7z2409-x64.msi', localFileUrl: 'http://127.0.0.1:9000/software/7zip/24.09/7z2409-x64.msi', downloadUrl: 'https://www.7-zip.org/', isRecommended: true, changelog: '安全更新'},
-      {id: 'version-6', versionName: '23.01', releaseChannel: 'LEGACY', packageType: 'x64 MSI', packageSize: '1.5 MB', releaseDate: '2025-05-18', systemRequirement: 'Windows 7+', downloadUrl: 'https://www.7-zip.org/', isRecommended: false, changelog: '旧版兼容保留'}
-    ]
-  },
-  {
-    id: 'software-4',
-    softwareName: 'Navicat Premium',
-    vendorName: 'PremiumSoft',
-    categoryName: '数据库工具',
-    platformCode: 'WINDOWS',
-    officialSite: 'https://www.navicat.com.cn/',
-    description: '集中管理 MySQL、PostgreSQL 和其他数据库连接。',
-    versions: [
-      {id: 'version-7', versionName: '17.2.1', releaseChannel: 'STABLE', packageType: 'EXE', packageSize: '214 MB', releaseDate: '2026-03-01', systemRequirement: 'Windows 10+', downloadUrl: '', isRecommended: true, changelog: '当前只做版本记录，下载地址后续补充'}
-    ]
-  }
 ]
 
 // 兼容统一响应包装与直接返回数据的两种接口形态。
@@ -583,7 +530,6 @@ export default {
     const editingSoftwareId = ref('')
     const editingVersionId = ref('')
     const activeVersionPackageId = ref('')
-    const tempUploadUrls = []
 
     const query = reactive({
       keyword: '',
@@ -860,16 +806,17 @@ export default {
       try {
         const uploadRes = await uploadSoftwarePackageFile(file)
         const payload = unwrapData(uploadRes) || {}
-        versionForm.localFileName = payload.fileName || payload.name || file.name
-        versionForm.localFileUrl = payload.fileUrl || payload.downloadUrl || ''
-        if (!versionForm.localFileUrl) {
-          throw new Error('missing file url')
+        const fileUrl = payload.fileUrl || payload.downloadUrl || ''
+        if (!fileUrl) {
+          throw new Error('上传结果缺少文件地址')
         }
+        versionForm.localFileName = payload.fileName || payload.name || file.name
+        versionForm.localFileUrl = fileUrl
       } catch (error) {
-        const objectUrl = URL.createObjectURL(file)
-        tempUploadUrls.push(objectUrl)
-        versionForm.localFileName = file.name
-        versionForm.localFileUrl = objectUrl
+        // 上传失败时不能用临时 blob 地址顶替，否则会把页面卸载后失效的链接写入数据库。
+        versionForm.localFileName = ''
+        versionForm.localFileUrl = ''
+        alert(`安装包上传失败：${error?.response?.data?.message || error?.message || '请稍后重试'}`)
       } finally {
         clearUploadInput()
       }
@@ -1041,7 +988,6 @@ export default {
 
     onBeforeUnmount(() => {
       window.removeEventListener('resize', syncViewport)
-      tempUploadUrls.forEach((item) => URL.revokeObjectURL(item))
     })
 
     return {

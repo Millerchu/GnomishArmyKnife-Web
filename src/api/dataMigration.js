@@ -1,4 +1,4 @@
-import request from '@/api/request'
+import request, {LONG_TRANSFER_TIMEOUT} from '@/api/request'
 
 // 数据迁移模块：资源清单、任务列表、导出创建、导入上传和导出包下载。
 export function getDataMigrationResources() {
@@ -19,7 +19,8 @@ export function createDataMigrationExport(data) {
 
 export function downloadDataMigrationExport(taskId) {
   return request.get(`/system/data-migrations/tasks/${taskId}/download`, {
-    responseType: 'blob'
+    responseType: 'blob',
+    timeout: LONG_TRANSFER_TIMEOUT
   })
 }
 
@@ -31,6 +32,7 @@ export function createDataMigrationImport(formData) {
   return request.post('/system/data-migrations/imports', formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
-    }
+    },
+    timeout: LONG_TRANSFER_TIMEOUT
   })
 }

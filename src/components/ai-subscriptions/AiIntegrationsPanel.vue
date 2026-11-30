@@ -1,5 +1,5 @@
 <template>
-  <details class="settings" @toggle="toggle"><summary>{{ section === 'budget' ? '月度预算与提醒' : '关联个人账单' }}</summary>
+  <details ref="panel" class="settings" :open="open" @toggle="toggle"><summary>{{ section === 'budget' ? '月度预算与提醒' : '关联个人账单' }}</summary>
     <template v-if="open">
       <p v-if="error" role="alert">{{ error }} <button type="button" @click="load">重新读取</button></p>
       <p v-if="notice" role="status">{{ notice }}</p>
@@ -19,21 +19,22 @@
   </details>
 </template>
 <script setup>
-import {ref, watch} from 'vue'
+import {nextTick, ref, watch} from 'vue'
 import {aiPayload} from '@/api/aiSubscriptions'
 import {listBudgets, saveBudget, billCandidates, getBillLink, linkPayment, unlinkPayment} from '@/api/aiIntegrations'
 import {aiMoney, AI_PAYMENT_LABELS} from '@/utils/aiSubscriptions'
-const props = defineProps({section: String, month: String, payments: {type: Array, default: () => []}})
-const open = ref(false), busy = ref(false), loaded = ref(false), error = ref(''), notice = ref('')
+const props = defineProps({section: String, month: String, payments: {type: Array, default: () => []}, focusPaymentId: {type: String, default: ''}})
+const panel = ref(null), open = ref(false), loading = ref(false), busy = ref(false), loaded = ref(false), error = ref(''), notice = ref('')
 const currency = ref('CNY'), percent = ref(80), amount = ref(''), budgets = ref([])
 const paymentId = ref(''), candidate = ref(''), candidates = ref([]), linked = ref(null)
 let generation = 0
-function toggle(event) { open.value = event.target.open; if (open.value) load() }
+function toggle(event) { open.value = event.target.open; if (open.value && !loading.value) load() }
 function message(e) { return e.response?.data?.message || e.message || '操作失败' }
 async function load() {
   const current = ++generation
   loaded.value = false; error.value = ''; candidate.value = ''; candidates.value = []; linked.value = null
   if (!open.value) return
+  loading.value = true
   try {
     if (props.section === 'budget') { const result = aiPayload(await listBudgets(props.month)); if (current === generation) budgets.value = result }
     else if (paymentId.value) {
@@ -41,7 +42,7 @@ async function load() {
       if (current === generation) { linked.value = aiPayload(link); candidates.value = aiPayload(options) }
     }
     if (current === generation) loaded.value = true
-  } catch (e) { if (current === generation) error.value = message(e) }
+  } catch (e) { if (current === generation) error.value = message(e) } finally { if (current === generation) loading.value = false }
 }
 async function write(action, result) {
   if (busy.value) return
@@ -51,6 +52,11 @@ async function write(action, result) {
 function save() { return write(() => saveBudget({month: props.month, currency: currency.value, amount: amount.value, threshold: (percent.value / 100).toFixed(2)}), '预算已保存') }
 function changeLink(mode) { return write(() => mode === 'unlink' ? unlinkPayment(paymentId.value) : linkPayment(paymentId.value, mode === 'existing' ? candidate.value : null), mode === 'unlink' ? '已解绑，原账单保留' : '账单已关联') }
 watch([() => props.month, paymentId], () => { notice.value = ''; load() })
+watch(() => props.focusPaymentId, async id => {
+  if (!id) return
+  open.value = true; paymentId.value = id
+  await nextTick(); panel.value?.scrollIntoView?.({block: 'center'})
+}, {immediate: true})
 </script>
 <style scoped>
 .settings{margin-top:16px;padding:16px;border:1px solid var(--theme-border);border-radius:12px;background:var(--theme-surface-muted)}.settings summary{cursor:pointer;font-weight:600}.settings form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.settings label{display:inline-grid;gap:5px;font-size:13px;margin:5px}.settings input,.settings select,.settings button{padding:8px;border:1px solid var(--theme-border-strong);border-radius:6px;font:inherit;max-width:100%;box-sizing:border-box}.settings button{cursor:pointer}.settings p{font-size:14px}.settings [role=alert]{color:var(--theme-danger)}

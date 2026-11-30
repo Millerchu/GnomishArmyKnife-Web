@@ -41,6 +41,7 @@
 ## 二、高严重度问题（High / P0）
 
 ### H-01：`MessageHost` 双实例挂载/卸载竞态导致进入 `/home` 时全局消息会话被立即终止
+- **整改状态（2026-11-30）：已完成。** 消息会话生命周期收敛到 `src/features/messages/useMessageSession.js`（模块级单例 + 引用计数），`MessageHost.vue` 不再各自建连，`/home` 挂载第二实例不会误杀会话；新增 `messageHost.component.spec.js`。
 - **位置**：`src/App.vue:8-12`、`src/views/Home.vue:49`、`src/components/MessageHost.vue:53-58, 70, 77-79`、`src/features/messages/state.js:35-58`
 - **问题分析**：
   - `App.vue` 中 `<router-view/>` 位于 `<MessageHost v-if="$route.path !== '/home'"/>` 之前，而 `Home.vue:49` 内部又挂载了一个 `<MessageHost inline />`，两个组件实例共享 `state.js:8` 的模块级单例 `session`。
@@ -50,6 +51,7 @@
 - **修复建议**：将消息会话生命周期从 UI 展示组件 `MessageHost.vue` 的 `onBeforeUnmount` 中剥离，改在 `App.vue`（或根级认证监听逻辑）中根据登录态统一启停单实例会话；`MessageHost.vue` 仅消费响应式 `messageState` 并触发交互动作。
 
 ### H-02：主界面「个人中心」调用管理员专属 `/system/users` 接口导致普通用户必报 403，且主动退出未吊销服务端 Token
+- **整改状态（2026-11-30）：已完成（前后端）。** 后端新增自助接口 `GET/PUT /auth/profile`（`UpdateMyProfileRequest`，仅允许修改昵称/邮箱/手机号），登出调用吊销 Token；前端个人中心改调 `/auth/profile`，不再请求管理员接口。
 - **位置**：`src/composables/useHomeShell.js:7, 222-254, 381-389, 406-445, 485-487`、`src/api/auth.js:20-22`
 - **对照后端**：`SystemUserService.java:54-55, 124-125`、`AuthController.java:82-87`
 - **问题分析**：
@@ -58,6 +60,7 @@
 - **修复建议**：前后端对齐新增面向当前登录用户的 `/auth/profile`（或 `/users/me`）读写接口并接入 `useHomeShell.js`；封装统一登出函数先执行 `await logoutApi().catch(() => {})` 再清理本地存储跳转登录页。
 
 ### H-03：「快速新增」多处违反同步规则，与业务页及后端契约严重分叉（部分入口提交必败或 404）
+- **整改状态（2026-11-30）：已完成。** `QuickCreateDialog.vue` 与 `quickCreateRegistry.js` 对齐业务页和后端契约：加油记录必填油号/加油方式并支持新能源充电量与“充满/补电”、单位价仅加油车显示；工作日志校验项目/类型/地点/人天；魔兽角色阵营与钥石副本联动校验；预算名称与年度额度必填；就诊记录“四选一”；健康报告沿用业务规则。下线无后端接口的软件包/软件版本快捷入口。抽出 `utils/fuelRecordForm.js`、`utils/workLogForm.js` 供业务页与快捷入口共用。
 - **位置**：`src/constants/quickCreateRegistry.js:32-145, 191-194`、`src/components/QuickCreateDialog.vue:237-241, 315-324, 370-407, 432-462`
 - **问题分析**：
   1. **油耗记录（`FUEL_RECORD`）提交必报 400**：后端 `SaveFuelRecordRequest` 要求 `fuelWarningLight`（`@NotNull`）与 `lastRecordKnown`（`@NotNull`）必填，快捷表单完全缺失；`fillType` 定义为 `FULL / FIXED_AMOUNT / FIXED_VOLUME`，而后端 `FuelRecordService` 仅允许 `FULL / PARTIAL`；数值字段设为 `min: 0`（后端要求严格 `> 0`）；且未按 `AGENTS.md` 关联对象规则接入 `listFuelVehicles` 车辆下拉与油/电模式切换，仍为手填文本 `vehicleName`。
@@ -68,6 +71,7 @@
 - **修复建议**：移除尚未实现后端的 `SOFTWARE_PACKAGE` / `SOFTWARE_VERSION` 快捷类型；按业务域抽离共享表单 schema 与校验纯函数（如 `fuelRecordForm.js`、`wowCharacterRules.js`），补齐车辆与最近就诊记录选择器。
 
 ### H-04：全局 Axios `8000ms` 超时截断大文件传输，Blob 错误响应无法提取提示，且 `SoftwareRepo` 静默写入 `blob:` 脏数据
+- **整改状态（2026-11-30）：已完成。** `request.js` 新增 `LONG_TRANSFER_TIMEOUT`（300s，与 nginx 代理超时一致）并应用于安装包、迁移导入导出、出行导出等大文件请求；Blob 错误响应先还原为 JSON 再提取后端提示；`SoftwareRepo.vue` 移除 `blob:` 地址回退。
 - **位置**：`src/api/request.js:77-81, 101-111`、`src/api/softwareRepo.js:25-33`、`src/views/SoftwareRepo.vue:426-478, 854-876`、`src/api/dataMigration.js:16-24, 30-35`、`src/views/DataMigration.vue:1186, 1231-1274`、`src/api/healthRecord.js:77-85`、`src/api/travelRecords.js:10-11`
 - **问题分析**：
   1. **超时失配**：`nginx.conf:8, 29-30` 允许 `200m` 请求体与 `300s` 代理超时，但 `request.js:79` 全局写死 `timeout: 8000`（8 秒）。除 `attachment.js` 单独设为 `60000ms` 外，安装包上传、数据迁移 ZIP 导入与归档下载、体检报告上传、行程导出均未覆盖超时，在 NAS 磁盘归档或公网环境下极易超时中断（导入若已在服务端落盘而前端报超时，还会诱导管理员重复点击造成重复导入）。
@@ -77,6 +81,7 @@
 - **修复建议**：在 `request.js` 导出 `LONG_TRANSFER_TIMEOUT = 300000` 应用于所有大文件上传/导入/导出接口，并在响应拦截器中自动解析 `application/json` 类型的错误 `Blob`；移除 `SoftwareRepo.vue` 的 `createObjectURL` 回退与 `DEFAULT_PACKAGES` 死代码；为 `DataMigration.vue` 补充受控轮询。
 
 ### H-05：`appCatalogDraft.js` 等业务 `localStorage` 草稿回退未按规范清理，掩盖报错并直接破坏数据迁移自定义导出
+- **整改状态（2026-11-30）：已完成。** 删除 `utils/appCatalogDraft.js` 与 `utils/permissionDraft.js` 草稿回退，`AppManagement.vue`、`DataMigration.vue`、`useHomeShell.js` 直接使用服务端应用目录并展示真实错误。
 - **位置**：`src/utils/appCatalogDraft.js:4, 86-131`、`src/views/AppManagement.vue:654-662, 777-796, 824-830, 853-861`、`src/views/DataMigration.vue:617, 860-874, 1088-1120`、`src/utils/permissionDraft.js:1-45`
 - **问题分析**：
   - 违反 `AGENTS.md:38`“演示数据、mock 与业务 localStorage 回退逻辑上线前移除”约定。
@@ -85,6 +90,7 @@
 - **修复建议**：删除无引用的 `src/utils/permissionDraft.js`；移除 `appCatalogDraft.js` 与 `DataMigration.vue` 中的 `localStorage` 草稿/历史缓存读写，`DataMigration` 严格以 `/system/data-migrations/resources` 返回列表为准。
 
 ### H-06：口令传输、加密能力标识与凭据防泄漏存在多处安全缺口
+- **整改状态（2026-11-30）：已完成（前后端）。** 注册与密码备忘二次校验改为 RSA 公钥加密传输（`encryptedPassword` / `encryptedLoginPassword`，后端 DTO 同步）；修正 `END_TO_END` 加密能力标签；复制第三方密码后 60 秒自动清空剪贴板。
 - **位置**：`src/views/Register.vue:129-141`、`src/views/PasswordMemo.vue:222-229, 596-617, 892-894, 975-998`、`src/constants/appCatalog.js:76`、`src/views/UserManagement.vue:214-221, 303-309, 429-437`
 - **问题分析**：
   1. **局域网 HTTP 明文传输主口令**：站点容器默认监听 HTTP 80，`Login.vue` 与改密已采用 `/auth/password-public-key` + RSA 公钥加密；但 `Register.vue:131-132` 注册时仍明文发送 `password` / `initialPassword`（并冗余携带 `roleCode: 'USER'` 等管理字段），`PasswordMemo.vue:975-977` 二次验证查看密码时也明文发送当前登录密码 `{ loginPassword: verifyForm.loginPassword }`（且异常进入 `catch` 时未清空 `verifyForm.loginPassword`）。
@@ -94,6 +100,7 @@
 - **修复建议**：注册与密码备忘验证统一复用 RSA 公钥加密传输；将 `appCatalog.js:76` 修正为 `'FIELD'`；`copyText` 用 `try...finally` 清理临时节点并增加剪贴板超时自动擦除；补齐密码框 `type="password"` 与 `autocomplete="new-password"`，`generatePassword` 改用 `crypto.getRandomValues`。
 
 ### H-07：5 个 `/system/*` 管理路由缺失 `requiresAdmin` 守卫，非管理员访问表现分裂且缺少 404 兜底路由
+- **整改状态（2026-11-30）：已完成。** 5 个 `/system/*` 路由补 `meta.requiresAdmin`，新增 `/:pathMatch(.*)*` → `/home` 兜底；新增 `adminRoutes.component.spec.js`。
 - **位置**：`src/router/index.js:10-11, 28-33, 40-46`、`src/views/AppManagement.vue:647-662`、`src/views/PermissionManagement.vue:570-576`、`src/views/UserManagement.vue:529-532`、`src/views/DataDictionary.vue:724-726`、`src/views/DataMigration.vue:7, 915`
 - **问题分析**：
   - 虽然配套后端对 5 个系统管理模块均实施了管理员鉴权并返回 403，但前端 `router/index.js` 仅对 `/system/messages` 和 `/system-log` 配置了 `meta: {requiresAdmin: true}`，其余 `/system/users`、`/system/apps`、`/system/permissions`、`/system/data-migrations`、`/system/dictionaries` 全部裸放行。
@@ -102,12 +109,14 @@
 - **修复建议**：为全部 `/system/*` 路由统一配置 `meta: {requiresAdmin: true}`（及统一的页内无权限或跳回 `/home` 策略），并在路由表末尾增加 `{path: '/:pathMatch(.*)*', redirect: '/home'}`。
 
 ### H-08：`RequirementBoard.vue` 上传并提交图片附件，但后端需求看板未接入附件契约，截图静默丢失且残留孤儿文件
+- **整改状态（2026-11-30）：已完成（轻量方案）。** 移除需求看板前端图片上传与 `attachmentIds` 提交，不再产生孤儿文件与“截图静默丢失”。**剩余缺口：** 后端需求看板尚未提供附件字段、常量与策略，如需恢复截图需先补后端契约。
 - **位置**：`src/components/RequirementBoard.vue:240, 310, 313-316, 669, 682, 720, 751, 765`
 - **对照后端**：`CreateRequirementRequest.java`、`UpdateRequirementRequest.java`、`RequirementDetailVO.java`、`AttachmentConstants.java`
 - **问题分析**：前端在新建与详情编辑弹窗中均挂载 `AttachmentManager` 将截图上传至 `/attachments` 并在保存时提交 `attachmentIds`，但后端需求看板 DTO/VO 与 `AttachmentConstants` 均未定义附件字段与业务类型，Jackson 反序列化直接忽略 `attachmentIds`。用户看到“提交成功”但图片全部丢失，服务端残留未绑定的孤儿文件；且取消新增/编辑时前端也未清理 `_pending` 附件。
 - **修复建议**：后端补齐需求看板附件绑定与查询契约（或在后端就绪前隐藏看板 `AttachmentManager`），并在前端取消弹窗时遍历调用 `deleteAttachment` 清理本次新上传的 `_pending` 附件。
 
 ### H-09：`WorkLog` 裸读 `localStorage` 且雪花 ID 兼容逻辑造成查询 2 倍请求放大；日详情合并导致同日同项目第 2 条日志无法编辑/删除
+- **整改状态（2026-11-30）：已完成。** `WorkLog.vue` 改用 `readAuthState()`，删除 `resolveLegacyRoundedUserId` / `requestLogsWithCompatibleUserIds`，请求不再携带后端不接收的 `userId`；日详情改为逐条日志卡片，每条可独立编辑/删除；加班时长按日口径只展示单条值，不再累加。
 - **位置**：`src/views/WorkLog.vue:447-506, 961-968, 1232-1234, 1453-1487, 1587-1591`（对照后端 `WorkLogController.java:116-126`）
 - **问题分析**：
   1. **2 倍冗余查询**：`WorkLog.vue:1232` 裸调 `JSON.parse(localStorage.getItem('user') || '{}')`（未用 `readAuthState` 且无 `try/catch`）。`961-968` 行 `resolveLegacyRoundedUserId` 对所有 19 位雪花 ID 都会算出一个精度截断后的不同字符串，触发 `requestLogsWithCompatibleUserIds`（`1587-1591` 行）每次并发发送 **2 个 `GET /work-logs` 请求**。而后端 `WorkLogController.listWorkLogs` 完全从 Token 解析当前用户，**根本不接收 `userId` 参数**，导致周/月/年/日详情/表单初始化每次都无意义翻倍请求。
@@ -115,6 +124,7 @@
 - **修复建议**：改用 `readAuthState()`，删除 `resolveLegacyRoundedUserId` 与 `requestLogsWithCompatibleUserIds`；日详情改为逐条日志独立提供编辑/删除入口，加班时长复用按日去重口径。
 
 ### H-10：个人账单与智订跨模块关联断链、UTC 日期导致凌晨记账跨日/跨月错位，且删除缺少异常捕获与防重锁
+- **整改状态（2026-11-30）：已完成。** `PersonalBills.vue` 补 `AI_SUBSCRIPTION` 角标（退款显示“智订支付退款”）；`today()` 改用 `localToday()`；`removeBill` / `removeBudget` 增加互斥锁与错误提示。`AiSubscriptions.vue` 消费 `route.query.recordId`：切到“用量与费用”、高亮该支付并自动展开账单关联区（`AiIntegrationsPanel` 新增 `focusPaymentId`）。
 - **位置**：`src/views/PersonalBills.vue:58, 162, 205, 211, 274-278, 309, 314`、`src/views/AiSubscriptions.vue:79-80`、`src/constants/quickCreateRegistry.js:6`
 - **问题分析**：
   1. **智订关联账单漏标与跳转失效**：`PersonalBills.vue:58` 漏写 `sourceType === 'AI_SUBSCRIPTION'` 角标（退款还会误显示为手工 `· 退款冲减`）；点击跳转 `/ai-subscriptions?recordId=...`（`274-278` 行）后，`AiSubscriptions.vue:79-80` 完全未读取 `recordId`，用户被留在总览页无法定位或解绑该笔支付。
@@ -123,6 +133,7 @@
 - **修复建议**：补齐 `AI_SUBSCRIPTION` 角标并在 `AiSubscriptions.vue` 消费 `route.query.recordId` 定位到账单关联区；全仓统一使用 `Asia/Shanghai` / 本地日历工具函数替代 `toISOString().slice(0, 10)`；为 `removeBill` / `removeBudget` 补齐状态锁与 `try/catch`。
 
 ### H-11：随身乐器自动停止录音漏调 NAS 持久化接口导致数据丢失与删除 400，且 `src/features` 组件测试漏跑
+- **整改状态（2026-11-30）：已完成。** `useSessionRecorder` 新增 `onForcedStop`，满 10 分钟自动停录、切后台、切换回放、组件卸载时被动停录都会调用保存接口；保存失败的片段标记“尚未保存到 NAS”，删除只移除本地记录，并提供“重试”保存；录制中返回首页先保存，保存失败则留在当前页。`test:component` 已纳入 `src/features`。
 - **位置**：`package.json:10-12`、`src/features/instrument-practice/composables/useSessionRecorder.js:168-182, 269-277`、`src/views/InstrumentPractice.vue:847-877, 1066-1069`
 - **问题分析**：
   1. **自动停录未落库**：仅手动点击停止按钮或切换乐器会触发 `finishRecording()` 调用 `createInstrumentPracticeTake` 保存至后端。当满 10 分钟上限自动停录（`useSessionRecorder.js:168-180`）或切后台/锁屏触发 `visibilitychange -> stopRecording()`（`269-275` 行）时，仅在内存生成 UUID 作为 `id` 的本地片段而未调用保存接口；随后点击删除该片段会将 UUID 发给后端 `@PathVariable Long takeId` 触发 HTTP 400；录制中点左上角 `goHome()`（`1066-1069` 行）则静默丢弃录音。
@@ -130,6 +141,7 @@
 - **修复建议**：统一由 `useSessionRecorder` 的停录完成回调触发后端持久化，对未落库临时片段区分本地删除/重试上传，并在离开路由前拦截录制态；将 `src/features` 纳入 `package.json` 的 `test:component` 扫描路径。
 
 ### H-12：`rollback.sh` 存在远程误删生产目录风险且与 `deploy.sh` 失配；`App.vue` 第三方壁纸存在整日缓存污染与 CSS 注入风险
+- **整改状态（2026-11-30）：已完成。** `rollback.sh` 启用 `set -euo pipefail`，目录与 `html_YYYYMMDD_HHMMSS.tar.gz` 备份包对齐 `deploy.sh`，白名单校验包名 + 二次确认，解压到临时目录校验 `index.html` 后再替换。壁纸请求迁入 `src/api/wallpaper.js`，校验 `res.ok` 与 https 地址，以 `JSON.stringify(url)` 写入 CSS。
 - **位置**：`rollback.sh:1-19`、`deploy.sh:11-18, 63-82`、`src/App.vue:40-80`
 - **问题分析**：
   1. **回滚脚本高危腐化**：`rollback.sh` 未设 `set -euo pipefail`，读取 `VERSION` 后未做非空与格式校验即远程执行 `rm -rf ${NAS_HTML_DIR}/* && cp -r ${BACKUP_BASE}/${VERSION}/* ...`——误按回车会直接清空线上静态目录；且 `deploy.sh` 实际目录为 `/volume1/Projects/GAK-Web/html` 并备份为 `html_${TIME}.tar.gz` 压缩包，`rollback.sh` 仍写死旧路径 `/共享文件夹/docker/nginx/html` 与目录 `cp -r`，紧急回滚必然失败。
@@ -244,3 +256,49 @@
    - 消除 `WorkLog` 双倍查询与同日同项目合并不可编辑问题（H-09、M-07），补齐 `KnowledgeBase` 分页与空 ID 校验（M-08），修复 `nginx.conf` 缓存/安全头与 Vitest 网络逃逸（M-13）。
 3. **第三阶段（P2 架构演进与技术债清理）**
    - 按业务块渐进拆解 `WorkLog.vue`、`WowCharacterStats.vue`、`FuelStats.vue` 三个超 3000 行单文件组件（M-12），清理废弃死代码与孤立文件（L-07），统一非阻塞消息提示与明暗主题变量（L-01）。
+
+---
+
+## 七、P0 整改进度（2026-11-30）
+
+本次仅处理 12 个 P0 问题；各条目详情见第二节标题下的“整改状态”。P1 / P2 未在本轮处理。
+
+| 编号 | 状态 | 主要改动面 | 说明 |
+| --- | --- | --- | --- |
+| H-01 | 已完成 | `MessageHost.vue`、`features/messages/useMessageSession.js` | 消息会话单例化 |
+| H-02 | 已完成（前后端） | `UserManagement.vue`、`api/auth.js`；后端 `AuthController`、`SystemUserService` | 个人中心自助接口 + 登出吊销 |
+| H-03 | 已完成 | `QuickCreateDialog.vue`、`quickCreateRegistry.js`、`utils/fuelRecordForm.js`、`utils/workLogForm.js`、`FuelStats.vue` | 快捷新增与业务页/后端契约对齐 |
+| H-04 | 已完成 | `api/request.js`、`SoftwareRepo.vue`、`DataMigration.vue`、`api/dataMigration.js` | 大文件超时、Blob 错误提示 |
+| H-05 | 已完成 | `AppManagement.vue`、`DataMigration.vue`、`useHomeShell.js`、删除 `appCatalogDraft.js` / `permissionDraft.js` | 移除 localStorage 草稿回退 |
+| H-06 | 已完成（前后端） | `Register.vue`、`PasswordMemo.vue`；后端 `RegisterRequest`、`VerifyAccessRequest` | 口令加密传输、剪贴板清理 |
+| H-07 | 已完成 | `router/index.js` | 管理路由守卫 + 404 兜底 |
+| H-08 | 已完成（轻量方案） | `RequirementBoard.vue` | 移除无后端契约的附件上传；后端契约仍缺失 |
+| H-09 | 已完成 | `WorkLog.vue` | 去掉 2 倍查询；日详情逐条可编辑/删除 |
+| H-10 | 已完成 | `PersonalBills.vue`、`AiSubscriptions.vue`、`AiIntegrationsPanel.vue` | 智订角标与定位、本地日期、删除保护 |
+| H-11 | 已完成 | `useSessionRecorder.js`、`InstrumentPractice.vue`、`package.json` | 被动停录落库、未保存片段处理、门禁补齐 |
+| H-12 | 已完成 | `rollback.sh`、`App.vue`、`api/wallpaper.js` | 回滚脚本加固、壁纸校验 |
+
+### 7.1 验证结果
+
+| 检查项 | 命令 | 结果 |
+| --- | --- | --- |
+| 前端单元测试（Node v24.13.0） | `npm run test:unit` | 175 / 175 通过 |
+| 前端组件测试（Node v24.13.0） | `npm run test:component` | 57 文件通过，554 用例通过，1 跳过（既有可视 QA 用例，需 `GAK_GROWTH_VISUAL_QA`） |
+| 前端生产构建 | `npm run build` | 通过 |
+| 后端用户与密码备忘模块 | `./mvnw -pl gak-modules/gak-user,gak-modules/gak-password-memo -am test` | 41 个用例，0 失败 |
+
+新增测试：`fuelWowBudgetQuickCreate`、`messageHost`、`aiIntegrationsPanel`、`personalBills`、`adminRoutes`、`useSessionRecorder.component` 规格，以及后端 `AuthControllerProfileTest`。
+
+### 7.2 快速新增同步说明
+
+- 快捷新增已随 H-03 同步：加油/充电记录、工作日志、魔兽角色、年度预算、就诊记录、健康报告的默认值、必填校验与提交载荷与业务页保持一致；桌面端与移动端共用同一 `QuickCreateDialog`。
+- 软件包 / 软件版本快捷入口因后端无对应接口已下线，避免必现 404。
+- 其余 P0 修复（消息、路由、需求看板、工作日志、个人账单、乐器、运维脚本）不涉及快捷新增类型。
+
+### 7.3 剩余风险
+
+1. **H-08 后端契约缺口**：需求看板截图功能已在前端下线，后端补齐附件字段、常量与策略后才能恢复。
+2. **H-02 / H-06 需前后端同时发布**：个人中心自助接口、登出吊销、RSA 加密字段依赖后端新版本，仅发前端会出现 404 / 400。
+3. **H-11 未保存片段仅存在于内存**：保存失败后刷新页面仍会丢失，已提供“重试”和导出入口兜底。
+4. **H-10 定位依赖个人账单权限**：未授权 `APP_PERSONAL_BILLS` 时只高亮支付流水，不显示账单关联区。
+5. **未做浏览器手工验收**：本轮以自动化测试和构建为准，`/home` 消息会话、快捷新增弹窗、智订定位、乐器录音保存等交互仍建议在桌面端和移动端各回归一遍。
