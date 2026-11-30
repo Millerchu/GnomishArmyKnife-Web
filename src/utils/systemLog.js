@@ -1,3 +1,5 @@
+import {unwrapResponse} from './unwrapResponse.js'
+
 const SOURCE_LABELS = {HTTP: 'HTTP 请求', ASYNC_TASK: '异步任务', SCHEDULER: '定时任务'}
 
 export function systemLogSourceLabel(source) {
@@ -54,14 +56,7 @@ export function buildSystemLogQuery(filters, pageNo = 1, pageSize = 20) {
 }
 
 export function readSystemLogResponse(response) {
-  const payload = response?.data
-  if (String(payload?.code) !== '0') {
-    const error = new Error('系统日志请求失败')
-    error.code = String(payload?.code || '')
-    error.status = response?.status
-    throw error
-  }
-  return payload.data
+  return unwrapResponse(response, {requireCode: true})
 }
 
 export function systemLogErrorCode(error) {

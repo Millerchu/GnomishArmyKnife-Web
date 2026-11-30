@@ -833,7 +833,7 @@
           type="submit"
           class="action-btn"
           form="work-log-dialog-form"
-          :disabled="submitting || formInitializing"
+          :disabled="submitting || formInitializing || formDayLoading"
         >
           {{ submitting ? '提交中...' : (dialogMode === 'create' ? '保存' : '更新') }}
         </button>
@@ -843,6 +843,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
@@ -961,14 +963,6 @@ function toSafeIdText(value) {
     return ''
   }
   return String(value).trim()
-}
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
 }
 
 function extractErrorMessage(error, fallback) {
@@ -1206,7 +1200,17 @@ export default {
     const currentUser = readAuthState().user || {}
     const currentUserId = toSafeIdText(currentUser.id || currentUser.userId || currentUser.userid || '')
 
-    const loading = ref(false)
+    const weeklyRequests = createLatestRequestGuard()
+    const monthlyRequests = createLatestRequestGuard()
+    const dayDetailRequests = createLatestRequestGuard()
+    const formDayRequests = createLatestRequestGuard()
+    const yearRequests = createLatestRequestGuard()
+    const unfinishedRequests = createLatestRequestGuard()
+    const editDetailRequests = createLatestRequestGuard()
+    const weeklyLoading = ref(false)
+    const monthlyLoading = ref(false)
+    const formDayLoading = ref(false)
+    const loading = computed(() => calendarView.value === 'month' ? monthlyLoading.value : weeklyLoading.value)
     const submitting = ref(false)
     const dictLoading = ref(false)
     const dictionaryLoadState = ref('idle')
@@ -1590,7 +1594,7 @@ export default {
         ])
 
         const dictionaryTypeOptions = typeResult.status === 'fulfilled'
-          ? normalizeDictionaryOptions(unwrapData(typeResult.value))
+          ? normalizeDictionaryOptions(unwrapResponse(typeResult.value))
           : []
         const selectableDictionaryTypeOptions = dictionaryTypeOptions.filter((item) => item.value !== 'SICK_LEAVE')
         typeOptions.value = selectableDictionaryTypeOptions.length
@@ -1598,11 +1602,11 @@ export default {
           : [...DEFAULT_TYPE_OPTIONS]
 
         projectOptions.value = projectResult.status === 'fulfilled'
-          ? normalizeDictionaryOptions(unwrapData(projectResult.value))
+          ? normalizeDictionaryOptions(unwrapResponse(projectResult.value))
           : []
 
         locationOptions.value = locationResult.status === 'fulfilled'
-          ? normalizeDictionaryOptions(unwrapData(locationResult.value))
+          ? normalizeDictionaryOptions(unwrapResponse(locationResult.value))
           : []
 
         const fulfilledRequestCount = [typeResult, projectResult, locationResult]
@@ -1622,86 +1626,100 @@ export default {
     }
 
     async function fetchWeeklyLogs() {
-      loading.value = true
+      const isCurrent = weeklyRequests.start()
+      weeklyLoading.value = true
       try {
         const list = await fetchLogsInRange(weekDays.value[0].date, weekDays.value[6].date)
+        if (!isCurrent()) return
         weeklyLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
-        alert('加载当周日志失败，请检查后端服务')
+        alert(extractErrorMessage(error, '加载当周日志失败，请检查后端服务'))
       } finally {
-        loading.value = false
+        if (isCurrent()) weeklyLoading.value = false
       }
     }
 
     async function fetchMonthlyLogs() {
-      loading.value = true
+      const isCurrent = monthlyRequests.start()
+      monthlyLoading.value = true
       try {
         const range = monthRange.value
         const list = await fetchLogsInRange(range.startDate, range.endDate)
+        if (!isCurrent()) return
         monthlyLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
-        alert('加载当月日志失败，请检查后端服务')
+        alert(extractErrorMessage(error, '加载当月日志失败，请检查后端服务'))
       } finally {
-        loading.value = false
+        if (isCurrent()) monthlyLoading.value = false
       }
     }
 
-    async function fetchDayDetails(date) {
+    async function fetchDayDetails(date, isCurrent = dayDetailRequests.start()) {
       try {
         const list = await fetchLogsInRange(date, date)
+        if (!isCurrent()) return []
         detailDayLogs.value = list.sort((prev, next) => parseDate(prev.logDate) - parseDate(next.logDate))
         return detailDayLogs.value
       } catch (error) {
+        if (!isCurrent()) return []
         console.error(error)
-        alert('加载每日详情失败')
+        alert(extractErrorMessage(error, '加载每日详情失败'))
         return []
       }
     }
 
-    async function fetchFormDayLogs(date, initializationId) {
-      if (!date) {
-        formDayLogs.value = []
-        return
-      }
+    async function fetchFormDayLogs(date, isCurrent = formDayRequests.start()) {
+      formDayLogs.value = []
+      formDayLoading.value = Boolean(date)
+      if (!date) return
       try {
         const dayLogs = await fetchLogsInRange(date, date)
-        if (initializationId != null && !isCurrentCreateInitialization(initializationId)) return
+        if (!isCurrent() || date !== form.logDate) return
         formDayLogs.value = dayLogs
       } catch (error) {
-        if (initializationId != null && !isCurrentCreateInitialization(initializationId)) return
+        if (!isCurrent() || date !== form.logDate) return
         console.error(error)
         formDayLogs.value = []
-        alert('加载当日人天使用情况失败')
+        alert(extractErrorMessage(error, '加载当日人天使用情况失败'))
+      } finally {
+        if (isCurrent()) formDayLoading.value = false
       }
     }
 
     async function fetchYearLogs() {
+      const isCurrent = yearRequests.start()
       try {
         const list = await fetchLogsInRange(`${yearFilter.value}-01-01`, `${yearFilter.value}-12-31`)
+        if (!isCurrent()) return
         yearLogs.value = list
           .sort((prev, next) => parseDate(next.logDate) - parseDate(prev.logDate))
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
-        alert('加载年度日志失败')
+        alert(extractErrorMessage(error, '加载年度日志失败'))
       }
     }
 
     // 后端按登录 Token 解析用户，不再传 userId；历史上为兼容精度截断 ID 发双份请求，已无必要。
     async function fetchLogsInRange(startDate, endDate) {
       const res = await listWorkLogs({startDate, endDate})
-      const data = unwrapData(res)
+      const data = unwrapResponse(res)
       return (Array.isArray(data) ? data : []).map(normalizeLog)
     }
 
     async function fetchUnfinishedWorkItems(initializationId) {
+      const isCurrentRequest = unfinishedRequests.start()
+      const isCurrent = () => isCurrentRequest() && (initializationId == null || isCurrentCreateInitialization(initializationId))
       unfinishedLoading.value = true
       unfinishedLoadError.value = ''
       try {
         const res = await listUnfinishedWorkItems({limit: 20})
-        if (initializationId != null && !isCurrentCreateInitialization(initializationId)) return
-        const payload = unwrapData(res)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res)
         unfinishedWorkItems.value = (Array.isArray(payload) ? payload : [])
           .map((item) => ({
             id: item?.id,
@@ -1713,12 +1731,12 @@ export default {
           }))
           .filter((item) => item.id != null && parseWorkItemEntries(item.workItem).length)
       } catch (error) {
-        if (initializationId != null && !isCurrentCreateInitialization(initializationId)) return
+        if (!isCurrent()) return
         console.error(error)
         unfinishedWorkItems.value = []
         unfinishedLoadError.value = '未完成内容加载失败，不影响手动填写'
       } finally {
-        if (initializationId == null || isCurrentCreateInitialization(initializationId)) {
+        if (isCurrent()) {
           unfinishedLoading.value = false
         }
       }
@@ -1848,11 +1866,14 @@ export default {
     }
 
     async function openDayDetail(date) {
+      editDetailRequests.invalidate()
+      const isCurrent = dayDetailRequests.start()
+      detailDayLogs.value = []
       detailDate.value = date
       selectedDate.value = date
       selectedLogId.value = null
-      await fetchDayDetails(date)
-      showDayDetail.value = true
+      await fetchDayDetails(date, isCurrent)
+      if (isCurrent()) showDayDetail.value = true
     }
 
     async function openMonthDayDetail(day) {
@@ -1868,6 +1889,8 @@ export default {
     }
 
     function closeDayDetail() {
+      dayDetailRequests.invalidate()
+      editDetailRequests.invalidate()
       showDayDetail.value = false
       selectedLogId.value = null
     }
@@ -1881,6 +1904,8 @@ export default {
     }
 
     async function focusLogDate(logDate, preferredLogId = null) {
+      const isCurrent = dayDetailRequests.start()
+      detailDayLogs.value = []
       const targetDate = logDate || selectedDate.value
       weekOffset.value = getWeekOffsetByDate(targetDate)
       monthOffset.value = getMonthOffsetByDate(targetDate)
@@ -1888,7 +1913,9 @@ export default {
       detailDate.value = targetDate
       showDayDetail.value = true
       await refreshActiveCalendarLogs()
-      const dayLogs = await fetchDayDetails(targetDate)
+      if (!isCurrent()) return
+      const dayLogs = await fetchDayDetails(targetDate, isCurrent)
+      if (!isCurrent()) return
       const matchedLog = preferredLogId != null
         ? dayLogs.find((item) => item.id === preferredLogId)
         : null
@@ -1900,8 +1927,7 @@ export default {
         return
       }
       calendarView.value = view
-      showDayDetail.value = false
-      selectedLogId.value = null
+      closeDayDetail()
       if (view === 'month') {
         monthOffset.value = getMonthOffsetByDate(selectedDate.value)
         await fetchMonthlyLogs()
@@ -1913,16 +1939,14 @@ export default {
 
     async function changeWeek(delta) {
       weekOffset.value += delta
-      showDayDetail.value = false
-      selectedLogId.value = null
+      closeDayDetail()
       selectedDate.value = weekDays.value[0].date
       await fetchWeeklyLogs()
     }
 
     async function changeMonth(delta) {
       monthOffset.value += delta
-      showDayDetail.value = false
-      selectedLogId.value = null
+      closeDayDetail()
       selectedDate.value = getMonthRange(monthReferenceDate.value).startDate
       await fetchMonthlyLogs()
     }
@@ -1943,8 +1967,7 @@ export default {
       monthOffset.value = getMonthOffsetByDate(todayDate)
       selectedDate.value = todayDate
       detailDate.value = todayDate
-      showDayDetail.value = false
-      selectedLogId.value = null
+      closeDayDetail()
       await refreshActiveCalendarLogs()
     }
 
@@ -1952,6 +1975,8 @@ export default {
       showYearList.value = !showYearList.value
       if (showYearList.value) {
         await fetchYearLogs()
+      } else {
+        yearRequests.invalidate()
       }
     }
 
@@ -1968,7 +1993,7 @@ export default {
         const previousDate = getPreviousLogDate(logDate)
         const response = await listWorkLogs({startDate: previousDate, endDate: previousDate})
         if (!isCurrentCreateInitialization(initializationId)) return
-        const payload = unwrapData(response)
+        const payload = unwrapResponse(response)
         const defaults = selectPreviousLogDefaults((Array.isArray(payload) ? payload : []).map(normalizeLog))
         if (!defaults) return
         form.typeCodes = defaults.typeCodes
@@ -1983,6 +2008,8 @@ export default {
     }
 
     async function openCreateDialog() {
+      if (submitting.value) return
+      editDetailRequests.invalidate()
       const initializationId = ++createInitializationId
       dialogMode.value = 'create'
       previousLogNotice.value = ''
@@ -1992,7 +2019,7 @@ export default {
       showDialog.value = true
       try {
         await Promise.all([
-          fetchFormDayLogs(form.logDate, initializationId),
+          fetchFormDayLogs(form.logDate),
           fetchUnfinishedWorkItems(initializationId),
           loadPreviousLogDefaults(form.logDate, initializationId)
         ])
@@ -2011,16 +2038,22 @@ export default {
     }
 
     async function openEditDialog(targetLog) {
+      if (submitting.value) return
       const pickedLog = targetLog || selectedLog.value
       if (!pickedLog) {
         alert('请先在列表中选择一条日志')
         return
       }
+      const isCurrent = editDetailRequests.start()
       selectedLogId.value = pickedLog.id
 
       try {
         const res = await getWorkLogDetail(pickedLog.id)
-        const detail = normalizeLog(unwrapData(res) || {})
+        if (!isCurrent()) return
+        const detail = normalizeLog(unwrapResponse(res) || {})
+        createInitializationId += 1
+        formInitializing.value = false
+        unfinishedLoading.value = false
         dialogMode.value = 'edit'
         fillForm(detail)
         showTypeDropdown.value = false
@@ -2028,12 +2061,16 @@ export default {
         showDialog.value = true
         await fetchFormDayLogs(form.logDate)
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
-        alert('读取日志详情失败')
+        alert(extractErrorMessage(error, '读取日志详情失败'))
       }
     }
 
     function closeDialog() {
+      editDetailRequests.invalidate()
+      formDayRequests.invalidate()
+      formDayLoading.value = false
       showDialog.value = false
       showTypeDropdown.value = false
       showProjectDropdown.value = false
@@ -2111,7 +2148,7 @@ export default {
       creatingProject.value = true
       try {
         const response = await createWorkLogProject({projectName})
-        const createdOption = normalizeDictionaryOptions([unwrapData(response)])[0]
+        const createdOption = normalizeDictionaryOptions([unwrapResponse(response)])[0]
         if (!createdOption) {
           throw new Error('新增项目接口未返回有效字典项')
         }
@@ -2186,13 +2223,16 @@ export default {
     }
 
     async function handleFormDateChange() {
-      await fetchFormDayLogs(form.logDate)
+      const date = form.logDate
+      const isCurrent = formDayRequests.start()
+      await fetchFormDayLogs(date, isCurrent)
+      if (!isCurrent() || !date || date !== form.logDate) return
       applyDayBasicDefaults()
       form.personDay = Math.min(toNumber(form.personDay, 0), formPersonDayMax.value)
     }
 
     async function submitDialog() {
-      if (formInitializing.value) return
+      if (formInitializing.value || formDayLoading.value) return
       applyLeaveFormDefaults()
       if (!form.typeCodes.length) {
         alert('请至少选择一个日志类型')
@@ -2274,11 +2314,11 @@ export default {
             userId: currentUserId,
             ...payload
           })
-          const savedLog = normalizeLog(unwrapData(res) || {})
+          const savedLog = normalizeLog(unwrapResponse(res) || {})
           savedLogId = savedLog.id ?? savedLogId
         } else {
           const res = await updateWorkLog(form.id, payload)
-          const savedLog = normalizeLog(unwrapData(res) || {})
+          const savedLog = normalizeLog(unwrapResponse(res) || {})
           savedLogId = savedLog.id ?? savedLogId
         }
 
@@ -2369,7 +2409,10 @@ export default {
     watch(showDialog, (visible) => {
       if (!visible) {
         createInitializationId += 1
+        formDayRequests.invalidate()
+        formDayLoading.value = false
         formInitializing.value = false
+        unfinishedLoading.value = false
         previousLogNotice.value = ''
         showTypeDropdown.value = false
         showProjectDropdown.value = false
@@ -2383,6 +2426,7 @@ export default {
 
     return {
       formInitializing,
+      formDayLoading,
       previousLogNotice,
       loading,
       submitting,

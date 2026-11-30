@@ -297,6 +297,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -331,14 +332,6 @@ const HIGHLIGHT_SIZE = 4
 const PUBLIC_PAGE_SIZE = 12
 const SUBMISSION_PAGE_SIZE = 20
 const REVIEW_PAGE_SIZE = 20
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
 
 function shortText(text, maxLength = 60) {
   const value = `${text || ''}`.trim()
@@ -444,7 +437,7 @@ export default {
           pageNo: 1,
           pageSize: PUBLIC_PAGE_SIZE
         })
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const list = Array.isArray(payload) ? payload : (payload.list || [])
         publishedEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
         publishedTotal.value = Number(payload.total ?? publishedEntries.value.length ?? 0)
@@ -460,7 +453,7 @@ export default {
       highlightLoading.value = true
       try {
         const res = await getKnowledgeHighlights({ size: HIGHLIGHT_SIZE })
-        const payload = unwrapData(res) || []
+        const payload = unwrapResponse(res) || []
         const list = Array.isArray(payload) ? payload : (payload.list || [])
         highlightEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
       } catch (error) {
@@ -480,7 +473,7 @@ export default {
           pageNo: 1,
           pageSize: SUBMISSION_PAGE_SIZE
         })
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const list = Array.isArray(payload) ? payload : (payload.list || [])
         mySubmissionEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
       } catch (error) {
@@ -503,7 +496,7 @@ export default {
           pageNo: 1,
           pageSize: REVIEW_PAGE_SIZE
         })
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const list = Array.isArray(payload) ? payload : (payload.list || [])
         pendingEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
       } catch (error) {
@@ -609,7 +602,7 @@ export default {
       reviewForm.reviewRemark = item.reviewRemark || ''
       try {
         const res = await getKnowledgeEntryDetail(item.id)
-        activeDetail.value = normalizeKnowledgeEntry(unwrapData(res) || item)
+        activeDetail.value = normalizeKnowledgeEntry(unwrapResponse(res) || item)
         reviewForm.reviewRemark = activeDetail.value.reviewRemark || ''
       } catch (error) {
         console.error(error)

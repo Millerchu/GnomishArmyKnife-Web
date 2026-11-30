@@ -51,7 +51,7 @@ vi.mock('@/api/knowledgeBase', () => ({
 }))
 
 function buildApiResponse(payload) {
-  return {data: {code: 200, message: 'success', data: payload}}
+  return {data: {code: '0', message: 'success', data: payload}}
 }
 
 async function openPendingDetail() {

@@ -160,14 +160,17 @@
 ### M-01：`request.js` 基于业务错误文案子串模糊判定登录失效，易误踢正常在线用户
 - **位置**：`src/api/request.js:12, 33-46, 61-74, 94-99`
 - **问题与建议**：`isAuthExpiredMessage` 对所有响应的 `message/msg/error` 做子串匹配（含 `'认证失败'`、`'token已过期'`、`'token无效'` 等即强清本地登录态跳 `/login`）。在 AI 供应商同步、外部凭据测试或系统异常日志查看场景下，业务错误消息极易命中上述关键词导致误登出；同时模块变量 `authRedirecting` 一旦置 `true` 若未发生整页刷新将永不复位。建议仅依据 HTTP `401` 与明确的鉴权错误码白名单（`isAuthExpiredCode`）触发登出。
+- **整改状态（2026-11-30）**：已完成。受保护请求仅按 HTTP `401` 或明确鉴权错误码清理会话。后端 `TokenService` 和 `GlobalExceptionHandler` 的登录失效契约为 HTTP `401` 和业务码 `"401"`，前端保留原有明确码白名单。`authRedirecting` 在下一任务周期复位，公开认证请求保留原错误。
 
 ### M-02：十余处页面重复手写 `unwrapData` 且未校验业务成功码 `"0"`
 - **位置**：`WorkLog.vue:970`、`TodoList.vue:398`、`KnowledgeBase.vue:335`、`SoftwareRepo.vue:481`、`PasswordMemo.vue:534`、`PersonalBills.vue:214`、`HealthRecord.vue:577`、`FuelStats.vue:735`、`WowCharacterStats.vue:1120`、`WowSpecializationGuidePanel.vue:236`、`UserManagement.vue:356`、`AppManagement.vue:398`、`PermissionManagement.vue:322`、`DataMigration.vue:620`、`DataDictionary.vue:448`、`NumberedScoreSheet.vue:255` 等
 - **问题与建议**：`AGENTS.md:45` 约定普通成功码为字符串 `"0"`，但上述手写解包函数仅判断 `hasOwnProperty('data')` 而未检查 `code`。若接口在 HTTP 200 下返回业务错误包 `{ code: '500', message: '...', data: null }`，写操作会误判成功并关闭弹窗（`NumberedScoreSheet.vue:255` 还会因 `savedScores` 非数组直接白屏）。建议参考 `src/utils/systemLog.js:56-65` 提取全仓统一的 `unwrapResponse(res)` 工具函数。
+- **整改状态（2026-11-30）**：已完成。评审所列页面和组件统一使用 `unwrapResponse`，校验业务成功码 `"0"`，保留失败消息和 Axios 响应。分页及无业务码的既有 mock 仍可解包。Axios 在写入调用读取响应前就会拦截业务错误，曲谱列表校验数据形状后再写入状态。
 
 ### M-03：多处关键查询与详情加载缺少异步竞态（generation / sequence）保护
 - **位置**：`PermissionManagement.vue:583-612`、`DataDictionary.vue:660-681`、`WorkLog.vue:1678-1749, 2120-2128, 2287-2291`、`PasswordMemo.vue:834-852, 946-959`、`PersonalBills.vue:253-265`、`WowCharacterStats.vue:1610-1682, 1981-1994`、`FuelStats.vue:1242-1256`、`RequirementBoard.vue:511-529, 695-710`、`QuickCreateDialog.vue:229-281`
 - **问题与建议**：快速切换选中项或筛选条件时无递增序号保护。最典型的高危场景是 `PermissionManagement.vue`：管理员快速点击用户 A 再点用户 B，若 A 的权限列表慢返回会覆盖 `selectedFeatureCodes`，此时点击“保存授权”（`PUT` 全量覆盖）会将 A 的权限误写入 B 账号；`WorkLog` 编辑弹窗内快速改日期也会被旧日期的 `formDayLogs` 覆盖算错剩余人天上限。建议抽离通用 `createLatestRequestGuard()` 为上述入口补齐代次校验。
+- **整改状态（2026-11-30）**：已完成。九个指定页面和组件已接入 `createLatestRequestGuard`。旧请求的结果、错误和加载结束状态均按代次丢弃。权限保存使用发起时的用户和授权快照，当前授权尚未读完或读取失败时禁用保存。
 
 ### M-04：工作台多账号切换旧键污染新账号云端布局，且非编辑态原地篡改卡片坐标
 - **位置**：`src/utils/workbenchStorage.js:9-14`、`src/composables/useWorkbenchLayout.js:41, 107-110, 185-188, 225-230`、`src/components/workbench/WorkbenchPanel.vue:103-113`
@@ -266,7 +269,7 @@
 
 ## 七、P0 整改进度（2026-11-30）
 
-本次仅处理 12 个 P0 问题；各条目详情见第二节标题下的“整改状态”。P1 / P2 未在本轮处理。
+本节记录 12 个 P0 问题，详情见各条目下的“整改状态”。P1 第一批见第八节。
 
 | 编号 | 状态 | 主要改动面 | 说明 |
 | --- | --- | --- | --- |
@@ -307,3 +310,29 @@
 3. **H-11 未保存片段仅存在于内存**：保存失败后刷新页面仍会丢失，已提供“重试”和导出入口兜底。
 4. **H-10 定位依赖个人账单权限**：未授权 `APP_PERSONAL_BILLS` 时只高亮支付流水，不显示账单关联区。
 5. **未做浏览器手工验收**：本轮以自动化测试和构建为准，`/home` 消息会话、快捷新增弹窗、智订定位、乐器录音保存等交互仍建议在桌面端和移动端各回归一遍。
+
+---
+
+## 八、P1 第一批整改进度（2026-11-30）
+
+| 编号 | 状态 | 验证覆盖 |
+| --- | --- | --- |
+| M-01 | 已完成 | HTTP 401、明确鉴权码、公开登录接口、带敏感词的普通业务错误、无整页刷新时重置跳转标志 |
+| M-02 | 已完成 | 字符串 `"0"`、分页和既有 mock 数据形状、HTTP 200 业务失败提示、快捷新增保留表单、曲谱编辑器保留 |
+| M-03 | 已完成 | 权限切换后只保存当前用户授权、快捷新增切回同类型时丢弃旧字典、工作日志日期切换后仅使用当前人天额度 |
+
+M-03 涉及权限管理、数据字典、工作日志、密码备忘、个人账单、魔兽角色、油耗统计、需求看板和快速新增。
+
+### 8.1 验证结果
+
+| 检查项 | 命令 | 结果 |
+| --- | --- | --- |
+| 前端完整测试（Node v24.22.1） | `npm run test` | 单元测试 177 项通过。Vitest 60 个文件通过，578 项通过，1 项既有可视 QA 按默认配置跳过 |
+| 前端生产构建（Node v24.22.1） | `npm run build` | 通过 |
+| Git 差异检查 | `git diff --check` | 通过 |
+
+测试日志仍包含 M-13 记录的本地端口连接拒绝信息，两条验证命令均以退出码 0 完成。验证范围为本地自动化和构建，未进行真实后端联调或浏览器手工验收。
+
+### 8.2 快速新增同步
+
+桌面和移动入口共用 `QuickCreateDialog`，工作台组件用例覆盖两种入口布局。加载时可切换类型，提交继续等待当前类型的依赖。组件回归覆盖授权类型、默认值、校验及提交，以及切换时旧选项和旧错误的丢弃。

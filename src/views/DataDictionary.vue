@@ -421,6 +421,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -443,14 +445,6 @@ import {
 function extractErrorMessage(error, fallback) {
   const data = error?.response?.data || {}
   return data.message || data.msg || fallback
-}
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
 }
 
 function parseListPayload(payload) {
@@ -566,6 +560,8 @@ export default {
   setup() {
     const router = useRouter()
 
+    const dictionaryListRequests = createLatestRequestGuard()
+    const dictionaryItemRequests = createLatestRequestGuard()
     const loading = ref(false)
     const itemsLoading = ref(false)
     const submitting = ref(false)
@@ -658,29 +654,31 @@ export default {
     }
 
     const fetchDictionaryItems = async () => {
-      if (!selectedDictionaryId.value) {
-        dictionaryItems.value = []
-        return
-      }
-
-      itemsLoading.value = true
+      const isCurrent = dictionaryItemRequests.start()
+      const dictionaryId = selectedDictionaryId.value
+      dictionaryItems.value = []
+      itemsLoading.value = Boolean(dictionaryId)
+      if (!dictionaryId) return
       try {
-        const res = await listDataDictionaryItems(selectedDictionaryId.value)
-        const payload = unwrapData(res)
+        const res = await listDataDictionaryItems(dictionaryId)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res)
         const {list} = parseListPayload(payload)
         dictionaryItems.value = list
           .map((item) => normalizeDictionaryItem(item))
           .sort((a, b) => a.sort - b.sort)
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
         dictionaryItems.value = []
         alert(extractErrorMessage(error, '加载字典项失败，请稍后重试'))
       } finally {
-        itemsLoading.value = false
+        if (isCurrent()) itemsLoading.value = false
       }
     }
 
     const fetchDictionaries = async () => {
+      const isCurrent = dictionaryListRequests.start()
       loading.value = true
       try {
         const params = {
@@ -701,31 +699,29 @@ export default {
         }
 
         const res = await listDataDictionaries(params)
-        const payload = unwrapData(res)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res)
         const {list, total} = parseListPayload(payload)
         dictionaries.value = list
           .map((item) => normalizeDictionary(item))
           .filter((item) => item.id !== null && item.id !== undefined)
         pagination.total = total
 
-        if (!dictionaries.value.length) {
-          selectedDictionaryId.value = null
-          dictionaryItems.value = []
-          return
-        }
-
         const exists = dictionaries.value.some((item) => item.id === selectedDictionaryId.value)
-        selectedDictionaryId.value = exists ? selectedDictionaryId.value : dictionaries.value[0].id
+        selectedDictionaryId.value = exists ? selectedDictionaryId.value : dictionaries.value[0]?.id ?? null
         await fetchDictionaryItems()
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
         dictionaries.value = []
-        dictionaryItems.value = []
         selectedDictionaryId.value = null
+        dictionaryItemRequests.invalidate()
+        dictionaryItems.value = []
+        itemsLoading.value = false
         pagination.total = 0
         alert(extractErrorMessage(error, '加载数据字典失败，请稍后重试'))
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
@@ -829,7 +825,7 @@ export default {
 
         if (dictionaryDialogMode.value === 'create') {
           const res = await createDataDictionary(payload)
-          const createdId = extractEntityId(unwrapData(res), ['id', 'dictionaryId', 'dictId'])
+          const createdId = extractEntityId(unwrapResponse(res), ['id', 'dictionaryId', 'dictId'])
           if (createdId !== null) {
             nextSelectedId = createdId
           }

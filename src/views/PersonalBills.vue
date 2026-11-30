@@ -165,6 +165,8 @@
 </template>
 
 <script setup>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -212,7 +214,6 @@ const budgetDetails = ref([])
 const billForm = reactive({ refund: false, currency: initialCurrency, billType: 'EXPENSE', categoryName: '', amount: 0, accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: '' })
 const budgetForm = reactive({ year: new Date().getFullYear(), categoryName: '', budgetName: '', annualLimit: 0, alertThreshold: 0.8, note: '' })
 
-const unwrap = response => response?.data?.data ?? response?.data ?? response
 const normalizeOptions = payload => (Array.isArray(payload) ? payload : []).map(item => ({ value: item.itemValue || item.value || item.itemCode, label: item.itemLabel || item.label || item.itemValue })).filter(item => item.value)
 const normalizeBill = item => ({ currency: item.currency || 'CNY', sourceType: item.sourceType, sourceId: item.sourceId, sourceEntry: item.sourceEntry, id: item.id, billType: item.billType || 'EXPENSE', categoryName: item.categoryName || '', amount: Number(item.amount || 0), accountName: item.accountName || '', bankCardId: item.bankCardId == null ? null : String(item.bankCardId), paymentMethod: item.paymentMethod || '', merchantName: item.merchantName || '', billDate: item.billDate || '', note: item.note || '' })
 const selectedYear = computed(() => Number(query.month.slice(0, 4)))
@@ -249,20 +250,30 @@ const budgetTone = computed(() => summary.annualBudgetUsageRate >= 1 ? 'danger' 
 async function loadDictionaries() {
   const requestOption = bizFieldCode => listDataDictionaryOptionsByUsage({ appCode: APP_CODE, moduleCode: MODULE_CODE, bizFieldCode })
   const [bill, budget, payment] = await Promise.all([requestOption('categoryName'), requestOption('budgetCategoryName'), requestOption('paymentMethod')])
-  billCategoryOptions.value = normalizeOptions(unwrap(bill)); budgetCategoryOptions.value = normalizeOptions(unwrap(budget)); paymentMethodOptions.value = normalizeOptions(unwrap(payment))
+  billCategoryOptions.value = normalizeOptions(unwrapResponse(bill)); budgetCategoryOptions.value = normalizeOptions(unwrapResponse(budget)); paymentMethodOptions.value = normalizeOptions(unwrapResponse(payment))
 }
+const billRequests = createLatestRequestGuard()
 async function loadBills() {
+  const isCurrent = billRequests.start()
   loading.value = true
   try {
     const [billsResponse, budgetsResponse, summaryResponse] = await Promise.all([
       listPersonalBills({ ...query, billType: query.billType || undefined, categoryName: query.categoryName || undefined, keyword: query.keyword || undefined }),
       listAnnualBudgets({ year: selectedYear.value }), getPersonalBillSummary({ month: query.month, year: selectedYear.value, currency: query.currency })
     ])
-    const bills = unwrap(billsResponse) || {}; pagedBills.value = (bills.list || bills.records || bills.rows || []).map(normalizeBill); total.value = Number(bills.total || 0)
-    const payload = unwrap(summaryResponse) || {}; Object.assign(summary, payload, { monthComparison: payload.monthComparison || {}, dailyTrend: payload.dailyTrend || [] })
+    if (!isCurrent()) return
+    const bills = unwrapResponse(billsResponse) || {}
+    const payload = unwrapResponse(summaryResponse) || {}
+    const budgets = unwrapResponse(budgetsResponse) || []
+    pagedBills.value = (bills.list || bills.records || bills.rows || []).map(normalizeBill); total.value = Number(bills.total || 0)
+    Object.assign(summary, payload, { monthComparison: payload.monthComparison || {}, dailyTrend: payload.dailyTrend || [] })
     categoryDistribution.value = payload.categoryDistribution || []; currentYearBudgets.value = payload.budgetProgressList || []
-    budgetDetails.value = unwrap(budgetsResponse) || []
-  } catch (error) { window.alert(error?.response?.data?.message || '加载个人账单失败') } finally { loading.value = false }
+    budgetDetails.value = budgets
+  } catch (error) {
+    if (isCurrent()) window.alert(error?.response?.data?.message || '加载个人账单失败')
+  } finally {
+    if (isCurrent()) loading.value = false
+  }
 }
 function handleSearch() { query.pageNo = 1; loadBills() }
 function resetQuery() { query.travelRecordId = undefined; router.replace({ query: {} }); query.billType = ''; query.categoryName = ''; query.keyword = ''; query.pageNo = 1; loadBills() }

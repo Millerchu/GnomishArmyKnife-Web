@@ -148,7 +148,7 @@ const editLogDetail = {
 function buildApiResponse(payload) {
   return {
     data: {
-      code: 200,
+      code: '0',
       message: 'success',
       data: payload
     }
@@ -946,6 +946,32 @@ describe('WorkLog MacDialog integration', () => {
 
     expect(createWorkLog).not.toHaveBeenCalled()
     expect(alertSpy).toHaveBeenCalledWith('当天剩余 0.4 人天，请调整人天投入')
+  })
+
+
+  it('ignores an obsolete person-day response after changing the edit date twice', async () => {
+    const wrapper = await mountWorkLog()
+    await wrapper.vm.openEditDialog(editLogDetail)
+    const older = createDeferred()
+    const latest = createDeferred()
+    listWorkLogs.mockReturnValueOnce(older.promise).mockReturnValueOnce(latest.promise)
+
+    wrapper.vm.form.logDate = '2026-07-10'
+    const olderLoad = wrapper.vm.handleFormDateChange()
+    wrapper.vm.form.logDate = '2026-07-11'
+    const latestLoad = wrapper.vm.handleFormDateChange()
+    await nextTick()
+    expect(getDialogPanel().querySelector('button[type="submit"]').disabled).toBe(true)
+
+    latest.resolve(buildApiResponse([{...editLogDetail, id: 902, logDate: '2026-07-11', personDay: 0.3}]))
+    await latestLoad
+    older.resolve(buildApiResponse([{...editLogDetail, id: 901, logDate: '2026-07-10', personDay: 0.8}]))
+    await olderLoad
+    await nextTick()
+
+    expect(wrapper.vm.form.logDate).toBe('2026-07-11')
+    expect(wrapper.vm.formPersonDayMax).toBe(0.7)
+    expect(getDialogPanel().querySelector('.work-item-person-day').max).toBe('0.7')
   })
 
   it('opens month day details in a dialog and opens the selected log editor', async () => {

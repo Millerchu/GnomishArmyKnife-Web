@@ -214,7 +214,8 @@ describe('业务弹窗未保存保护', () => {
     picker.value = 'TEST'
     picker.dispatchEvent(new Event('change', {bubbles: true}))
     await flushPromises()
-    expect(picker.disabled).toBe(true)
+    expect(picker.disabled).toBe(false)
+    expect(document.querySelector('.quick-submit').disabled).toBe(true)
     finishOptions({data: [{itemValue: 'default', itemLabel: '默认项', isDefault: true}]})
     await flushPromises()
     expect(picker.disabled).toBe(false)

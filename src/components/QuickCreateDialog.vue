@@ -6,14 +6,14 @@
     width="920px"
     panel-class="quick-create-dialog"
     mobile-presentation="fullScreen"
-    :close-disabled="submitting || loadingDependencies || aiBusy"
+    :close-disabled="submitting || aiBusy"
     :dirty="isDirty"
     @update:model-value="handleVisibleChange"
   >
     <div class="quick-create-shell">
       <label class="type-picker">
         <span>新增类型</span>
-        <select :value="selectedTypeCode" :disabled="submitting || loadingDependencies || aiBusy" @change="handleTypeChange">
+        <select :value="selectedTypeCode" :disabled="submitting || aiBusy" @change="handleTypeChange">
           <option value="">请先选择新增类型</option>
           <optgroup v-for="group in groupedTypes" :key="group.name" :label="group.name">
             <option v-for="item in group.items" :key="item.typeCode" :value="item.typeCode">{{ item.label }}</option>
@@ -128,6 +128,8 @@
 </template>
 
 <script setup>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import {computed, reactive, ref, shallowRef, watch} from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
 import AiSubscriptionEditor from '@/components/ai-subscriptions/AiSubscriptionEditor.vue'
@@ -165,11 +167,14 @@ const props = defineProps({
   currentUser: {type: Object, default: () => ({})}
 })
 const emit = defineEmits(['update:modelValue', 'success'])
+const dependencyRequests = createLatestRequestGuard()
+const typeChangeRequests = createLatestRequestGuard()
 const selectedTypeCode = ref('')
 const aiDirty = ref(false)
 const aiBusy = ref(false)
 const submitting = ref(false)
-const loadingDependencies = ref(false)
+const dependencyPhase = ref('')
+const loadingDependencies = computed(() => Boolean(dependencyPhase.value))
 const submitError = ref('')
 const loadError = ref('')
 const submitFailure = shallowRef(null)
@@ -250,14 +255,12 @@ const groupedTypes = computed(() => {
   props.types.forEach((item) => groups.set(item.appName, [...(groups.get(item.appName) || []), item]))
   return Array.from(groups, ([name, items]) => ({name, items}))
 })
-const isDirty = computed(() => activeType.value?.aiKind ? aiDirty.value : Boolean(activeType.value) && JSON.stringify(form) !== initialSnapshot.value)
-
-function unwrapData(response) {
-  const payload = response?.data
-  return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : payload
-}
+const isDirty = computed(() => activeType.value?.aiKind ? aiDirty.value : dependencyPhase.value !== 'initial' && Boolean(activeType.value) && JSON.stringify(form) !== initialSnapshot.value)
 
 function resetForm(type = activeType.value) {
+  dependencyRequests.invalidate()
+  typeChangeRequests.invalidate()
+  dependencyPhase.value = ''
   aiDirty.value = false
   aiBusy.value = false
   growthChildren.value = []
@@ -274,18 +277,19 @@ function resetForm(type = activeType.value) {
 }
 
 async function loadDependencies(type) {
+  const isCurrent = dependencyRequests.start()
   Object.keys(dictionaryOptions).forEach((key) => delete dictionaryOptions[key])
   const dictionaryFields = type?.fields?.filter((field) => field.dictionaryUsage) || []
   const dependencyFree = !type?.loadChildren && !type?.loadFuelVehicles && !type?.loadHealthVisits && !dictionaryFields.length
-  if (dependencyFree) return
-  loadingDependencies.value = true
+  if (dependencyFree && type?.api !== 'workLog') return
+  dependencyPhase.value = 'initial'
   try {
     const tasks = []
     if (type.loadFuelVehicles) {
       tasks.push(listFuelVehicles().then((response) => {
-        const list = unwrapData(response)
+        if (!isCurrent()) return
+        const list = unwrapResponse(response)
         if (!Array.isArray(list)) throw new Error('车辆数据格式不正确')
-        if (activeType.value !== type) return
         fuelVehicles.value = list.map((item) => normalizeFuelVehicle(item))
         const preferred = fuelVehicles.value.find((item) => item.defaultVehicle) || (fuelVehicles.value.length === 1 ? fuelVehicles.value[0] : null)
         if (preferred && !form.vehicleName) {
@@ -296,24 +300,25 @@ async function loadDependencies(type) {
     }
     if (type.loadHealthVisits) {
       tasks.push(listHealthVisits({pageNo: 1, pageSize: 100}).then((response) => {
-        const payload = unwrapData(response)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(response)
         const list = Array.isArray(payload) ? payload : payload?.list || payload?.records || []
-        if (activeType.value !== type) return
         healthVisits.value = list.filter((item) => item?.id != null && item.id !== '')
       }))
     }
     if (type.loadChildren) {
       tasks.push(listGrowthChildren().then(response => {
-        const children = unwrapData(response)
+        if (!isCurrent()) return
+        const children = unwrapResponse(response)
         if (!Array.isArray(children)) throw new Error('宝宝档案数据格式不正确')
-        if (activeType.value !== type) return
         growthChildren.value = children
         if (children.length === 1) form.childId = String(children[0].id)
       }))
     }
     dictionaryFields.forEach((field) => {
       tasks.push(listDataDictionaryOptionsByUsage(field.dictionaryUsage).then((response) => {
-        const payload = unwrapData(response)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(response)
         const list = Array.isArray(payload) ? payload : payload?.list || payload?.items || []
         dictionaryOptions[field.key] = list.map((item) => ({
           itemCode: item.itemCode || item.code || item.itemValue || item.value || '',
@@ -331,15 +336,19 @@ async function loadDependencies(type) {
     })
     // 等待所有默认值落定；部分选项加载失败也不能把其余默认值误判成用户修改。
     const results = await Promise.allSettled(tasks)
+    if (!isCurrent()) return
     const failedResult = results.find((result) => result.status === 'rejected')
     if (failedResult) throw failedResult.reason
-    if (type.api === 'workLog') await loadWorkLogDefaults()
+    if (type.api === 'workLog') await loadWorkLogDefaults(isCurrent)
   } catch (error) {
+    if (!isCurrent()) return
     loadError.value = error?.response?.data?.message || '表单选项加载失败，请稍后重试。'
     loadFailure.value = error
   } finally {
-    initialSnapshot.value = JSON.stringify(form)
-    loadingDependencies.value = false
+    if (isCurrent()) {
+      initialSnapshot.value = JSON.stringify(form)
+      dependencyPhase.value = ''
+    }
   }
 }
 
@@ -349,29 +358,32 @@ async function handleFieldChange(field) {
     applyFuelVehicleDefaults(form, currentFuelVehicle.value)
   }
   if (activeType.value?.api !== 'workLog' || field.key !== 'logDate' || !form.logDate) return
-  loadingDependencies.value = true
+  const isCurrent = dependencyRequests.start()
+  dependencyPhase.value = 'date'
   try {
-    await loadWorkLogDefaults()
+    await loadWorkLogDefaults(isCurrent)
+    if (!isCurrent()) return
     loadError.value = ''
     loadFailure.value = null
   } catch (error) {
+    if (!isCurrent()) return
     loadError.value = '当天日志加载失败，请稍后重试。'
     loadFailure.value = error
   } finally {
-    loadingDependencies.value = false
+    if (isCurrent()) dependencyPhase.value = ''
   }
 }
 
-async function loadWorkLogDefaults() {
+async function loadWorkLogDefaults(isCurrent) {
   const date = form.logDate
   const previous = getPreviousLogDate(date)
   const [dayResponse, previousResponse] = await Promise.all([
     listWorkLogs({startDate: date, endDate: date}),
     listWorkLogs({startDate: previous, endDate: previous})
   ])
-  if (activeType.value?.api !== 'workLog' || form.logDate !== date) return
-  const day = unwrapData(dayResponse) || []
-  const defaults = selectPreviousLogDefaults(unwrapData(previousResponse) || [])
+  if (!isCurrent() || form.logDate !== date) return
+  const day = unwrapResponse(dayResponse) || []
+  const defaults = selectPreviousLogDefaults(unwrapResponse(previousResponse) || [])
   if (defaults) {
     for (const key of ['typeCodes', 'location', 'projectCode']) {
       const options = dictionaryOptions[key] || []
@@ -433,11 +445,14 @@ function normalizeWowSelection(changedKey) {
 
 async function handleTypeChange(event) {
   const nextCode = event.target.value
-  if (isDirty.value && !await confirmDialog('当前填写内容尚未保存，确认切换新增类型吗？', {
+  const isCurrent = typeChangeRequests.start()
+  const canSwitch = !isDirty.value || await confirmDialog('当前填写内容尚未保存，确认切换新增类型吗？', {
     title: '切换新增类型？',
     confirmText: '切换类型',
     cancelText: '继续填写'
-  })) {
+  })
+  if (!isCurrent()) return
+  if (!canSwitch) {
     event.target.value = selectedTypeCode.value
     return
   }
@@ -648,7 +663,7 @@ async function submit() {
   submitting.value = true
   try {
     const save = type.growthKind ? growthHandlers[type.growthKind] : apiHandlers[type.api]
-    await save(buildPayload(type))
+    unwrapResponse(await save(buildPayload(type)))
     const message = type.api === 'knowledge' && `${props.currentUser.roleCode || props.currentUser.role}`.toUpperCase() !== 'ADMIN'
       ? '投稿已提交，等待管理员审核'
       : `${type.label}成功`
@@ -665,7 +680,12 @@ async function submit() {
 }
 
 watch(() => props.modelValue, async (visible) => {
-  if (!visible || selectedTypeCode.value) return
+  if (!visible) {
+    selectedTypeCode.value = ''
+    resetForm(null)
+    return
+  }
+  if (selectedTypeCode.value) return
   const initial = props.types.find(type => type.typeCode === props.initialTypeCode)
   selectedTypeCode.value = initial?.typeCode || ''
   resetForm(initial || null)

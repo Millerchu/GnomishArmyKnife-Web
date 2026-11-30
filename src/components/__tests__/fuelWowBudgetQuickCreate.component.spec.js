@@ -53,7 +53,7 @@ async function submit(wrapper) {
 
 describe('油耗记录快捷新增', () => {
   it('默认选中默认车辆，按能源类型切换标签与选项，以数值类型提交', async () => {
-    createFuelRecord.mockResolvedValue({data: {code: 200}})
+    createFuelRecord.mockResolvedValue({data: {code: '0'}})
     const wrapper = await open('FUEL_RECORD')
     expect(wrapper.find('.field-vehicleName select').element.value).toBe('Model Y')
     expect(wrapper.get('.field-fuelVolume span').text()).toBe('充电量(kWh) *')
@@ -102,7 +102,7 @@ describe('油耗记录快捷新增', () => {
 
 describe('魔兽角色快捷新增', () => {
   it('职业、种族、专精、阵营按规则级联，提交时补齐必填集合', async () => {
-    createWowCharacter.mockResolvedValue({data: {code: 200}})
+    createWowCharacter.mockResolvedValue({data: {code: '0'}})
     const wrapper = await open('WOW_CHARACTER')
     expect(wrapper.findAll('.field-raceName option').map(option => option.element.value)).toEqual(['', '人类', '暗夜精灵', '兽人'])
     await wrapper.find('.field-className select').setValue('恶魔猎手')
@@ -158,7 +158,7 @@ describe('魔兽角色快捷新增', () => {
 
 describe('年度预算快捷新增', () => {
   it('预算项目与额度以正确类型提交', async () => {
-    createAnnualBudget.mockResolvedValue({data: {code: 200}})
+    createAnnualBudget.mockResolvedValue({data: {code: '0'}})
     const wrapper = await open('ANNUAL_BUDGET')
     await wrapper.find('.field-categoryName select').setValue('餐饮')
     await wrapper.find('.field-budgetName input').setValue('  吃饭  ')
@@ -181,5 +181,78 @@ describe('年度预算快捷新增', () => {
     await submit(wrapper)
     expect(createAnnualBudget).not.toHaveBeenCalled()
     expect(wrapper.get('.form-error').text()).toBe(message)
+  })
+})
+
+describe('快捷新增切换类型', () => {
+  function mountTypes(...typeCodes) {
+    const wrapper = mount(QuickCreateDialog, {
+      props: {modelValue: true, types: QUICK_CREATE_TYPES.filter(type => typeCodes.includes(type.typeCode))},
+      global: {stubs}
+    })
+    wrappers.push(wrapper)
+    return wrapper
+  }
+
+  it('预算切到待办再切回预算时，第一批字典不会回填同名字段', async () => {
+    const older = Promise.withResolvers()
+    const latest = Promise.withResolvers()
+    listDataDictionaryOptionsByUsage.mockReturnValueOnce(older.promise).mockReturnValueOnce(latest.promise)
+    const wrapper = mountTypes('ANNUAL_BUDGET', 'TODO_ITEM')
+    const typePicker = wrapper.get('.type-picker select')
+
+    await typePicker.setValue('ANNUAL_BUDGET')
+    expect(typePicker.element.disabled).toBe(false)
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(true)
+    await typePicker.setValue('TODO_ITEM')
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(false)
+    await typePicker.setValue('ANNUAL_BUDGET')
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(true)
+
+    latest.resolve({data: {code: '0', data: [{...item('NEW', '当前分类'), isDefault: true}]}})
+    await flushPromises()
+    older.resolve({data: {code: '0', data: [{...item('OLD', '过期分类'), isDefault: true}]}})
+    await flushPromises()
+
+    expect(wrapper.get('.field-categoryName select').element.value).toBe('NEW')
+    expect(wrapper.get('.field-categoryName select').text()).not.toContain('过期分类')
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(false)
+  })
+
+  it('迟到的车辆加载失败不会覆盖预算表单的错误和加载状态', async () => {
+    const older = Promise.withResolvers()
+    const latest = Promise.withResolvers()
+    listFuelVehicles.mockReturnValueOnce(older.promise)
+    listDataDictionaryOptionsByUsage.mockReturnValueOnce(latest.promise)
+    const wrapper = mountTypes('FUEL_RECORD', 'ANNUAL_BUDGET')
+    const typePicker = wrapper.get('.type-picker select')
+    await typePicker.setValue('FUEL_RECORD')
+    await typePicker.setValue('ANNUAL_BUDGET')
+
+    older.reject(new Error('车辆加载失败'))
+    await flushPromises()
+    expect(wrapper.find('.form-error').exists()).toBe(false)
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(true)
+
+    latest.resolve({data: {data: DICTIONARY.budgetCategoryName}})
+    await flushPromises()
+    expect(wrapper.get('.field-categoryName select').text()).toContain('餐饮')
+    expect(wrapper.get('.quick-submit').element.disabled).toBe(false)
+  })
+
+  it('HTTP 200 的预算业务错误保留表单并显示后端提示', async () => {
+    createAnnualBudget.mockResolvedValue({
+      status: 200, data: {code: 'BUDGET_INVALID', message: '该预算项目已经存在', data: null}
+    })
+    const wrapper = await open('ANNUAL_BUDGET')
+    await wrapper.get('.field-categoryName select').setValue('餐饮')
+    await wrapper.get('.field-budgetName input').setValue('餐饮预算')
+    await wrapper.get('.field-annualLimit input').setValue('100')
+    await submit(wrapper)
+
+    expect(wrapper.get('.form-error').text()).toContain('该预算项目已经存在')
+    expect(wrapper.get('.field-budgetName input').element.value).toBe('餐饮预算')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 })

@@ -524,6 +524,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -589,14 +590,6 @@ const ACTIVE_TASK_STATUSES = ['PENDING', 'RUNNING', 'PROCESSING']
 
 function isActiveTask(task) {
   return ACTIVE_TASK_STATUSES.includes(`${task?.status || ''}`.toUpperCase())
-}
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
 }
 
 function extractErrorMessage(error, fallback) {
@@ -1006,7 +999,7 @@ export default {
       resourceLoading.value = true
       try {
         const res = await getDataMigrationResources()
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const backendSystemResources = payload.systemResources
           || payload.resources
           || payload.systemData
@@ -1062,7 +1055,7 @@ export default {
           taskType: historyFilters.taskType || undefined,
           status: historyFilters.status || undefined
         })
-        const payload = unwrapData(res)
+        const payload = unwrapResponse(res)
         const parsed = parseListPayload(payload)
         const nextTasks = sortTasks(parsed.list.map((item, index) => normalizeMigrationTask(item, index)))
         tasks.value = nextTasks
@@ -1100,7 +1093,7 @@ export default {
       exporting.value = true
       try {
         const res = await createDataMigrationExport(buildExportPayload())
-        const task = normalizeMigrationTask(unwrapData(res) || {}, 0)
+        const task = normalizeMigrationTask(unwrapResponse(res) || {}, 0)
         alert(isActiveTask(task) ? '导出任务已创建，正在后台准备下载包，完成后可在历史记录中下载。' : '导出任务已创建，请在任务记录里查看状态。')
         await fetchTasks()
       } catch (error) {
@@ -1164,7 +1157,7 @@ export default {
         formData.append('file', selectedImportFile.value)
         formData.append('metadata', JSON.stringify(metadata))
         const res = await createDataMigrationImport(formData)
-        const task = normalizeMigrationTask(unwrapData(res) || {}, 0)
+        const task = normalizeMigrationTask(unwrapResponse(res) || {}, 0)
         alert(isActiveTask(task) ? '导入任务已创建，正在后台执行，请在任务记录里查看进度。' : '导入完成')
         clearImportFile()
         importForm.remark = ''
@@ -1250,7 +1243,7 @@ export default {
       taskRefreshingId.value = task.id
       try {
         const res = await getDataMigrationTaskDetail(task.id)
-        const detail = normalizeMigrationTask(unwrapData(res) || {}, 0)
+        const detail = normalizeMigrationTask(unwrapResponse(res) || {}, 0)
         const nextTasks = tasks.value.map((item) => {
           return `${item.id}` === `${task.id}` ? detail : item
         })

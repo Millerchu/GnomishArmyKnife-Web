@@ -394,6 +394,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -425,14 +426,6 @@ const CHANNEL_OPTIONS = [
 ]
 
 // 兼容统一响应包装与直接返回数据的两种接口形态。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
-
 // 版本信息单独归一，便于软件主档和版本明细分别维护。
 function buildVersionEntry(item = {}) {
   return {
@@ -621,7 +614,7 @@ export default {
           categoryName: query.categoryName || undefined,
           platformCode: query.platformCode || undefined
         })
-        const payload = unwrapData(listRes) || {}
+        const payload = unwrapResponse(listRes) || {}
         const rawList = Array.isArray(payload)
           ? payload
           : (payload.list || payload.records || payload.rows || [])
@@ -640,7 +633,7 @@ export default {
             categoryName: query.categoryName || undefined,
             platformCode: query.platformCode || undefined
           })
-          const summaryPayload = unwrapData(summaryRes) || {}
+          const summaryPayload = unwrapResponse(summaryRes) || {}
           summary.totalPackages = Number(summaryPayload.totalPackages ?? normalized.length)
           summary.totalVersions = Number(summaryPayload.totalVersions ?? 0)
           summary.recommendedVersions = Number(summaryPayload.recommendedVersions ?? 0)
@@ -805,7 +798,7 @@ export default {
 
       try {
         const uploadRes = await uploadSoftwarePackageFile(file)
-        const payload = unwrapData(uploadRes) || {}
+        const payload = unwrapResponse(uploadRes) || {}
         const fileUrl = payload.fileUrl || payload.downloadUrl || ''
         if (!fileUrl) {
           throw new Error('上传结果缺少文件地址')

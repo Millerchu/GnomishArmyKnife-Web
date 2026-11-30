@@ -53,7 +53,7 @@ vi.mock('@/api/healthRecord', () => ({
 }))
 
 function buildApiResponse(payload) {
-  return {data: {code: 200, message: 'success', data: payload}}
+  return {data: {code: '0', message: 'success', data: payload}}
 }
 
 function createDeferred() {

@@ -354,6 +354,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -395,14 +396,6 @@ const VIEW_OPTIONS = [
 ]
 
 // 兼容统一响应包装与直接返回数据的两种接口形态。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
-
 function getErrorMessage(error, fallback) {
   return error?.response?.data?.message || error?.message || fallback
 }
@@ -655,7 +648,7 @@ export default {
           importance: query.importance || undefined,
           viewCode: query.viewCode === 'ALL' ? undefined : query.viewCode
         })
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const rawList = Array.isArray(payload)
           ? payload
           : (payload.list || payload.records || payload.rows || [])

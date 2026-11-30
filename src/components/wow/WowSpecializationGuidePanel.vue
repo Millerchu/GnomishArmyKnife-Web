@@ -223,6 +223,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
 import {listWowSpecializationGuides, updateWowSpecializationGuide} from '@/api/wowCharacter'
@@ -231,13 +232,6 @@ const CLASS_COLORS = {
   death_knight: '#c41f3b', demon_hunter: '#a330c9', druid: '#ff7d0a', evoker: '#33937f',
   hunter: '#abd473', mage: '#69ccf0', monk: '#00ff96', paladin: '#f58cba', priest: '#f4f4f4',
   rogue: '#fff569', shaman: '#0070de', warlock: '#9482c9', warrior: '#c79c6e'
-}
-
-function unwrapData(response) {
-  const payload = response?.data
-  return payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')
-    ? payload.data
-    : payload
 }
 
 function errorMessage(error, fallback) {
@@ -350,7 +344,7 @@ export default {
       loading.value = true
       try {
         const response = await listWowSpecializationGuides()
-        guides.value = Array.isArray(unwrapData(response)) ? unwrapData(response) : []
+        guides.value = Array.isArray(unwrapResponse(response)) ? unwrapResponse(response) : []
         ensureActiveGuide()
       } catch (error) {
         alert(errorMessage(error, '职业指南加载失败'))
@@ -394,7 +388,7 @@ export default {
       submitting.value = true
       try {
         const response = await updateWowSpecializationGuide(activeGuide.value.id, {...editForm})
-        const updatedGuide = unwrapData(response)
+        const updatedGuide = unwrapResponse(response)
         guides.value = guides.value.map((guide) => guide.id === updatedGuide.id ? updatedGuide : guide)
         showEditDialog.value = false
       } catch (error) {

@@ -391,6 +391,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import AttachmentGallery from '@/components/AttachmentGallery.vue'
 import AttachmentManager from '@/components/AttachmentManager.vue'
@@ -433,13 +435,6 @@ const TYPE_OPTIONS = [
   {value: 'BUG', label: 'Bug'}
 ]
 
-function unwrapData(response) {
-  const payload = response?.data
-  return payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')
-    ? payload.data
-    : payload
-}
-
 function extractErrorMessage(error, fallback) {
   const payload = error?.response?.data || {}
   return payload.message || payload.msg || fallback
@@ -469,6 +464,8 @@ export default {
     const applicationOptions = ref([])
     const statusCounts = ref([])
     const boardTotal = ref(0)
+    const boardRequests = createLatestRequestGuard()
+    const detailRequests = createLatestRequestGuard()
     const boardLoading = ref(false)
     const boardError = ref('')
     const quickSubmittingId = ref(null)
@@ -508,7 +505,6 @@ export default {
     ))
     const query = reactive({pageNo: 1, pageSize: 50, keyword: '', status: '', appCode: '', priority: '', type: ''})
     let panelHideTimer = null
-    let detailLoadVersion = 0
 
     const totalPages = computed(() => Math.max(1, Math.ceil(boardTotal.value / query.pageSize)))
     const allStatusCount = computed(() => statusCounts.value.reduce((total, item) => total + Number(item.count || 0), 0))
@@ -525,7 +521,7 @@ export default {
 
     const loadApps = async () => {
       try {
-        const payload = unwrapData(await listRequirementApps())
+        const payload = unwrapResponse(await listRequirementApps())
         applicationOptions.value = Array.isArray(payload) ? payload : []
       } catch (error) {
         applicationOptions.value = []
@@ -534,16 +530,20 @@ export default {
     }
 
     const loadBoard = async (options = {}) => {
+      const isCurrent = boardRequests.start()
       boardLoading.value = true
       boardError.value = ''
       try {
-        const payload = unwrapData(await listRequirementItems({...query})) || {}
+        const response = await listRequirementItems({...query})
+        if (!isCurrent()) return
+        const payload = unwrapResponse(response) || {}
         requirements.value = Array.isArray(payload.list) ? payload.list : []
         statusCounts.value = Array.isArray(payload.statusCounts) ? payload.statusCounts : []
         boardTotal.value = Number(payload.total || 0)
         maxScreenshotCount.value = Number.isInteger(payload.maxScreenshotCount) && payload.maxScreenshotCount > 0
           ? payload.maxScreenshotCount : 0
       } catch (error) {
+        if (!isCurrent()) return
         boardError.value = extractErrorMessage(error, '用户看板暂时无法加载，请稍后重试。')
         if (!options.preserveExisting) {
           requirements.value = []
@@ -551,7 +551,7 @@ export default {
           boardTotal.value = 0
         }
       } finally {
-        boardLoading.value = false
+        if (isCurrent()) boardLoading.value = false
       }
     }
 
@@ -654,7 +654,7 @@ export default {
         openStatusMenus.delete(menu)
       }
       try {
-        const updated = unwrapData(await updateRequirementItemProgress(item.id, {
+        const updated = unwrapResponse(await updateRequirementItemProgress(item.id, {
           status, remark: null, version: item.version
         }))
         // 先应用服务端确认的数据，后续列表刷新失败也不丢失已保存的结果。
@@ -719,7 +719,7 @@ export default {
 
     const openDetailDialog = async (item) => {
       if (editUploading.value || detailSubmitting.value || detailDirty.value) return
-      const version = ++detailLoadVersion
+      const isCurrent = detailRequests.start()
       detailRequirement.value = null
       detailEditing.value = false
       Object.assign(requirementForm, buildRequirementForm())
@@ -727,16 +727,17 @@ export default {
       showDetailDialog.value = true
       detailLoading.value = true
       try {
-        const detail = unwrapData(await getRequirementItemDetail(item.id))
-        if (version !== detailLoadVersion) return
+        const response = await getRequirementItemDetail(item.id)
+        if (!isCurrent()) return
+        const detail = unwrapResponse(response)
         detailRequirement.value = detail || null
         resetProgressForm(detailRequirement.value?.status)
       } catch (error) {
-        if (version !== detailLoadVersion) return
+        if (!isCurrent()) return
         emit('notice', 'error', '读取失败', extractErrorMessage(error, '读取反馈详情失败，请稍后重试。'))
         showDetailDialog.value = false
       } finally {
-        if (version === detailLoadVersion) detailLoading.value = false
+        if (isCurrent()) detailLoading.value = false
       }
     }
 
@@ -744,7 +745,7 @@ export default {
       if ((detailSubmitting.value || editUploading.value) && !force) {
         return
       }
-      detailLoadVersion++
+      detailRequests.invalidate()
       detailLoading.value = false
       discardPendingScreenshots(requirementForm)
       showDetailDialog.value = false
@@ -788,7 +789,7 @@ export default {
       if (detailSubmitting.value || editUploading.value) return
       detailSubmitting.value = true
       try {
-        detailRequirement.value = unwrapData(await updateRequirementItem(requirementForm.id, {
+        detailRequirement.value = unwrapResponse(await updateRequirementItem(requirementForm.id, {
           appCode: requirementForm.appCode,
           type: requirementForm.type,
           priority: requirementForm.priority,
@@ -816,7 +817,7 @@ export default {
       }
       detailSubmitting.value = true
       try {
-        detailRequirement.value = unwrapData(await updateRequirementItemProgress(detailRequirement.value.id, {
+        detailRequirement.value = unwrapResponse(await updateRequirementItemProgress(detailRequirement.value.id, {
           status: progressForm.status,
           remark: progressForm.remark || null,
           version: detailRequirement.value.version
@@ -882,7 +883,6 @@ export default {
     onMounted(() => Promise.all([loadApps(), loadBoard()]))
     onBeforeUnmount(() => {
       cancelPanelHide()
-      detailLoadVersion++
       if (!formSubmitting.value) discardPendingScreenshots(createForm)
       if (!detailSubmitting.value) discardPendingScreenshots(requirementForm)
     })

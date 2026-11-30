@@ -191,6 +191,7 @@
 </template>
 
 <script setup>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import {computed, onMounted, ref} from 'vue'
 
 import {
@@ -252,7 +253,9 @@ async function loadLibrary() {
   libraryMessage.value = '正在加载曲谱…'
   try {
     const response = await listInstrumentPracticeScores()
-    savedScores.value = response.data.data
+    const scores = unwrapResponse(response)
+    if (!Array.isArray(scores)) throw new Error('曲谱列表格式不正确')
+    savedScores.value = scores
     selectedScoreId.value = savedScores.value.find((score) => score.id === props.draft.id)?.id || ''
     libraryReady.value = true
     libraryMessage.value = ''
@@ -264,7 +267,7 @@ async function loadLibrary() {
 }
 
 function scoreErrorMessage(error, fallback) {
-  return error?.response?.data?.message || error?.response?.data?.msg || fallback
+  return error?.response?.data?.message || error?.response?.data?.msg || error?.message || fallback
 }
 
 async function saveScore(asNew) {
@@ -279,7 +282,7 @@ async function saveScore(asNew) {
       id: asNew ? undefined : draft.id,
       title: draft.title.trim()
     })
-    const saved = response.data.data
+    const saved = unwrapResponse(response)
     savedScores.value = [saved, ...savedScores.value.filter((score) => score.id !== saved.id)]
     selectedScoreId.value = saved.id
     emit('update:draft', {...props.draft, id: saved.id})
@@ -340,7 +343,7 @@ async function removeScore() {
     })
     if (!confirmed) return
 
-    await deleteInstrumentPracticeScore(score.id)
+    unwrapResponse(await deleteInstrumentPracticeScore(score.id))
     savedScores.value = savedScores.value.filter((item) => item.id !== score.id)
     selectedScoreId.value = ''
     if (props.draft.id === score.id) {

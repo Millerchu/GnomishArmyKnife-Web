@@ -191,7 +191,7 @@
       :close-disabled="submitting"
       @cancel="closeEditDialog"
     >
-        <form id="password-memo-edit-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitEditDialog">
+        <form :inert="editDetailLoading" id="password-memo-edit-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitEditDialog">
           <label class="form-field">
             <span>网站名</span>
             <input v-model.trim="form.siteName" class="input" maxlength="64" placeholder="例如：GitHub" required />
@@ -270,8 +270,8 @@
 
         </form>
         <template #footer>
-          <button form="password-memo-edit-dialog-form" type="submit" class="action-btn" :disabled="submitting">
-            {{ submitting ? '提交中...' : (editMode === 'create' ? '保存' : '更新') }}
+          <button form="password-memo-edit-dialog-form" type="submit" class="action-btn" :disabled="submitting || editDetailLoading">
+            {{ editDetailLoading ? '读取中...' : submitting ? '提交中...' : (editMode === 'create' ? '保存' : '更新') }}
           </button>
         </template>
     </MacDialog>
@@ -506,6 +506,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -535,14 +537,6 @@ const CATEGORY_FIELD_CODE = 'category'
 const CLIPBOARD_WIPE_DELAY = 60000
 
 // 兼容统一响应包装与直接返回数据的两种接口形态。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
-
 // 把站点账号字段归一后再进页面状态，避免模板层兼容多套字段名。
 function normalizeMemo(item = {}) {
   return {
@@ -667,7 +661,11 @@ export default {
     // 页面状态拆成列表、编辑弹窗和详情解锁三组，便于关闭详情后彻底重置敏感数据。
     const loading = ref(false)
     const categoryLoading = ref(false)
+    const memoListRequests = createLatestRequestGuard()
+    const editDetailRequests = createLatestRequestGuard()
+    const memoDetailRequests = createLatestRequestGuard()
     const submitting = ref(false)
+    const editDetailLoading = ref(false)
     const verifyingPassword = ref(false)
     const updatingPassword = ref(false)
     const maintainingHistory = ref(false)
@@ -749,7 +747,7 @@ export default {
           moduleCode: PASSWORD_MEMO_MODULE_CODE,
           bizFieldCode: CATEGORY_FIELD_CODE
         })
-        categoryOptions.value = normalizeDictionaryOptions(unwrapData(response))
+        categoryOptions.value = normalizeDictionaryOptions(unwrapResponse(response))
         if (!form.category) {
           form.category = categoryOptions.value.find((item) => item.isDefault)?.value || ''
         }
@@ -788,6 +786,7 @@ export default {
     }
 
     const loadMemos = async () => {
+      const isCurrent = memoListRequests.start()
       loading.value = true
       try {
         const res = await listPasswordMemos({
@@ -796,18 +795,20 @@ export default {
           keyword: query.keyword || undefined,
           category: query.category || undefined
         })
-        const payload = unwrapData(res)
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res)
         const rawList = Array.isArray(payload)
           ? payload
           : (payload?.list || payload?.records || payload?.rows || [])
         pagedRecords.value = rawList.map((item) => normalizeMemo(item))
         total.value = Number(payload?.total ?? payload?.count ?? rawList.length ?? 0)
       } catch (error) {
+        if (!isCurrent()) return
         pagedRecords.value = []
         total.value = 0
         alert(extractErrorMessage(error, '加载密码备忘录列表失败'))
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
@@ -839,41 +840,49 @@ export default {
     }
 
     const openCreateDialog = () => {
+      if (submitting.value) return
+      editDetailRequests.invalidate()
+      editDetailLoading.value = false
       editMode.value = 'create'
       editingId.value = ''
       resetForm()
       showEditDialog.value = true
     }
 
-    const openEditDialog = (item) => {
+    const openEditDialog = async (item) => {
+      if (submitting.value) return
+      const isCurrent = editDetailRequests.start()
       editMode.value = 'edit'
       editingId.value = item.id
       resetForm()
       showEditDialog.value = true
-      submitting.value = true
-      getPasswordMemoDetail(item.id)
-        .then((res) => {
-          fillForm(normalizeMemo(unwrapData(res) || item))
-        })
-        .catch((error) => {
-          console.error(error)
-          fillForm(item)
-          alert(extractErrorMessage(error, '加载账号详情失败，请重新打开编辑弹窗'))
-        })
-        .finally(() => {
-          submitting.value = false
-        })
+      editDetailLoading.value = true
+      try {
+        const response = await getPasswordMemoDetail(item.id)
+        if (!isCurrent()) return
+        fillForm(normalizeMemo(unwrapResponse(response) || item))
+      } catch (error) {
+        if (!isCurrent()) return
+        console.error(error)
+        fillForm(item)
+        alert(extractErrorMessage(error, '加载账号详情失败，请重新打开编辑弹窗'))
+      } finally {
+        if (isCurrent()) editDetailLoading.value = false
+      }
     }
 
     const closeEditDialog = () => {
       if (submitting.value) {
         return
       }
+      editDetailRequests.invalidate()
+      editDetailLoading.value = false
       showEditDialog.value = false
       resetForm()
     }
 
     const submitEditDialog = async () => {
+      if (submitting.value || editDetailLoading.value) return
       if (!form.siteName) {
         alert('请输入网站名')
         return
@@ -890,10 +899,6 @@ export default {
         alert('用户名、注册手机、注册邮箱至少填写一项')
         return
       }
-      if (submitting.value) {
-        return
-      }
-
       const payload = {
         category: form.category,
         siteName: form.siteName,
@@ -953,22 +958,28 @@ export default {
       if (verifyingPassword.value) {
         return
       }
+      memoDetailRequests.invalidate()
+      detailLoading.value = false
       showDetailDialog.value = false
       resetDetailState()
     }
 
     const openDetailDialog = async (item) => {
+      if (verifyingPassword.value || updatingPassword.value || maintainingHistory.value) return
+      const isCurrent = memoDetailRequests.start()
       showDetailDialog.value = true
       resetDetailState()
       detailLoading.value = true
       try {
         const res = await getPasswordMemoDetail(item.id)
-        activeDetail.value = normalizeMemo(unwrapData(res) || item)
+        if (!isCurrent()) return
+        activeDetail.value = normalizeMemo(unwrapResponse(res) || item)
       } catch (error) {
+        if (!isCurrent()) return
         showDetailDialog.value = false
         alert(extractErrorMessage(error, '加载账号详情失败'))
       } finally {
-        detailLoading.value = false
+        if (isCurrent()) detailLoading.value = false
       }
     }
 
@@ -987,12 +998,12 @@ export default {
       detailStatusType.value = ''
       try {
         const keyRes = await getPasswordPublicKeyApi()
-        const publicKey = (unwrapData(keyRes) || {}).publicKey || ''
+        const publicKey = (unwrapResponse(keyRes) || {}).publicKey || ''
         const encryptedLoginPassword = encryptPasswordByPublicKey(verifyForm.loginPassword, publicKey)
         const res = await verifyPasswordMemoAccess(activeDetail.value.id, {
           encryptedLoginPassword
         })
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const fullPassword = payload.password ?? payload.fullPassword
         if (typeof fullPassword !== 'string') {
           throw new Error('接口未返回完整密码')
@@ -1056,7 +1067,7 @@ export default {
         const res = await updatePasswordMemoPassword(activeDetail.value.id, {
           newPassword: passwordUpdateForm.newPassword
         })
-        activeDetail.value = normalizeMemo(unwrapData(res) || activeDetail.value)
+        activeDetail.value = normalizeMemo(unwrapResponse(res) || activeDetail.value)
         displayedMaskedPassword.value = ''
         detailStatusMessage.value = '密码更新成功，原密码已归档到历史记录'
         detailStatusType.value = 'success'
@@ -1125,7 +1136,7 @@ export default {
         const response = historyMode.value === 'create'
           ? await createPasswordMemoHistory(activeDetail.value.id, payload)
           : await updatePasswordMemoHistory(activeDetail.value.id, editingHistoryId.value, payload)
-        activeDetail.value = normalizeMemo(unwrapData(response) || activeDetail.value)
+        activeDetail.value = normalizeMemo(unwrapResponse(response) || activeDetail.value)
         showHistoryDialog.value = false
         resetHistoryForm()
         detailStatusMessage.value = historyMode.value === 'create' ? '历史密码添加成功' : '历史密码更新成功'
@@ -1150,7 +1161,7 @@ export default {
       maintainingHistory.value = true
       try {
         const response = await deletePasswordMemoHistory(activeDetail.value.id, history.id)
-        activeDetail.value = normalizeMemo(unwrapData(response) || activeDetail.value)
+        activeDetail.value = normalizeMemo(unwrapResponse(response) || activeDetail.value)
         detailStatusMessage.value = '历史密码已删除'
         detailStatusType.value = 'success'
       } catch (error) {
@@ -1176,6 +1187,7 @@ export default {
       loading,
       categoryLoading,
       submitting,
+      editDetailLoading,
       verifyingPassword,
       updatingPassword,
       maintainingHistory,

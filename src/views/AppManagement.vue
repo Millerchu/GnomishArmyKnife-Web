@@ -362,6 +362,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -390,14 +391,6 @@ import {
 } from '@/utils/appCatalogDraft'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
 
 function parseListPayload(payload) {
   if (Array.isArray(payload)) {
@@ -611,7 +604,7 @@ export default {
           params.dataSourceMode = filters.dataSourceMode
         }
         const res = await listSystemApps(params)
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const {list, total} = parseListPayload(payload)
         apps.value = list.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode)
         pagination.total = total
@@ -684,7 +677,7 @@ export default {
       uploadLoading.value = true
       try {
         const res = await uploadAttachment(file, 'ICON')
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         form.iconType = 'UPLOAD'
         form.iconAttachmentId = payload.id
         form.iconUrl = `/api/attachments/${payload.id}/content`

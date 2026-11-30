@@ -511,6 +511,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -563,14 +564,6 @@ const VISIT_TYPE_OPTIONS = [
   { value: 'INPATIENT', label: '住院' },
   { value: 'FOLLOW_UP', label: '复诊' }
 ]
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
 
 function formatNumber(value, decimals = 0) {
   if (value === null || value === undefined || value === '') {
@@ -747,22 +740,22 @@ export default {
 
     const loadSummary = async () => {
       const res = await getHealthSummary()
-      summary.value = unwrapData(res) || summary.value
+      summary.value = unwrapResponse(res) || summary.value
     }
 
     const loadRecords = async () => {
       const res = await listHealthRecords({ pageNo: 1, pageSize: 200 })
-      records.value = normalizeListPayload(unwrapData(res))
+      records.value = normalizeListPayload(unwrapResponse(res))
     }
 
     const loadReports = async () => {
       const res = await listHealthReports({ pageNo: 1, pageSize: 100 })
-      reports.value = normalizeListPayload(unwrapData(res))
+      reports.value = normalizeListPayload(unwrapResponse(res))
     }
 
     const loadVisits = async () => {
       const res = await listHealthVisits({ pageNo: 1, pageSize: 100 })
-      visits.value = normalizeListPayload(unwrapData(res))
+      visits.value = normalizeListPayload(unwrapResponse(res))
     }
 
     const loadTrend = async () => {
@@ -777,7 +770,7 @@ export default {
         if (seq !== trendRequestSeq) {
           return
         }
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         trendPoints.value = payload.points || []
       } catch (error) {
         if (seq !== trendRequestSeq) {
@@ -1097,7 +1090,7 @@ export default {
       try {
         if (reportDialogMode.value === 'create') {
           const res = await createHealthReport(payload)
-          const created = unwrapData(res)
+          const created = unwrapResponse(res)
           if (created?.id != null) {
             recentlyCreatedReport.value = {
               id: String(created.id),
@@ -1136,7 +1129,7 @@ export default {
 
     const uploadSingleFile = async (file) => {
       const res = await uploadHealthReportFile(file)
-      return unwrapData(res) || {}
+      return unwrapResponse(res) || {}
     }
 
     const openReportUploadPicker = () => { reportUploadInputRef.value?.click() }
@@ -1221,7 +1214,7 @@ export default {
       try {
         const res = await getHealthRecord(idStr)
         if (seq !== metricRecordRequestSeq) return
-        const record = unwrapData(res)
+        const record = unwrapResponse(res)
         if (record) openEditRecordDialog(record)
       } catch (error) {
         if (seq === metricRecordRequestSeq) {
@@ -1253,7 +1246,7 @@ export default {
       onCleanup(() => { active = false })
       try {
         const response = await getHealthVisit(String(recordId))
-        if (active) openEditVisitDialog(unwrapData(response))
+        if (active) openEditVisitDialog(unwrapResponse(response))
       } catch (error) {
         if (active) alert(error?.response?.data?.message || '打开就诊记录失败')
       }
@@ -1266,7 +1259,7 @@ export default {
       try {
         const response = await getHealthRecord(String(metricRecordId))
         if (active) {
-          const record = unwrapData(response)
+          const record = unwrapResponse(response)
           if (record) openEditRecordDialog(record)
         }
       } catch (error) {

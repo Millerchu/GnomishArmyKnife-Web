@@ -337,6 +337,7 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -357,14 +358,6 @@ function extractErrorMessage(error, fallback) {
 }
 
 // 兼容不同接口响应包装，页面内部统一只处理真正的数据体。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
-
 // 用户字段兼容多套命名，统一后模板和弹窗都走同一份结构。
 function normalizeUser(item) {
   const source = item || {}
@@ -522,7 +515,7 @@ export default {
         }
 
         const res = await listSystemUsers(params)
-        const payload = unwrapData(res)
+        const payload = unwrapResponse(res)
         const {list, total} = parseListPayload(payload)
 
         users.value = list.map((item) => normalizeUser(item)).filter((item) => item.id !== undefined && item.id !== null)

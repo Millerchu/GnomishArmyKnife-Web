@@ -135,16 +135,16 @@
             </p>
           </div>
           <div class="grant-actions">
-            <button class="ghost-btn" :disabled="!selectedUserId || permissionLoading || saving" @click="grantBySecurityLevel('PUBLIC')">
+            <button class="ghost-btn" :disabled="!canEditPermissions" @click="grantBySecurityLevel('PUBLIC')">
               仅公开
             </button>
-            <button class="ghost-btn" :disabled="!selectedUserId || permissionLoading || saving" @click="toggleAllApps(true)">
+            <button class="ghost-btn" :disabled="!canEditPermissions" @click="toggleAllApps(true)">
               全选
             </button>
-            <button class="ghost-btn" :disabled="!selectedUserId || permissionLoading || saving" @click="toggleAllApps(false)">
+            <button class="ghost-btn" :disabled="!canEditPermissions" @click="toggleAllApps(false)">
               清空
             </button>
-            <button class="action-btn" :disabled="!selectedUserId || permissionLoading || saving" @click="savePermissions">
+            <button class="action-btn" :disabled="!canEditPermissions" @click="savePermissions">
               {{ saving ? '保存中...' : '保存授权' }}
             </button>
           </div>
@@ -197,6 +197,7 @@
                 <label class="grant-switch">
                   <input
                     :checked="isGranted(app.featureCode)"
+                    :disabled="!canEditPermissions"
                     type="checkbox"
                     @change="toggleAppPermission(app.featureCode)"
                   />
@@ -299,6 +300,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -318,14 +321,6 @@ import {normalizeSystemApp} from '@/utils/appCatalogDraft'
 import {resolvePermissionViewState} from '@/utils/permissionAccess'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
 
 function extractErrorMessage(error, fallback) {
   const data = error?.response?.data || {}
@@ -390,6 +385,8 @@ export default {
   setup() {
     const router = useRouter()
 
+    const userListRequests = createLatestRequestGuard()
+    const permissionRequests = createLatestRequestGuard()
     const catalogLoading = ref(false)
     const userLoading = ref(false)
     const permissionLoading = ref(false)
@@ -421,6 +418,8 @@ export default {
 
     const totalPages = computed(() => Math.max(1, Math.ceil((pagination.total || 0) / pagination.pageSize)))
     const selectedUser = computed(() => users.value.find((item) => `${item.id}` === `${selectedUserId.value}`) || null)
+    const canEditPermissions = computed(() => Boolean(selectedUser.value) && !saving.value && catalogSource.value === 'backend'
+      && ['backend', 'admin-fallback'].includes(permissionSource.value))
     const selectedGrantedApps = computed(() => appCatalog.value.filter((item) => selectedFeatureCodes.value.includes(item.featureCode)))
     const grantedCount = computed(() => selectedGrantedApps.value.length)
     const confidentialGrantedCount = computed(() => (
@@ -519,7 +518,7 @@ export default {
       catalogLoading.value = true
       try {
         const res = await listPermissionApps()
-        const payload = unwrapData(res) || {}
+        const payload = unwrapResponse(res) || {}
         const rawList = Array.isArray(payload) ? payload : (payload.list || payload.items || payload.apps || [])
         appCatalog.value = Array.isArray(rawList)
           ? rawList.map((item, index) => normalizeSystemApp(item, index)).filter((item) => item.featureCode)
@@ -535,6 +534,7 @@ export default {
     }
 
     const loadUsers = async () => {
+      const isCurrent = userListRequests.start()
       userLoading.value = true
       try {
         const params = {
@@ -552,7 +552,8 @@ export default {
         }
 
         const res = await listPermissionUsers(params)
-        const payload = unwrapData(res) || {}
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res) || {}
         const {list, total} = parseListPayload(payload)
         users.value = list.map((item) => normalizeUser(item)).filter((item) => item.id !== null && item.id !== undefined)
         pagination.total = total
@@ -564,42 +565,40 @@ export default {
         if (selectedUserId.value && !users.value.some((item) => `${item.id}` === `${selectedUserId.value}`)) {
           selectedUserId.value = users.value.length ? `${users.value[0].id}` : ''
         }
-        if (selectedUserId.value) {
-          await loadUserPermissions(selectedUserId.value)
-        }
+        await loadUserPermissions(selectedUserId.value)
       } catch (error) {
+        if (!isCurrent()) return
         users.value = []
         pagination.total = 0
         selectedUserId.value = ''
-        selectedFeatureCodes.value = []
+        void loadUserPermissions('')
         userSource.value = 'unavailable'
-        permissionSource.value = 'unavailable'
         showPageNotice('error', '用户清单不可用', extractErrorMessage(error, '加载权限用户列表失败，请检查后端权限接口。'))
       } finally {
-        userLoading.value = false
+        if (isCurrent()) userLoading.value = false
       }
     }
 
     const loadUserPermissions = async (userId) => {
-      if (!userId) {
-        selectedFeatureCodes.value = []
-        permissionSource.value = 'loading'
-        return
-      }
-
-      permissionLoading.value = true
+      const isCurrent = permissionRequests.start()
+      selectedFeatureCodes.value = []
+      permissionSource.value = userId ? 'loading' : 'unavailable'
+      permissionLoading.value = Boolean(userId)
+      if (!userId) return
       try {
         const res = await getUserAppPermissions(userId)
-        const payload = unwrapData(res) || {}
+        if (!isCurrent()) return
+        const payload = unwrapResponse(res) || {}
         const permissionState = resolvePermissionViewState(payload)
         selectedFeatureCodes.value = permissionState.accessibleFeatureCodes
         permissionSource.value = permissionState.appPermissionSource
       } catch (error) {
+        if (!isCurrent()) return
         selectedFeatureCodes.value = []
         permissionSource.value = 'unavailable'
         showPageNotice('error', '授权读取失败', extractErrorMessage(error, '读取当前用户授权失败，请检查后端权限服务。'))
       } finally {
-        permissionLoading.value = false
+        if (isCurrent()) permissionLoading.value = false
       }
     }
 
@@ -632,27 +631,30 @@ export default {
     }
 
     const savePermissions = async () => {
-      if (!selectedUserId.value) {
-        return
-      }
+      if (!canEditPermissions.value || permissionLoading.value) return
+      const isCurrent = permissionRequests.start()
+      const userId = selectedUserId.value
+      const grantedFeatureCodes = [...selectedFeatureCodes.value]
 
       const payload = {
-        grantedFeatureCodes: selectedFeatureCodes.value,
-        grantedAppCodes: selectedFeatureCodes.value,
+        grantedFeatureCodes,
+        grantedAppCodes: grantedFeatureCodes,
         remark: '由权限管理页提交'
       }
 
       saving.value = true
       try {
-        await saveUserAppPermissions(selectedUserId.value, payload)
-        permissionSource.value = 'backend'
+        unwrapResponse(await saveUserAppPermissions(userId, payload))
         users.value = users.value.map((item) => (
-          `${item.id}` === `${selectedUserId.value}`
-            ? {...item, permissionCount: selectedFeatureCodes.value.length}
+          `${item.id}` === userId
+            ? {...item, permissionCount: grantedFeatureCodes.length}
             : item
         ))
+        if (!isCurrent()) return
+        permissionSource.value = 'backend'
         showPageNotice('success', '授权已保存', '当前用户的应用授权已经写入后端，主页会按最新授权显示应用入口。')
       } catch (error) {
+        if (!isCurrent()) return
         showPageNotice('error', '授权保存失败', extractErrorMessage(error, '当前授权未写入后端，请先修复接口后再重试。'))
       } finally {
         saving.value = false
@@ -703,6 +705,7 @@ export default {
       userLoading,
       catalogLoading,
       permissionLoading,
+      canEditPermissions,
       saving,
       users,
       appCatalog,

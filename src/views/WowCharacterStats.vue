@@ -1006,6 +1006,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
@@ -1115,14 +1117,6 @@ const DUNGEON_SHORT_LABELS = {
   '伤逝剧场': '剧场',
   '暴富矿区': '矿区',
   '驭雷栖巢': '栖巢'
-}
-
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
 }
 
 function classColorToRgba(hex, alpha) {
@@ -1349,6 +1343,9 @@ export default {
     const showMacroDialog = ref(false)
     const showMythicHistoryDialog = ref(false)
     const mythicHistoryLoading = ref(false)
+    const overviewRequests = createLatestRequestGuard()
+    const characterRequests = createLatestRequestGuard()
+    const mythicHistoryRequests = createLatestRequestGuard()
     const mythicSeasonHistory = ref([])
     const activeHistoryCharacter = ref(null)
     const weeklyVaultSubmitting = ref(false)
@@ -1555,12 +1552,12 @@ export default {
             bizFieldCode: MYTHIC_DUNGEON_FIELD_CODE
           })
         ])
-        factionOptions.value = normalizeDictionaryOptions(unwrapData(factionRes))
-        classOptions.value = normalizeDictionaryOptions(unwrapData(classRes))
-        raceOptions.value = normalizeDictionaryOptions(unwrapData(raceRes))
-        specOptions.value = normalizeDictionaryOptions(unwrapData(specRes))
-        professionOptions.value = normalizeDictionaryOptions(unwrapData(professionRes))
-        mythicDungeonOptions.value = normalizeDictionaryOptions(unwrapData(mythicDungeonRes))
+        factionOptions.value = normalizeDictionaryOptions(unwrapResponse(factionRes))
+        classOptions.value = normalizeDictionaryOptions(unwrapResponse(classRes))
+        raceOptions.value = normalizeDictionaryOptions(unwrapResponse(raceRes))
+        specOptions.value = normalizeDictionaryOptions(unwrapResponse(specRes))
+        professionOptions.value = normalizeDictionaryOptions(unwrapResponse(professionRes))
+        mythicDungeonOptions.value = normalizeDictionaryOptions(unwrapResponse(mythicDungeonRes))
       if (!form.mythicRuns.length) {
         form.mythicRuns = createDefaultMythicRuns()
       } else {
@@ -1608,15 +1605,18 @@ export default {
     }
 
     const loadOverview = async () => {
+      const isCurrent = overviewRequests.start()
       overviewLoading.value = true
       try {
         const overviewRes = await getWowCharacterOverview({maxLevelOnly: overviewFilter.maxLevelOnly})
-        applyOverview(unwrapData(overviewRes) || {})
+        if (!isCurrent()) return
+        applyOverview(unwrapResponse(overviewRes) || {})
       } catch (error) {
+        if (!isCurrent()) return
         resetOverview()
         alert(getErrorMessage(error, 'WoW角色概览加载失败'))
       } finally {
-        overviewLoading.value = false
+        if (isCurrent()) overviewLoading.value = false
       }
     }
 
@@ -1629,7 +1629,7 @@ export default {
     const loadSeasonInfo = async () => {
       try {
         const response = await getWowSeasonInfo()
-        const payload = unwrapData(response) || {}
+        const payload = unwrapResponse(response) || {}
         Object.assign(seasonInfo, {
           versionName: payload.versionName || '',
           seasonCode: payload.seasonCode || '',
@@ -1653,6 +1653,7 @@ export default {
     }
 
     const loadCharacters = async () => {
+      const isCurrent = characterRequests.start()
       loading.value = true
       try {
         const listRes = await listWowCharacters({
@@ -1665,7 +1666,8 @@ export default {
           sortField: query.sortField || undefined,
           sortDirection: query.sortDirection || undefined
         })
-        const payload = unwrapData(listRes) || {}
+        if (!isCurrent()) return
+        const payload = unwrapResponse(listRes) || {}
         const rawList = Array.isArray(payload)
           ? payload
           : (payload.list || payload.records || payload.rows || [])
@@ -1673,11 +1675,12 @@ export default {
         pagedRecords.value = normalizedList
         total.value = toNumber(payload.total ?? payload.count, normalizedList.length)
       } catch (error) {
+        if (!isCurrent()) return
         pagedRecords.value = []
         total.value = 0
         alert(getErrorMessage(error, 'WoW角色数据加载失败'))
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
@@ -1885,7 +1888,7 @@ export default {
       weeklyVaultsExpanded.value = false
       try {
         const response = await resetWowCharacterWeeklyProgress(item.id)
-        const record = unwrapData(response)
+        const record = unwrapResponse(response)
         fillForm(normalizeCharacter(record || item, mythicDungeonOptions.value))
       } catch (error) {
         fillForm(item)
@@ -1908,7 +1911,7 @@ export default {
       weeklyVaultSubmitting.value = true
       try {
         const response = await resetWowCharacterWeeklyProgress(item.id)
-        const record = normalizeCharacter(unwrapData(response) || item, mythicDungeonOptions.value)
+        const record = normalizeCharacter(unwrapResponse(response) || item, mythicDungeonOptions.value)
         activeWeeklyVaultCharacter.value = record
         resetQuickWeeklyVault(record.weeklyVaults[0])
         showWeeklyVaultDialog.value = true
@@ -1941,7 +1944,7 @@ export default {
       vaultAttachmentUploading.value = true
       try {
         const response = await uploadAttachment(file, 'ATTACHMENT')
-        const attachment = unwrapData(response)
+        const attachment = unwrapResponse(response)
         if (attachment?.id) {
           vault.attachments.push(attachment)
         }
@@ -1979,21 +1982,27 @@ export default {
     }
 
     const openMythicHistoryDialog = async (item) => {
+      const isCurrent = mythicHistoryRequests.start()
       activeHistoryCharacter.value = item
       mythicSeasonHistory.value = []
       showMythicHistoryDialog.value = true
       mythicHistoryLoading.value = true
       try {
         const response = await listWowCharacterMythicSeasonHistory(item.id)
-        mythicSeasonHistory.value = Array.isArray(unwrapData(response)) ? unwrapData(response) : []
+        if (!isCurrent()) return
+        const history = unwrapResponse(response)
+        mythicSeasonHistory.value = Array.isArray(history) ? history : []
       } catch (error) {
+        if (!isCurrent()) return
         alert(getErrorMessage(error, 'M+ 赛季历史加载失败'))
       } finally {
-        mythicHistoryLoading.value = false
+        if (isCurrent()) mythicHistoryLoading.value = false
       }
     }
 
     const closeMythicHistoryDialog = () => {
+      mythicHistoryRequests.invalidate()
+      mythicHistoryLoading.value = false
       showMythicHistoryDialog.value = false
       activeHistoryCharacter.value = null
       mythicSeasonHistory.value = []
@@ -2225,7 +2234,7 @@ export default {
       weeklyVaultResetting.value = true
       try {
         const response = await resetAllWowCharacterWeeklyProgress()
-        const resetCount = toNumber(unwrapData(response), 0)
+        const resetCount = toNumber(unwrapResponse(response), 0)
         await loadPageData()
         alert(`已重置 ${resetCount} 个满级角色的低保数据`)
       } catch (error) {
@@ -2244,7 +2253,7 @@ export default {
       mythicSeasonResetting.value = true
       try {
         const response = await resetWowMythicSeason()
-        const resetCount = toNumber(unwrapData(response), 0)
+        const resetCount = toNumber(unwrapResponse(response), 0)
         await loadPageData()
         alert(`已归档并重置 ${resetCount} 个满级角色的 M+ 赛季数据`)
       } catch (error) {

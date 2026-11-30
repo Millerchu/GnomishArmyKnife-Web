@@ -1,4 +1,5 @@
 import axios from 'axios'
+import {unwrapResponse} from '@/utils/unwrapResponse'
 import {clearAuthState} from '@/utils/authStorage'
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
@@ -11,40 +12,26 @@ const PUBLIC_REQUEST_PATHS = [
   '/auth/password-public-key',
   '/knowledge-base/public-highlights'
 ]
+// 后端统一返回 401，同时保留已经支持的明确鉴权码。
+const AUTH_EXPIRED_CODES = new Set([
+  '401',
+  '40101',
+  '40102',
+  'UNAUTHORIZED',
+  'TOKEN_EXPIRED',
+  'TOKEN_INVALID',
+  'LOGIN_EXPIRED',
+  'NOT_LOGIN',
+  'NO_LOGIN'
+])
 let authRedirecting = false
 
 function isPublicAuthRequest(url = '') {
   return PUBLIC_REQUEST_PATHS.some((path) => url.includes(path))
 }
 
-function isAuthExpiredCode(code = '') {
-  const normalized = String(code || '').trim().toUpperCase()
-  return [
-    '401',
-    '40101',
-    '40102',
-    'UNAUTHORIZED',
-    'TOKEN_EXPIRED',
-    'TOKEN_INVALID',
-    'LOGIN_EXPIRED',
-    'NOT_LOGIN',
-    'NO_LOGIN'
-  ].includes(normalized)
-}
-
-function isAuthExpiredMessage(message = '') {
-  const normalized = String(message || '').trim().toLowerCase()
-  return [
-    '登录超时',
-    '登录已过期',
-    '未登录',
-    '请重新登录',
-    'token已过期',
-    'token过期',
-    'token无效',
-    '认证失败',
-    '认证已过期'
-  ].some((item) => normalized.includes(item.toLowerCase()))
+function isAuthExpiredCode(code) {
+  return AUTH_EXPIRED_CODES.has(String(code ?? '').trim().toUpperCase())
 }
 
 export function redirectToLogin() {
@@ -52,12 +39,17 @@ export function redirectToLogin() {
     return
   }
   authRedirecting = true
-  clearAuthState(localStorage)
-  if (window.location.pathname !== '/login') {
-    window.location.replace('/login')
-    return
+  try {
+    clearAuthState(localStorage)
+    if (window.location.pathname !== '/login') {
+      window.location.replace('/login')
+    } else {
+      window.location.reload()
+    }
+  } finally {
+    // 同一批响应只触发一次跳转，浏览器未离开当前页面时也能再次处理失效。
+    setTimeout(() => { authRedirecting = false }, 0)
   }
-  window.location.reload()
 }
 
 function shouldForceLogout(payload, status, url = '') {
@@ -69,10 +61,7 @@ function shouldForceLogout(payload, status, url = '') {
     return true
   }
 
-  const code = payload?.code || payload?.errorCode || ''
-  const message = payload?.message || payload?.msg || payload?.error || ''
-
-  return isAuthExpiredCode(code) || isAuthExpiredMessage(message)
+  return isAuthExpiredCode(payload?.code) || isAuthExpiredCode(payload?.errorCode)
 }
 
 // responseType: 'blob' 的请求出错时响应体仍是 Blob，先还原成 JSON 才能读取后端提示。
@@ -111,6 +100,8 @@ request.interceptors.response.use(
       redirectToLogin()
       return Promise.reject(new Error('登录状态已失效'))
     }
+    // 保留 Axios response，并在业务层处理前拦截 2xx 错误包（含不读取返回值的写操作）。
+    unwrapResponse(response)
     return response
   },
   async (error) => {

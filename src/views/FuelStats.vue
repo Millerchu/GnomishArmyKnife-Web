@@ -680,6 +680,8 @@
 </template>
 
 <script>
+import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
@@ -723,14 +725,6 @@ const FUEL_PRICE_REGIONS = [
   '云南', '西藏', '陕西', '甘肃', '青海', '宁夏', '新疆'
 ]
 // 兼容统一响应包装与直接返回数据的两种接口形态。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
-
 // 统一加油记录字段，并把优惠后实付金额和优惠金额一并算好供页面复用。
 function normalizeRecord(item = {}) {
   const fuelVolume = Number(item.fuelVolume ?? item.volume ?? 0)
@@ -1219,23 +1213,32 @@ export default {
       latestFuelPrices.prices.DIESEL = Number(payload.prices?.DIESEL ?? payload.priceDiesel ?? 0)
     }
 
+    const priceRequests = createLatestRequestGuard()
+    const recordListRequests = createLatestRequestGuard()
+    const vehicleRequests = createLatestRequestGuard()
+    const recordDetailRequests = createLatestRequestGuard()
     const loadLatestFuelPrices = async () => {
+      const isCurrent = priceRequests.start()
       fuelPriceLoading.value = true
       try {
         const priceRes = await getLatestFuelPrices({region: selectedFuelPriceRegion.value})
-        applyLatestPrices(unwrapData(priceRes) || {})
+        if (!isCurrent()) return
+        applyLatestPrices(unwrapResponse(priceRes) || {})
       } catch (error) {
+        if (!isCurrent()) return
         applyLatestPrices({
           region: selectedFuelPriceRegion.value,
           dataSource: '查询失败',
           dataNotice: error?.response?.data?.message || '暂时无法获取当前地区油价'
         })
       } finally {
-        fuelPriceLoading.value = false
+        if (isCurrent()) fuelPriceLoading.value = false
       }
     }
 
     const handleFuelPriceRegionChange = () => {
+      priceRequests.invalidate()
+      fuelPriceLoading.value = false
       const supportedRegions = latestFuelPrices.supportedRegions
       applyLatestPrices({
         region: selectedFuelPriceRegion.value,
@@ -1278,13 +1281,15 @@ export default {
     }
 
     const loadRecords = async () => {
+      const isCurrent = recordListRequests.start()
       loading.value = true
       try {
         const listRes = await listFuelRecords({
           pageNo: query.pageNo,
           pageSize: query.pageSize
         })
-        const payload = unwrapData(listRes) || {}
+        if (!isCurrent()) return
+        const payload = unwrapResponse(listRes) || {}
         const rawList = Array.isArray(payload)
           ? payload
           : (payload.list || payload.records || payload.rows || [])
@@ -1294,7 +1299,8 @@ export default {
 
         try {
           const summaryRes = await getFuelSummary()
-          const summaryPayload = unwrapData(summaryRes) || {}
+          if (!isCurrent()) return
+          const summaryPayload = unwrapResponse(summaryRes) || {}
           summary.totalAmount = Number(summaryPayload.totalPaidAmount ?? summaryPayload.discountedAmount ?? summaryPayload.totalAmount ?? 0)
           summary.totalDiscountAmount = Number(summaryPayload.totalDiscountAmount ?? 0)
           summary.totalFuelVolume = Number(summaryPayload.totalFuelVolume ?? 0)
@@ -1307,6 +1313,7 @@ export default {
             : buildRecentRecords(normalizedList)
           syncSelectedVehicle()
         } catch (error) {
+          if (!isCurrent()) return
           vehicleStats.value = buildVehicleStats(normalizedList)
           recentRecords.value = buildRecentRecords(normalizedList)
           syncSelectedVehicle()
@@ -1314,11 +1321,14 @@ export default {
 
         try {
           const reportRes = await getFuelReports()
-          applyReports(unwrapData(reportRes) || {})
+          if (!isCurrent()) return
+          applyReports(unwrapResponse(reportRes) || {})
         } catch (error) {
+          if (!isCurrent()) return
           applyReports({})
         }
       } catch (error) {
+        if (!isCurrent()) return
         pagedRecords.value = []
         total.value = 0
         vehicleStats.value = []
@@ -1333,17 +1343,20 @@ export default {
         summary.currentMonthAmount = 0
         alert(error?.response?.data?.message || '加载油耗统计数据失败')
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
     const loadFuelVehicles = async () => {
+      const isCurrent = vehicleRequests.start()
       try {
         const response = await listFuelVehicles()
-        const payload = unwrapData(response) || []
+        if (!isCurrent()) return
+        const payload = unwrapResponse(response) || []
         const list = Array.isArray(payload) ? payload : (payload.list || payload.records || [])
         fuelVehicles.value = list.map((item) => normalizeFuelVehicle(item))
       } catch (error) {
+        if (!isCurrent()) return
         // 车辆接口不可用时仍保留历史记录推导出的兼容选项，避免阻断旧数据编辑。
         fuelVehicles.value = []
       }
@@ -1418,6 +1431,7 @@ export default {
     }
 
     const openEditDialog = (item) => {
+      recordDetailRequests.invalidate()
       showDetailDialog.value = false
       dialogMode.value = 'edit'
       editingId.value = item.id
@@ -1426,25 +1440,26 @@ export default {
     }
 
     const openDetailDialog = (item) => {
+      recordDetailRequests.invalidate()
       detailRecord.value = item
       showDetailDialog.value = true
     }
 
     const closeDetailDialog = () => {
+      recordDetailRequests.invalidate()
       showDetailDialog.value = false
       detailRecord.value = null
     }
 
     // 账单来源直接查询对应记录，避免目标不在当前分页时无法定位。
-    watch(() => route.query.recordId, async (recordId, previousId, onCleanup) => {
+    watch(() => route.query.recordId, async (recordId) => {
+      const isCurrent = recordDetailRequests.start()
       if (!recordId) return
-      let active = true
-      onCleanup(() => { active = false })
       try {
         const response = await getFuelRecord(recordId)
-        if (active) openDetailDialog(normalizeRecord(unwrapData(response)))
+        if (isCurrent()) openDetailDialog(normalizeRecord(unwrapResponse(response)))
       } catch (error) {
-        if (active) alert(error?.response?.data?.message || '打开加油记录失败')
+        if (isCurrent()) alert(error?.response?.data?.message || '打开加油记录失败')
       }
     }, {immediate: true})
 
