@@ -181,14 +181,7 @@
             >
               <div class="app-card-head">
                 <div class="app-icon" :class="{ 'is-image': usesImageIcon(app.iconType), 'is-preset': app.iconType === 'PRESET' }">
-                  <AppIconImage
-                    v-if="usesImageIcon(app.iconType) && app.iconUrl"
-                    :src="app.iconUrl"
-                    :alt="app.name"
-                    :chroma-key="app.iconChromaKey"
-                  />
-                  <span v-else-if="app.iconType === 'PRESET'" class="preset-svg" v-html="getPresetIconSvg(app.iconPreset)"></span>
-                  <span v-else>{{ app.iconText || buildShortText(app.name) }}</span>
+                  <SystemAppIcon :app="app" />
                 </div>
                 <div class="app-head-main">
                   <strong>{{ app.name }}</strong>
@@ -305,8 +298,7 @@ import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import AppIconImage from '@/components/AppIconImage.vue'
-import {getPresetIconSvg} from '@/constants/appIconLibrary'
+import SystemAppIcon from '@/components/SystemAppIcon.vue'
 import {
   getUserAppPermissions,
   listPermissionApps,
@@ -318,6 +310,7 @@ import {
   RESERVED_SYSTEM_CAPABILITIES
 } from '@/constants/appCatalog'
 import {normalizeSystemApp} from '@/utils/appCatalogDraft'
+import {readAuthState} from '@/utils/authStorage'
 import {resolvePermissionViewState} from '@/utils/permissionAccess'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
@@ -364,10 +357,6 @@ function normalizeUser(source = {}) {
   }
 }
 
-function buildShortText(text) {
-  return Array.from((text || '').replace(/\s+/g, '')).slice(0, 2).join('') || '应'
-}
-
 function buildNotice(type, title, message) {
   return {
     type,
@@ -380,7 +369,7 @@ export default {
   name: 'PermissionManagement',
   components: {
     AppPageHeader,
-    AppIconImage
+    SystemAppIcon
   },
   setup() {
     const router = useRouter()
@@ -634,6 +623,8 @@ export default {
       if (!canEditPermissions.value || permissionLoading.value) return
       const isCurrent = permissionRequests.start()
       const userId = selectedUserId.value
+      const actor = readAuthState()
+      const actorId = actor.user?.id ?? actor.user?.userId ?? actor.user?.uid
       const grantedFeatureCodes = [...selectedFeatureCodes.value]
 
       const payload = {
@@ -645,6 +636,9 @@ export default {
       saving.value = true
       try {
         unwrapResponse(await saveUserAppPermissions(userId, payload))
+        if (actorId != null && String(actorId) === String(userId) && actor.token && readAuthState().token === actor.token) {
+          window.dispatchEvent(new Event('gak:permissions-changed'))
+        }
         users.value = users.value.map((item) => (
           `${item.id}` === userId
             ? {...item, permissionCount: grantedFeatureCodes.length}
@@ -732,8 +726,6 @@ export default {
       totalPages,
       clearPageNotice,
       statusToneClass,
-      buildShortText,
-      getPresetIconSvg,
       formatRoleText,
       formatSecurityLevel,
       formatEncryptionMode,
@@ -1157,17 +1149,6 @@ export default {
 
 .app-icon.is-preset {
   color: #fff;
-}
-
-.app-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.preset-svg :deep(svg) {
-  width: 28px;
-  height: 28px;
 }
 
 .app-head-main {

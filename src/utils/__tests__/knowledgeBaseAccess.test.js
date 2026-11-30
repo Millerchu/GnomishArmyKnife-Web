@@ -42,6 +42,14 @@ test('knowledge entry permissions match submission workflow', () => {
   assert.equal(canDeleteKnowledgeEntry(publishedEntry, admin), true)
 })
 
+test('knowledge ownership requires a nonempty ID and preserves Long IDs', () => {
+  const pending = {status: 'PENDING'}
+  assert.equal(canEditKnowledgeEntry(pending, {}), false)
+  assert.equal(canDeleteKnowledgeEntry({...pending, ownerUserId: ' '}, {id: ''}), false)
+  assert.equal(canEditKnowledgeEntry({...pending, ownerUserId: '90071992547409925'}, {id: '90071992547409926'}), false)
+  assert.equal(canDeleteKnowledgeEntry({...pending, ownerUserId: '90071992547409925'}, {id: '90071992547409925'}), true)
+})
+
 test('knowledge status meta returns readable labels', () => {
   assert.deepEqual(getKnowledgeStatusMeta('PENDING'), { label: '待审核', tone: 'pending' })
   assert.deepEqual(getKnowledgeStatusMeta('REJECTED'), { label: '已驳回', tone: 'rejected' })

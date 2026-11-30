@@ -134,6 +134,12 @@ export function serializeWorkItemEntries(entries = []) {
     .join('\n')
 }
 
+function getLogWorkItems(log) {
+  return log?.workItems?.length
+    ? [...log.workItems].sort((previous, next) => toNumber(previous.sortNo) - toNumber(next.sortNo))
+    : parseWorkItemEntries(log?.workItem).map((content) => ({content, status: log?.status || log?.workStatus}))
+}
+
 export function mergeLogsByIdentity(logGroups = []) {
   const mergedMap = new Map()
   logGroups.flat().forEach((item) => {
@@ -240,16 +246,17 @@ export function buildWeeklyReportGroups(logs = [], formatProjectText = (value) =
       project.zentaoSet.add(zentaoNo)
       project.zentaoNos.push(zentaoNo)
     })
-    const entries = item?.workItems?.length
-      ? [...item.workItems].sort((previous, next) => toNumber(previous.sortNo) - toNumber(next.sortNo))
-      : parseWorkItemEntries(item?.workItem).map((content) => ({content, status: item?.status || item?.workStatus}))
-    entries.forEach((workItem) => {
-      const content = String(workItem.content || '').trim()
+    getLogWorkItems(item).forEach((workItem) => {
+      const content = String(workItem?.content || '').trim()
       if (!content) return
+      const existingPersonDay = project.itemMap.get(content)?.personDay
+      const personDay = workItem.personDay == null
+        ? existingPersonDay
+        : Number((toNumber(existingPersonDay) + toNumber(workItem.personDay)).toFixed(1))
       // 保持首次出现的位置，但使用本周最后一次记录的状态。
       project.itemMap.set(content, {
         content,
-        ...(workItem.personDay == null ? {} : {personDay: Number((toNumber(project.itemMap.get(content)?.personDay) + toNumber(workItem.personDay)).toFixed(1))}),
+        ...(personDay == null ? {} : {personDay}),
         status: String(workItem.status || '').toUpperCase() === 'UNFINISHED' ? 'UNFINISHED' : 'COMPLETED'
       })
     })
@@ -290,7 +297,10 @@ export function buildDateSummaryMap(days = [], logs = [], helpers = {}) {
     const zentaoSet = new Set()
     const zentaoNos = []
     list.forEach((item) => {
-      parseWorkItemEntries(item.workItem).forEach((workItem) => workItemSet.add(workItem))
+      getLogWorkItems(item).forEach((workItem) => {
+        const content = String(workItem?.content || '').trim()
+        if (content) workItemSet.add(content)
+      })
       parseZentaoNos(item.zentaoNo).forEach((zentaoNo) => {
         if (zentaoSet.has(zentaoNo)) {
           return

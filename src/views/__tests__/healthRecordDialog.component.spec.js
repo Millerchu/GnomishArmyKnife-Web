@@ -5,6 +5,7 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import HealthRecord from '../HealthRecord.vue'
+import {getAttachmentBlob, uploadAttachment} from '@/api/attachment'
 import {
   createHealthRecord,
   createHealthReport,
@@ -28,6 +29,12 @@ const router = vi.hoisted(() => ({push: vi.fn(), replace: vi.fn()}))
 vi.mock('vue-router', () => ({
   useRouter: () => router,
   useRoute: () => route
+}))
+
+vi.mock('@/api/attachment', async (importOriginal) => ({
+  ...await importOriginal(),
+  getAttachmentBlob: vi.fn(),
+  uploadAttachment: vi.fn()
 }))
 
 vi.mock('@/api/healthRecord', () => ({
@@ -115,8 +122,8 @@ const successfulSubmitCases = [
     submitMethod: 'submitRecordDialog',
     panelClass: 'health-record-dialog',
     formKey: 'recordForm',
-    initialValues: {measureDate: '2026-07-12', note: '晨起'},
-    resetFields: {measureDate: '', note: ''}
+    initialValues: {measureDate: '2026-07-12', weightKg: 65, note: '晨起'},
+    resetFields: {measureDate: '', weightKg: '', note: ''}
   },
   {
     name: '医院就诊',
@@ -227,6 +234,7 @@ describe('HealthRecord MacDialog integration', () => {
 
     wrapper.vm.openCreateRecordDialog()
     wrapper.vm.recordForm.measureDate = '2026-07-12'
+    wrapper.vm.recordForm.weightKg = 65
     await nextTick()
     const submitPromise = wrapper.vm.submitRecordDialog()
     await nextTick()
@@ -279,6 +287,52 @@ describe('HealthRecord MacDialog integration', () => {
     await wrapper.vm.submitRecordDialog()
     expect(createHealthRecord).not.toHaveBeenCalled()
     expect(alert).toHaveBeenCalledWith(expect.stringContaining('非负整数'))
+  })
+
+  it('只填写日期和备注时提示至少填写一项核心指标', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    wrapper.vm.openCreateRecordDialog()
+    Object.assign(wrapper.vm.recordForm, {measureDate: '2026-05-10', note: '晨起'})
+
+    await wrapper.vm.submitRecordDialog()
+
+    expect(createHealthRecord).not.toHaveBeenCalled()
+    expect(alert).toHaveBeenCalledWith('至少填写一项健康指标')
+  })
+
+  it.each([
+    ['就诊', 'Visit', createHealthVisit, {hospitalName: '市医院', visitDate: '2026-07-12'}],
+    ['报告', 'Report', createHealthReport, {reportTitle: '年度体检', examDate: '2026-07-12'}]
+  ])('%s附件上传中禁用关闭和提交，完成后按字符串 ID 保存', async (name, kind, create, initialValues) => {
+    const deferred = createDeferred()
+    uploadAttachment.mockReturnValue(deferred.promise)
+    getAttachmentBlob.mockResolvedValue({data: new Blob()})
+    const wrapper = mountPage()
+    await flushPromises()
+    wrapper.vm[`openCreate${kind}Dialog`]()
+    Object.assign(wrapper.vm[`${kind.toLowerCase()}Form`], initialValues)
+    await nextTick()
+
+    const panel = document.body.querySelector(`.health-${kind.toLowerCase()}-dialog`)
+    const fileInput = panel.querySelector('input[type="file"]')
+    const fileId = '90071992547409925'
+    Object.defineProperty(fileInput, 'files', {value: [new File(['PDF'], '报告.pdf', {type: 'application/pdf'})]})
+    fileInput.dispatchEvent(new Event('change', {bubbles: true}))
+    await nextTick()
+
+    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
+    await wrapper.vm[`submit${kind}Dialog`]()
+    wrapper.vm[`close${kind}Dialog`]()
+    expect(create).not.toHaveBeenCalled()
+    expect(wrapper.vm[`show${kind}Dialog`]).toBe(true)
+
+    deferred.resolve(buildApiResponse({id: fileId, originalFileName: '报告.pdf', contentType: 'application/pdf'}))
+    await flushPromises()
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(false)
+    await wrapper.vm[`submit${kind}Dialog`]()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({attachmentIds: [fileId]}))
   })
 
   it('通过 metricRecordId 和 reportId 查询参数直达详情并保留长 ID', async () => {

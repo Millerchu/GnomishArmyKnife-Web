@@ -10,7 +10,7 @@
 | src/components | 共享 UI、编辑器、MacDialog、系统对话框、需求看板 |
 | src/api | Axios 业务请求、附件和消息流请求 |
 | src/router | 懒加载、history 路由与导航守卫 |
-| src/store/user.js | 用户状态；当前未引入 Pinia/Vuex |
+| src/utils/authStorage.js | 登录状态存储与会话变化事件 |
 | src/features/messages | 跨页面消息状态与样式 |
 | src/features/instrument-practice | 乐器界面、音频引擎、录制、节拍器、简谱、composables |
 | src/constants | 应用目录、图标、业务选项 |

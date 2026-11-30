@@ -5,6 +5,7 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import WowCharacterStats from '../WowCharacterStats.vue'
+import {discardPendingAttachments, uploadAttachment} from '@/api/attachment'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {
   getWowCharacterOverview,
@@ -25,6 +26,12 @@ vi.mock('vue-router', () => ({
 
 vi.mock('@/api/dataDictionary', () => ({
   listDataDictionaryOptionsByUsage: vi.fn()
+}))
+
+vi.mock('@/api/attachment', () => ({
+  discardPendingAttachments: vi.fn(),
+  downloadAttachment: vi.fn(),
+  uploadAttachment: vi.fn()
 }))
 
 vi.mock('@/api/wowCharacter', () => ({
@@ -222,6 +229,25 @@ describe('WowCharacterStats MacDialog integration', () => {
     })
 
     wrapper.vm.quickWeeklyVault.mythicProgressCount = 4
+    let finishUpload
+    uploadAttachment.mockReturnValue(new Promise((resolve) => { finishUpload = resolve }))
+    await nextTick()
+    const panel = document.querySelector('.wow-weekly-vault-dialog')
+    const input = panel.querySelector('input[type="file"]')
+    const attachmentId = '90071992547409925'
+    Object.defineProperty(input, 'files', {value: [new File(['vault'], '凭证.txt')]})
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await nextTick()
+    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-actions .ghost-btn').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-actions .action-btn').disabled).toBe(true)
+    await wrapper.vm.saveWeeklyVaultDialog()
+    wrapper.vm.closeWeeklyVaultDialog()
+    expect(wrapper.vm.showWeeklyVaultDialog).toBe(true)
+    expect(saveWowCharacterWeeklyVault).not.toHaveBeenCalled()
+    finishUpload(buildApiResponse({id: attachmentId, originalFileName: '凭证.txt'}))
+    await flushPromises()
+    expect(panel.querySelector('.mac-dialog-actions .action-btn').disabled).toBe(false)
     await wrapper.vm.saveWeeklyVaultDialog()
 
     expect(saveWowCharacterWeeklyVault).toHaveBeenCalledWith(7, {
@@ -231,10 +257,52 @@ describe('WowCharacterStats MacDialog integration', () => {
       mythicProgressCount: 4,
       worldProgressCount: 6,
       note: '',
-      attachmentIds: []
+      attachmentIds: [attachmentId]
     })
     expect(updateWowCharacter).not.toHaveBeenCalled()
     expect(wrapper.vm.showWeeklyVaultDialog).toBe(false)
+  })
+
+  it('角色编辑共享低保附件组件，上传锁定窗口并在放弃时删除草稿附件', async () => {
+    resetWowCharacterWeeklyProgress.mockResolvedValue(buildApiResponse({
+      id: 7,
+      level: 90,
+      weeklyVaults: [{weekStartDate: '2026-08-06'}]
+    }))
+    let finishUpload
+    uploadAttachment.mockReturnValue(new Promise((resolve) => { finishUpload = resolve }))
+    const wrapper = mount(WowCharacterStats, {
+      attachTo: document.body,
+      global: {stubs: {transition: true}}
+    })
+    mountedWrappers.push(wrapper)
+    await flushPromises()
+    await wrapper.vm.openEditDialog({id: 7, level: 90})
+    wrapper.vm.toggleWeeklyVaults()
+    await nextTick()
+
+    const panel = document.querySelector('.wow-character-dialog')
+    const input = panel.querySelector('input[type="file"]')
+    Object.defineProperty(input, 'files', {value: [new File(['vault'], '凭证.txt')]})
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await nextTick()
+
+    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
+    wrapper.vm.closeDialog()
+    expect(wrapper.vm.showDialog).toBe(true)
+    finishUpload(buildApiResponse({id: 'pending', originalFileName: '凭证.txt'}))
+    await flushPromises()
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(false)
+
+    panel.querySelector('.mac-window-dot.close').click()
+    await nextTick()
+    document.querySelector('.mac-dialog-confirm-discard').click()
+    await nextTick()
+    expect(discardPendingAttachments).toHaveBeenLastCalledWith([
+      expect.objectContaining({id: 'pending', _pending: true})
+    ])
+    expect(wrapper.vm.showDialog).toBe(false)
   })
 
   it('概览统计点击后同步设置角色列表筛选条件', async () => {

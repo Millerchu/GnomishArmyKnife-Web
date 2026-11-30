@@ -319,6 +319,26 @@ test('weekly repeated tasks accumulate item effort and retain the latest complet
   assert.deepEqual(groups[0].items, [{content: '开发', personDay: 0.5, status: 'COMPLETED'}])
 })
 
+test('weekly entries retain earlier effort when the latest matching item has no effort', () => {
+  const logs = [
+    {logDate: '2026-11-02', projectCode: 'A', workItems: [{content: '开发', personDay: 0.2, status: 'UNFINISHED'}]},
+    {logDate: '2026-11-03', projectCode: 'A', personDay: 0.3, workItems: [{content: '开发', personDay: null, status: 'COMPLETED'}]}
+  ]
+  assert.deepEqual(buildWeeklyReportGroups(logs)[0].items, [{content: '开发', personDay: 0.2, status: 'COMPLETED'}])
+})
+
+test('daily cards prefer structured work items and retain plain-text legacy logs', () => {
+  const date = '2026-11-02'
+  const logs = [
+    {logDate: date, workItem: '较旧的文本', workItems: [
+      {content: '联调', sortNo: 2},
+      {content: '开发', sortNo: 1}
+    ]},
+    {logDate: date, workItem: '1. 开发\n2. 验收'}
+  ]
+  assert.deepEqual(buildDateSummaryMap([{date}], logs)[date].workItems, ['开发', '联调', '验收'])
+})
+
 test('transit location excludes legacy and item effort without changing the recorded effort', () => {
   for (const workItems of [undefined, [{content: '出差赶路', personDay: 0.6}]]) {
     const log = {location: '出差在途', personDay: 0.6, workItems}

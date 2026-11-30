@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import AttachmentManager from '@/components/AttachmentManager.vue'
 import FuelStats from '../FuelStats.vue'
 import PersonalBills from '../PersonalBills.vue'
 
@@ -57,6 +58,65 @@ beforeEach(() => {
 })
 
 describe('周期费用和来源账单', () => {
+  it('充电记录使用电耗单位、充电状态和独立阈值', async () => {
+    const electric = {...record, fuelType: 'ELECTRIC', fuelConsumption: 17, fillType: 'PARTIAL'}
+    mocks.fuel.listFuelRecords.mockResolvedValue(response({list: [electric], total: 1}))
+    mocks.fuel.getFuelSummary.mockResolvedValue(response({recentRecords: [electric], vehicleStats: [
+      {vehicleName: electric.vehicleName, averageConsumption: 18, recordCount: 1}
+    ]}))
+    const wrapper = mount(FuelStats, options)
+    await flushPromises()
+    expect(wrapper.get('.headline-stats').text()).toContain('18.00kWh/100km')
+    expect(wrapper.get('.mobile-record-card .consumption-chip').classes()).toContain('medium')
+    await wrapper.get('tbody .row-actions button').trigger('click')
+    expect(wrapper.get('.detail-grid').text()).toContain('充电方式补电')
+    expect(wrapper.get('.detail-grid').text()).not.toContain('油量警告灯')
+    wrapper.unmount()
+  })
+
+  it('首屏并行查询且翻页只请求列表，混合能源保留金额汇总', async () => {
+    const page = Promise.withResolvers()
+    const electric = {...record, id: 'electric', vehicleName: '电车', fuelType: 'ELECTRIC'}
+    mocks.fuel.listFuelRecords.mockReturnValueOnce(page.promise)
+    mocks.fuel.getFuelSummary.mockResolvedValue(response({recentRecords: [record, electric], vehicleStats: [record, electric]}))
+    mocks.fuel.getFuelReports.mockResolvedValue(response({currentYearMonthlyFuel: [{label: '01月', fuelVolume: 50, totalAmount: 200}]}))
+    const wrapper = mount(FuelStats, options)
+    expect(mocks.fuel.getFuelSummary).toHaveBeenCalledTimes(1)
+    expect(mocks.fuel.getFuelReports).toHaveBeenCalledTimes(1)
+    page.resolve(response({list: [record, electric], total: 17}))
+    await flushPromises()
+    expect(wrapper.find('.volume-chart-card').exists()).toBe(false)
+    expect(wrapper.get('.amount-chart-card').text()).toContain('月度实付趋势')
+    await wrapper.findAll('.pager-right button')[1].trigger('click')
+    await flushPromises()
+    expect(mocks.fuel.listFuelRecords).toHaveBeenLastCalledWith({pageNo: 2, pageSize: 8})
+    expect(mocks.fuel.getFuelSummary).toHaveBeenCalledTimes(1)
+    expect(mocks.fuel.getFuelReports).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('上传途中禁止提交或取消，结束后允许包含附件的零元实付', async () => {
+    mocks.fuel.updateFuelRecord.mockResolvedValue(response({}))
+    const wrapper = mount(FuelStats, options)
+    await flushPromises()
+    await wrapper.findAll('tbody .row-actions button')[1].trigger('click')
+    const uploader = wrapper.getComponent(AttachmentManager)
+    uploader.vm.$emit('uploading', true)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('button[form="fuel-record-dialog-form"]').element.disabled).toBe(true)
+    wrapper.vm.closeDialog()
+    await wrapper.get('#fuel-record-dialog-form').trigger('submit')
+    expect(mocks.fuel.updateFuelRecord).not.toHaveBeenCalled()
+    uploader.vm.$emit('update:modelValue', [{id: '90071992547409931', _pending: true}])
+    uploader.vm.$emit('uploading', false)
+    await wrapper.get('#fuel-record-dialog-form').trigger('submit')
+    expect(mocks.fuel.updateFuelRecord).toHaveBeenCalledExactlyOnceWith(record.id, expect.objectContaining({
+      discountedAmount: 0, attachmentIds: ['90071992547409931']
+    }))
+    await flushPromises()
+    wrapper.unmount()
+  })
+
   it('显示就诊来源并跳转到健康记录，保留完整来源 ID', async () => {
     mocks.bills.listPersonalBills.mockResolvedValue(response({list: [{
       id: '300', sourceType: 'HEALTH_VISIT', sourceId: record.id, sourceEntry: 'PAYMENT',

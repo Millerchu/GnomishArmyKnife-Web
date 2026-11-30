@@ -362,10 +362,11 @@
     <MacDialog
       v-model="showVisitDialog"
       :form-state="{...visitForm, attachments: visitForm.attachments.map(item => item.id)}"
+      :form-baseline-key="visitBaselineKey"
       :title="visitDialogMode === 'create' ? '新增医院就诊' : '编辑医院就诊'"
       width="960px"
       panel-class="health-visit-dialog"
-      :close-disabled="submitting"
+      :close-disabled="visitEditLocked"
       @close="closeVisitDialog"
     >
       <form id="health-visit-dialog-form" class="dialog-form dialog-density-grid" @submit.prevent="submitVisitDialog">
@@ -425,12 +426,15 @@
         </label>
 
         <AttachmentManager
+          :key="visitBaselineKey"
           v-model="visitForm.attachments"
           usage-type="ATTACHMENT"
           :max-count="10"
+          :disabled="submitting"
           accept="image/*,.pdf,.docx,.xlsx,.pptx,.txt,.csv,.zip"
           title="病历附件"
           hint="最多 10 个文件，单文件不超过 50MB。"
+          @uploading="visitAttachmentUploading = $event"
         />
 
         <label class="form-field dialog-span-all">
@@ -439,17 +443,18 @@
         </label>
       </form>
       <template #footer>
-        <button type="submit" form="health-visit-dialog-form" class="action-btn" :disabled="submitting">{{ submitting ? '提交中...' : '保存就诊' }}</button>
+        <button type="submit" form="health-visit-dialog-form" class="action-btn" :disabled="visitEditLocked">{{ submitting ? '提交中...' : '保存就诊' }}</button>
       </template>
     </MacDialog>
 
     <MacDialog
       v-model="showReportDialog"
       :form-state="{...reportForm, attachments: reportForm.attachments.map(item => item.id)}"
+      :form-baseline-key="reportBaselineKey"
       :title="reportDialogMode === 'create' ? '新增报告单' : '编辑报告单'"
       width="760px"
       panel-class="health-report-dialog"
-      :close-disabled="submitting"
+      :close-disabled="reportEditLocked"
       @close="closeReportDialog"
     >
       <form id="health-report-dialog-form" class="dialog-form dialog-density-grid" @submit.prevent="submitReportDialog">
@@ -478,12 +483,15 @@
         </label>
 
         <AttachmentManager
+          :key="reportBaselineKey"
           v-model="reportForm.attachments"
           usage-type="ATTACHMENT"
           :max-count="10"
+          :disabled="submitting"
           accept="image/*,.pdf,.docx,.xlsx,.pptx,.txt,.csv,.zip"
           title="报告附件"
           hint="最多 10 个文件，支持报告、表格和影像资料。"
+          @uploading="reportAttachmentUploading = $event"
         />
 
         <label class="form-field dialog-span-all">
@@ -497,7 +505,7 @@
         </label>
       </form>
       <template #footer>
-        <button type="submit" form="health-report-dialog-form" class="action-btn" :disabled="submitting">{{ submitting ? '提交中...' : '保存报告' }}</button>
+        <button type="submit" form="health-report-dialog-form" class="action-btn" :disabled="reportEditLocked">{{ submitting ? '提交中...' : '保存报告' }}</button>
       </template>
     </MacDialog>
 
@@ -513,7 +521,7 @@
 <script>
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import DentalCleaningPanel from '@/components/DentalCleaningPanel.vue'
 import HealthReportDetailsDialog from '@/components/HealthReportDetailsDialog.vue'
@@ -522,6 +530,7 @@ import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import AttachmentManager from '@/components/AttachmentManager.vue'
 import AttachmentGallery from '@/components/AttachmentGallery.vue'
+import {discardPendingAttachments} from '@/api/attachment'
 import {
   buildCoreMetricPayload,
   CORE_METRIC_FIELDS,
@@ -551,8 +560,7 @@ import {
   listHealthVisits,
   updateHealthRecord,
   updateHealthReport,
-  updateHealthVisit,
-  uploadHealthReportFile
+  updateHealthVisit
 } from '@/api/healthRecord'
 
 const METRIC_OPTIONS = TREND_METRIC_OPTIONS
@@ -592,6 +600,10 @@ export default {
 
     const loading = ref(false)
     const submitting = ref(false)
+    const visitAttachmentUploading = ref(false)
+    const reportAttachmentUploading = ref(false)
+    const visitEditLocked = computed(() => submitting.value || visitAttachmentUploading.value)
+    const reportEditLocked = computed(() => submitting.value || reportAttachmentUploading.value)
     const records = ref([])
     const reports = ref([])
     const visits = ref([])
@@ -628,8 +640,8 @@ export default {
     const editingRecordSourceReportId = ref(null)
     const editingVisitId = ref(null)
     const editingReportId = ref(null)
-    const reportUploadInputRef = ref(null)
-    const visitUploadInputRef = ref(null)
+    const visitBaselineKey = ref(0)
+    const reportBaselineKey = ref(0)
 
     const recordForm = reactive(createEmptyCoreMetricForm(''))
 
@@ -893,13 +905,10 @@ export default {
       if (submitting.value) {
         return
       }
-      const hasAnyFieldInput = CORE_METRIC_FIELDS.some((field) => hasMetricValue(recordForm[field.key]))
-      if (hasAnyFieldInput) {
-        const validationError = validateCoreMetricForm(recordForm)
-        if (validationError) {
-          alert(validationError)
-          return
-        }
+      const validationError = validateCoreMetricForm(recordForm)
+      if (validationError) {
+        alert(validationError)
+        return
       }
       const payload = buildCoreMetricPayload(recordForm)
       submitting.value = true
@@ -936,13 +945,18 @@ export default {
     }
 
     const openCreateVisitDialog = () => {
+      if (visitEditLocked.value) return
+      void discardPendingAttachments(visitForm.attachments)
       visitDialogMode.value = 'create'
       editingVisitId.value = null
       resetVisitForm()
+      visitBaselineKey.value += 1
       showVisitDialog.value = true
     }
 
     const openEditVisitDialog = (item) => {
+      if (visitEditLocked.value) return
+      void discardPendingAttachments(visitForm.attachments)
       visitDialogMode.value = 'edit'
       editingVisitId.value = item.id
       Object.assign(visitForm, {
@@ -961,6 +975,7 @@ export default {
         attachments: [...(item.attachments || [])],
         note: item.note || ''
       })
+      visitBaselineKey.value += 1
       showVisitDialog.value = true
     }
 
@@ -970,16 +985,13 @@ export default {
     }
 
     const closeVisitDialog = () => {
-      if (submitting.value) {
-        return
-      }
+      if (visitEditLocked.value) return
+      void discardPendingAttachments(visitForm.attachments)
       completeVisitDialog()
     }
 
     const submitVisitDialog = async () => {
-      if (submitting.value) {
-        return
-      }
+      if (visitEditLocked.value) return
       const amount = visitForm.amount === '' || visitForm.amount == null ? null : Number(visitForm.amount)
       if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 9999999999.99
         || !/^\d+(?:\.\d{1,2})?$/.test(String(visitForm.amount)))) {
@@ -1036,13 +1048,18 @@ export default {
     }
 
     const openCreateReportDialog = () => {
+      if (reportEditLocked.value) return
+      void discardPendingAttachments(reportForm.attachments)
       reportDialogMode.value = 'create'
       editingReportId.value = null
       resetReportForm()
+      reportBaselineKey.value += 1
       showReportDialog.value = true
     }
 
     const openEditReportDialog = (item) => {
+      if (reportEditLocked.value) return
+      void discardPendingAttachments(reportForm.attachments)
       reportDialogMode.value = 'edit'
       editingReportId.value = item.id
       Object.assign(reportForm, {
@@ -1056,6 +1073,7 @@ export default {
         reportUrl: item.reportUrl || '',
         attachments: [...(item.attachments || [])]
       })
+      reportBaselineKey.value += 1
       showReportDialog.value = true
     }
 
@@ -1065,16 +1083,13 @@ export default {
     }
 
     const closeReportDialog = () => {
-      if (submitting.value) {
-        return
-      }
+      if (reportEditLocked.value) return
+      void discardPendingAttachments(reportForm.attachments)
       completeReportDialog()
     }
 
     const submitReportDialog = async () => {
-      if (submitting.value) {
-        return
-      }
+      if (reportEditLocked.value) return
       const payload = {
         visitId: normalizeHealthId(reportForm.visitId),
         examDate: reportForm.examDate,
@@ -1126,45 +1141,6 @@ export default {
         alert('删除健康报告失败')
       }
     }
-
-    const uploadSingleFile = async (file) => {
-      const res = await uploadHealthReportFile(file)
-      return unwrapResponse(res) || {}
-    }
-
-    const openReportUploadPicker = () => { reportUploadInputRef.value?.click() }
-    const openVisitUploadPicker = () => { visitUploadInputRef.value?.click() }
-
-    const handleReportFileSelected = async (event) => {
-      const file = event.target.files?.[0]
-      event.target.value = ''
-      if (!file) return
-      try {
-        const result = await uploadSingleFile(file)
-        reportForm.reportFileName = result.fileName || ''
-        reportForm.reportUrl = result.fileUrl || ''
-      } catch (error) {
-        console.error(error)
-        alert('报告附件上传失败')
-      }
-    }
-
-    const handleVisitFileSelected = async (event) => {
-      const file = event.target.files?.[0]
-      event.target.value = ''
-      if (!file) return
-      try {
-        const result = await uploadSingleFile(file)
-        visitForm.caseRecordFileName = result.fileName || ''
-        visitForm.caseRecordUrl = result.fileUrl || ''
-      } catch (error) {
-        console.error(error)
-        alert('病历附件上传失败')
-      }
-    }
-
-    const clearReportFile = () => { reportForm.reportFileName = ''; reportForm.reportUrl = '' }
-    const clearVisitFile = () => { visitForm.caseRecordFileName = ''; visitForm.caseRecordUrl = '' }
 
     const buildRecordSummary = (item) => {
       return [
@@ -1277,11 +1253,21 @@ export default {
       loadPage()
     })
 
+    onBeforeUnmount(() => {
+      if (!submitting.value) {
+        void discardPendingAttachments([...visitForm.attachments, ...reportForm.attachments])
+      }
+    })
+
     return {
       DEFAULT_VISIBLE_COUNT,
       loading,
       formatNumber,
       submitting,
+      visitAttachmentUploading,
+      reportAttachmentUploading,
+      visitEditLocked,
+      reportEditLocked,
       summary,
       records,
       reports,
@@ -1321,8 +1307,8 @@ export default {
       recordForm,
       visitForm,
       reportForm,
-      reportUploadInputRef,
-      visitUploadInputRef,
+      visitBaselineKey,
+      reportBaselineKey,
       goBack,
       loadTrend,
       selectTrendMetric,
@@ -1347,12 +1333,6 @@ export default {
       jumpFromReportToRecord,
       jumpFromRecordToReport,
       handleReportDetailsSaved,
-      openReportUploadPicker,
-      openVisitUploadPicker,
-      handleReportFileSelected,
-      handleVisitFileSelected,
-      clearReportFile,
-      clearVisitFile,
       latestMetricText,
       buildRecordSummary,
       hasReportAttachment,

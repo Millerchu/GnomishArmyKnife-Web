@@ -52,10 +52,10 @@
         <div v-else-if="!groupedBills.length" class="state-box"><b>这个月很安静</b><span>没有找到符合条件的账单</span></div>
         <div v-else class="day-groups">
           <section v-for="group in groupedBills" :key="group.date" class="day-group">
-            <header><div><strong>{{ formatDay(group.date) }}</strong><span>{{ formatWeekday(group.date) }}</span></div><p>支 {{ formatCurrency(group.expense) }} · 收 {{ formatCurrency(group.income) }}</p></header>
+            <header><div><strong>{{ formatDay(group.date) }}</strong><span>{{ formatWeekday(group.date) }}</span></div><p>支 {{ formatCurrency(group.expenseCents / 100) }} · 收 {{ formatCurrency(group.incomeCents / 100) }}</p></header>
             <button v-for="item in group.items" :key="item.id" class="bill-row" type="button" @click="openEditBillDialog(item)">
               <span class="category-icon" :style="categoryStyle(item.categoryName)">{{ categoryIcon(item.categoryName) }}</span>
-              <span class="bill-copy"><b>{{ item.categoryName }}<small v-if="item.sourceType === 'TRAVEL_RECORD'"> · 行程{{ item.sourceEntry === 'REFUND' ? '退款' : '支出' }} ↗</small><small v-else-if="item.sourceType === 'FUEL_RECORD'"> · 油耗支出 ↗</small><small v-else-if="item.sourceType === 'HEALTH_VISIT'"> · 就诊支出 ↗</small><small v-else-if="item.sourceType === 'AI_SUBSCRIPTION'"> · 智订支付{{ item.sourceEntry === 'REFUND' ? '退款' : '' }} ↗</small><small v-else-if="item.amount < 0"> · 退款冲减</small></b><small>{{ item.merchantName || item.note || '未填写说明' }}</small></span>
+              <span class="bill-copy"><b>{{ item.categoryName }}<small v-if="item.sourceType === 'TRAVEL_RECORD'"> · 行程{{ item.sourceEntry === 'REFUND' ? '退款' : '支出' }} ↗</small><small v-else-if="item.sourceType === 'FUEL_RECORD'"> · 油耗支出 ↗</small><small v-else-if="item.sourceType === 'HEALTH_VISIT'"> · 就诊支出 ↗</small><small v-else-if="item.sourceType === 'AI_SUBSCRIPTION'"> · 智订支付{{ item.sourceEntry === 'REFUND' ? '退款' : '' }} ↗</small><small v-else-if="item.amountCents < 0"> · 退款冲减</small></b><small>{{ item.merchantName || item.note || '未填写说明' }}</small></span>
               <span class="bill-meta"><b :class="item.billType === 'EXPENSE' ? 'expense' : 'income'">{{ formatBillAmount(item) }}</b><small>{{ [item.paymentMethod, item.accountName].filter(Boolean).join(' · ') || '未选账户' }}</small></span>
             </button>
           </section>
@@ -118,7 +118,7 @@
 
     <button v-if="!showBankCards" class="quick-entry" type="button" @click="openCreateBillDialog"><span>＋</span><b>记一笔</b><small>快速记录收支</small></button>
 
-    <MacDialog v-model="showBillDialog" :form-state="{...billForm, amount: amountExpression}" :form-baseline-key="billBaselineKey" :title="billDialogMode === 'create' ? '快速记一笔' : '编辑账单'" width="860px" :close-disabled="submitting" panel-class="personal-bill-dialog" @cancel="closeBillDialog">
+    <MacDialog v-model="showBillDialog" ref="billEditor" :form-state="{...billForm, amount: amountExpression}" :form-baseline-key="billBaselineKey" :title="billDialogMode === 'create' ? '快速记一笔' : '编辑账单'" width="860px" :close-disabled="submitting" panel-class="personal-bill-dialog" @cancel="closeBillDialog">
       <form id="personal-bill-dialog-form" class="entry-form" @submit.prevent="submitBillDialog(false)">
         <div class="type-tabs"><button type="button" :class="{ active: billForm.billType === 'EXPENSE' }" @click="billForm.billType = 'EXPENSE'">支出</button><button type="button" :class="{ active: billForm.billType === 'INCOME' }" @click="billForm.billType = 'INCOME'; billForm.refund = false">收入</button></div>
         <div class="amount-display"><span>{{ billForm.currency }}</span><input ref="amountInput" v-model="amountExpression" class="amount-input" type="text" inputmode="decimal" aria-label="金额，支持加减计算" placeholder="0" autocomplete="off" maxlength="100" :disabled="submitting" @keydown.enter.prevent="submitBillDialog(false)" /><small v-if="calculatedAmount !== amountExpression">= {{ calculatedAmount }}</small></div>
@@ -176,6 +176,7 @@ import PersonalBankCardManager from '@/components/personal-bills/PersonalBankCar
 import { confirmDialog } from '@/components/systemDialog'
 import { createAnnualBudget, createPersonalBill, deleteAnnualBudget, deletePersonalBill, getPersonalBillSummary, listAnnualBudgets, listPersonalBills, updateAnnualBudget, updatePersonalBill } from '@/api/personalBills'
 import { listDataDictionaryOptionsByUsage } from '@/api/dataDictionary'
+import { calculateBillAmountCents, formatBillCents, toBillAmountCents } from '@/utils/billAmounts'
 import { localToday } from '@/utils/growthRecords'
 
 const router = useRouter()
@@ -203,6 +204,7 @@ const editingBill = ref(null)
 const editingBudget = ref(null)
 const amountExpression = ref('')
 const amountInput = ref(null)
+const billEditor = ref(null)
 
 const currentMonth = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` }
 const today = () => localToday()
@@ -211,31 +213,30 @@ const summary = reactive({ currentMonthExpense: 0, currentMonthIncome: 0, curren
 const categoryDistribution = ref([])
 const currentYearBudgets = ref([])
 const budgetDetails = ref([])
-const billForm = reactive({ refund: false, currency: initialCurrency, billType: 'EXPENSE', categoryName: '', amount: 0, accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: '' })
+const billForm = reactive({ refund: false, currency: initialCurrency, billType: 'EXPENSE', categoryName: '', accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: '' })
 const budgetForm = reactive({ year: new Date().getFullYear(), categoryName: '', budgetName: '', annualLimit: 0, alertThreshold: 0.8, note: '' })
 
 const normalizeOptions = payload => (Array.isArray(payload) ? payload : []).map(item => ({ value: item.itemValue || item.value || item.itemCode, label: item.itemLabel || item.label || item.itemValue })).filter(item => item.value)
-const normalizeBill = item => ({ currency: item.currency || 'CNY', sourceType: item.sourceType, sourceId: item.sourceId, sourceEntry: item.sourceEntry, id: item.id, billType: item.billType || 'EXPENSE', categoryName: item.categoryName || '', amount: Number(item.amount || 0), accountName: item.accountName || '', bankCardId: item.bankCardId == null ? null : String(item.bankCardId), paymentMethod: item.paymentMethod || '', merchantName: item.merchantName || '', billDate: item.billDate || '', note: item.note || '' })
+const normalizeBill = item => ({ currency: item.currency || 'CNY', sourceType: item.sourceType, sourceId: item.sourceId, sourceEntry: item.sourceEntry, id: item.id, billType: item.billType || 'EXPENSE', categoryName: item.categoryName || '', amountCents: toBillAmountCents(item.amount), accountName: item.accountName || '', bankCardId: item.bankCardId == null ? null : String(item.bankCardId), paymentMethod: item.paymentMethod || '', merchantName: item.merchantName || '', billDate: item.billDate || '', note: item.note || '' })
 const selectedYear = computed(() => Number(query.month.slice(0, 4)))
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)))
 const groupedBills = computed(() => {
   const groups = new Map()
   pagedBills.value.forEach(item => {
-    if (!groups.has(item.billDate)) groups.set(item.billDate, { date: item.billDate, expense: 0, income: 0, items: [] })
-    const group = groups.get(item.billDate); group.items.push(item); group[item.billType === 'EXPENSE' ? 'expense' : 'income'] += item.amount
+    if (!groups.has(item.billDate)) groups.set(item.billDate, { date: item.billDate, expenseCents: 0, incomeCents: 0, items: [] })
+    const group = groups.get(item.billDate)
+    group.items.push(item)
+    group[item.billType === 'EXPENSE' ? 'expenseCents' : 'incomeCents'] += item.amountCents
   })
   return [...groups.values()]
 })
 // 完整校验表达式后再计算，避免粘贴非法内容时静默截取部分金额。
 const normalizedAmountExpression = computed(() => amountExpression.value.replace(/-/g, '−').replace(/\s/g, ''))
+const calculatedAmountCents = computed(() => calculateBillAmountCents(normalizedAmountExpression.value))
 const calculatedAmount = computed(() => {
-  const expression = normalizedAmountExpression.value
-  if (!expression) return '0.00'
-  if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[+−](?:\d+(?:\.\d*)?|\.\d+))*$/.test(expression)) return '请输入完整金额'
-  const parts = expression.match(/(?:\d+(?:\.\d*)?|\.\d+)|[+−]/g)
-  let value = Number(parts[0])
-  for (let index = 1; index < parts.length; index += 2) value += (parts[index] === '+' ? 1 : -1) * Number(parts[index + 1])
-  return Number.isFinite(value) ? value.toFixed(2) : '金额过大'
+  const cents = calculatedAmountCents.value
+  if (cents === null) return '请输入完整金额'
+  return Number.isFinite(cents) ? formatBillCents(cents) : '金额过大'
 })
 const trendPoints = computed(() => {
   const rows = summary.dailyTrend || []; if (!rows.length) return { expense: '', income: '' }
@@ -280,15 +281,33 @@ function resetQuery() { query.travelRecordId = undefined; router.replace({ query
 function changePage(offset) { query.pageNo += offset; loadBills() }
 function shiftMonth(offset) { const [year, month] = query.month.split('-').map(Number); const next = new Date(year, month - 1 + offset, 1); query.month = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`; handleSearch() }
 const billBaselineKey = ref(0)
-function resetBillForm() { Object.assign(billForm, { refund: false, currency: query.currency, billType: 'EXPENSE', categoryName: billCategoryOptions.value[0]?.value || '', amount: 0, accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: '' }); amountExpression.value = '' }
-function openCreateBillDialog() { billDialogMode.value = 'create'; editingBill.value = null; resetBillForm(); showBillDialog.value = true; nextTick(() => amountInput.value?.focus()) }
+function resetBillForm() { Object.assign(billForm, { refund: false, currency: query.currency, billType: 'EXPENSE', categoryName: billCategoryOptions.value[0]?.value || '', accountName: '', bankCardId: null, paymentMethod: '', merchantName: '', billDate: today(), note: '' }); amountExpression.value = '' }
+function showBillEditor() {
+  billBaselineKey.value += 1
+  showBillDialog.value = true
+  billEditor.value?.restore?.()
+  nextTick(() => amountInput.value?.focus())
+}
+function openCreateBillDialog() {
+  if (submitting.value) return
+  billDialogMode.value = 'create'
+  editingBill.value = null
+  resetBillForm()
+  showBillEditor()
+}
 function openEditBillDialog(item) {
   const sourceRoutes = { AI_SUBSCRIPTION: '/ai-subscriptions', TRAVEL_RECORD: '/travel-record', FUEL_RECORD: '/fuel-stats', HEALTH_VISIT: '/health' }
   if (sourceRoutes[item.sourceType] && item.sourceId) {
     router.push({ path: sourceRoutes[item.sourceType], query: { recordId: String(item.sourceId) } })
     return
   }
-  billDialogMode.value = 'edit'; editingBill.value = item; Object.assign(billForm, item, { refund: item.billType === 'EXPENSE' && item.amount < 0 }); amountExpression.value = String(Math.abs(item.amount)); showBillDialog.value = true; nextTick(() => amountInput.value?.focus())
+  if (submitting.value) return
+  billDialogMode.value = 'edit'
+  editingBill.value = item
+  const {currency, billType, categoryName, amountCents, accountName, bankCardId, paymentMethod, merchantName, billDate, note} = item
+  Object.assign(billForm, {currency, billType, categoryName, accountName, bankCardId, paymentMethod, merchantName, billDate, note, refund: billType === 'EXPENSE' && amountCents < 0})
+  amountExpression.value = formatBillCents(Math.abs(amountCents))
+  showBillEditor()
 }
 function closeBillDialog() { if (!submitting.value) showBillDialog.value = false }
 function handleKeypad(key) {
@@ -305,14 +324,14 @@ function handleKeypad(key) {
 }
 async function submitBillDialog(keepOpen) {
   if (submitting.value) return
-  billForm.amount = Number(calculatedAmount.value)
-  if (!Number.isFinite(billForm.amount)) return window.alert('请输入有效金额或完整的加减算式')
+  const amountCents = calculatedAmountCents.value
+  if (!Number.isFinite(amountCents)) return window.alert('请输入有效金额或完整的加减算式')
   if (!billForm.categoryName) return window.alert('请选择分类')
-  if (billForm.amount <= 0) return window.alert('请输入大于 0 的金额')
+  if (amountCents <= 0) return window.alert('请输入大于 0 的金额')
   if (!billForm.billDate) return window.alert('请选择日期')
   submitting.value = true
   try {
-    const payload = { ...billForm, accountName: billForm.accountName.trim() }
+    const payload = { ...billForm, amount: amountCents / 100, accountName: billForm.accountName.trim() }
     if (billDialogMode.value === 'create') await createPersonalBill(payload); else await updatePersonalBill(editingBill.value.id, payload)
     await loadBills()
     if (keepOpen && billDialogMode.value === 'create') { resetBillForm(); billBaselineKey.value += 1; nextTick(() => amountInput.value?.focus()) } else showBillDialog.value = false
@@ -325,9 +344,11 @@ function openEditBudgetDialog(item) { budgetDialogMode.value = 'edit'; editingBu
 async function submitBudgetDialog() { budgetSubmitting.value = true; try { const payload = { ...budgetForm }; if (budgetDialogMode.value === 'create') await createAnnualBudget(payload); else await updateAnnualBudget(editingBudget.value.id, payload); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '保存预算失败') } finally { budgetSubmitting.value = false } }
 async function removeBudget(item) { if (!item || budgetSubmitting.value || !await confirmDialog('这项年度预算将被永久删除。', { title: '删除预算？', confirmText: '删除预算' })) return; budgetSubmitting.value = true; try { await deleteAnnualBudget(item.id); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '删除预算失败') } finally { budgetSubmitting.value = false } }
 
-const formatAmount = value => Number(value || 0).toFixed(2)
 const formatCurrency = value => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: query.currency }).format(Number(value || 0))
-const formatBillAmount = item => { const cashFlow = Number(item.amount) * (item.billType === 'EXPENSE' ? -1 : 1); return `${cashFlow > 0 ? '+' : cashFlow < 0 ? '−' : ''}${formatAmount(Math.abs(cashFlow))}` }
+const formatBillAmount = item => {
+  const cashFlow = item.amountCents * (item.billType === 'EXPENSE' ? -1 : 1)
+  return `${cashFlow > 0 ? '+' : cashFlow < 0 ? '−' : ''}${formatBillCents(Math.abs(cashFlow))}`
+}
 const formatSignedCurrency = value => `${Number(value || 0) > 0 ? '+' : ''}${formatCurrency(value)}`
 const formatPercent = value => `${Math.round(Number(value || 0) * 100)}%`
 const formatChangeRate = value => Number(value || 0) === 0 ? '暂无有效基数' : `${Number(value) > 0 ? '+' : ''}${(Number(value) * 100).toFixed(1)}%`

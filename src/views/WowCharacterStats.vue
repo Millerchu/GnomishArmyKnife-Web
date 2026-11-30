@@ -486,7 +486,7 @@
       :title="dialogMode === 'create' ? '新增角色信息' : '编辑角色信息'"
       width="980px"
       panel-class="wow-character-dialog"
-      :close-disabled="submitting"
+      :close-disabled="characterEditLocked"
       @close="closeDialog"
     >
         <form id="wow-character-dialog-form" class="dialog-form" @submit.prevent="submitDialog">
@@ -645,24 +645,15 @@
                   <span>备注</span>
                   <textarea v-model.trim="item.note" class="input textarea compact-textarea" rows="2" maxlength="160" placeholder="例如：本周团本只打到 4，M+ 已满 8。" />
                 </label>
-                <div class="vault-attachment-box">
-                  <div class="vault-attachment-head">
-                    <span>低保凭证附件</span>
-                    <label class="mini-btn upload-mini-btn">
-                      上传附件
-                      <input type="file" hidden :disabled="vaultAttachmentUploading" @change="handleVaultFileSelected($event, item)" />
-                    </label>
-                  </div>
-                  <div v-if="item.attachments.length" class="vault-attachment-list">
-                    <div v-for="attachment in item.attachments" :key="attachment.id" class="attachment-row">
-                      <button type="button" class="attachment-chip" @click="downloadVaultAttachment(attachment)">
-                        <span>{{ attachment.originalFileName }}</span><b>{{ formatFileSize(attachment.fileSize) }}</b>
-                      </button>
-                      <button type="button" class="attachment-remove" @click="removeVaultAttachment(item, attachment)">×</button>
-                    </div>
-                  </div>
-                  <span v-else class="attachment-empty">可上传截图、PDF 或其他文件，最多 10 个。</span>
-                </div>
+                <WowVaultAttachments
+                  :attachments="item.attachments"
+                  :disabled="characterEditLocked"
+                  :uploading="vaultAttachmentUploading"
+                  title="低保凭证附件"
+                  empty-text="可上传截图、PDF 或其他文件，最多 10 个。"
+                  @select-file="uploadVaultFile($event, item)"
+                  @remove="removeVaultAttachment(item, $event)"
+                />
               </div>
             </div>
 
@@ -770,7 +761,7 @@
 
         </form>
         <template #footer>
-          <button type="submit" form="wow-character-dialog-form" class="action-btn" :disabled="submitting">
+          <button type="submit" form="wow-character-dialog-form" class="action-btn" :disabled="characterEditLocked">
             {{ submitting ? '提交中...' : (dialogMode === 'create' ? '保存角色' : '更新角色') }}
           </button>
         </template>
@@ -783,7 +774,7 @@
       subtitle="国服每周四早上 7 点自动重置；这里仅维护本周奖励进度。"
       width="920px"
       panel-class="wow-weekly-vault-dialog"
-      :close-disabled="weeklyVaultSubmitting"
+      :close-disabled="weeklyVaultEditLocked"
       @close="closeWeeklyVaultDialog"
     >
       <div v-if="activeWeeklyVaultCharacter" class="quick-vault-dialog-content">
@@ -851,28 +842,19 @@
           <span>本周备注</span>
           <textarea v-model.trim="quickWeeklyVault.note" class="input textarea compact-textarea" rows="2" maxlength="160" placeholder="例如：本周团本只打到 4，M+ 已满 8。" />
         </label>
-        <div class="vault-attachment-box quick-vault-attachments">
-          <div class="vault-attachment-head">
-            <span>本周低保凭证</span>
-            <label class="mini-btn upload-mini-btn">
-              {{ vaultAttachmentUploading ? '上传中...' : '上传附件' }}
-              <input type="file" hidden :disabled="vaultAttachmentUploading" @change="handleVaultFileSelected($event, quickWeeklyVault)" />
-            </label>
-          </div>
-          <div v-if="quickWeeklyVault.attachments.length" class="vault-attachment-list">
-            <div v-for="attachment in quickWeeklyVault.attachments" :key="attachment.id" class="attachment-row">
-              <button type="button" class="attachment-chip" @click="downloadVaultAttachment(attachment)">
-                <span>{{ attachment.originalFileName }}</span><b>{{ formatFileSize(attachment.fileSize) }}</b>
-              </button>
-              <button type="button" class="attachment-remove" @click="removeVaultAttachment(quickWeeklyVault, attachment)">×</button>
-            </div>
-          </div>
-          <span v-else class="attachment-empty">上传开箱截图、掉落记录或备注文件，历史周可在角色编辑中查看。</span>
-        </div>
+        <WowVaultAttachments
+          :attachments="quickWeeklyVault.attachments"
+          :disabled="weeklyVaultEditLocked"
+          :uploading="vaultAttachmentUploading"
+          title="本周低保凭证"
+          empty-text="上传开箱截图、掉落记录或备注文件，历史周可在角色编辑中查看。"
+          @select-file="uploadVaultFile($event, quickWeeklyVault)"
+          @remove="removeVaultAttachment(quickWeeklyVault, $event)"
+        />
       </div>
       <template #footer>
-        <button type="button" class="ghost-btn" :disabled="weeklyVaultSubmitting" @click="closeWeeklyVaultDialog">暂不保存</button>
-        <button type="button" class="action-btn" :disabled="weeklyVaultSubmitting" @click="saveWeeklyVaultDialog">
+        <button type="button" class="ghost-btn" :disabled="weeklyVaultEditLocked" @click="closeWeeklyVaultDialog">暂不保存</button>
+        <button type="button" class="action-btn" :disabled="weeklyVaultEditLocked" @click="saveWeeklyVaultDialog">
           {{ weeklyVaultSubmitting ? '保存中...' : '保存本周低保' }}
         </button>
       </template>
@@ -1009,10 +991,11 @@
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
-import {computed, onMounted, reactive, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
 import WowSpecializationGuidePanel from '@/components/wow/WowSpecializationGuidePanel.vue'
+import WowVaultAttachments from '@/components/wow/WowVaultAttachments.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {
@@ -1034,7 +1017,7 @@ import {
   saveWowCharacterWeeklyVault,
   updateWowCharacter
 } from '@/api/wowCharacter'
-import {downloadAttachment, uploadAttachment} from '@/api/attachment'
+import {discardPendingAttachments, uploadAttachment} from '@/api/attachment'
 import {shouldShowEndgameSections} from '@/utils/wowCharacterDisplay'
 
 const PAGE_SIZE_OPTIONS = [12, 20, 40]
@@ -1320,7 +1303,7 @@ function normalizeOverview(payload = {}, dungeonOptions = []) {
 
 export default {
   name: 'WowCharacterStats',
-  components: {AppPageHeader, MacDialog, WowSpecializationGuidePanel},
+  components: {AppPageHeader, MacDialog, WowSpecializationGuidePanel, WowVaultAttachments},
   setup() {
     const router = useRouter()
 
@@ -1330,6 +1313,9 @@ export default {
     const mythicSeasonResetting = ref(false)
     const seasonTab = ref('briefing')
     const vaultAttachmentUploading = ref(false)
+    const characterEditLoading = ref(false)
+    const characterEditLocked = computed(() => submitting.value || characterEditLoading.value || vaultAttachmentUploading.value)
+    let unmounted = false
     const total = ref(0)
     const pagedRecords = ref([])
     const featuredCharacters = ref([])
@@ -1349,6 +1335,7 @@ export default {
     const mythicSeasonHistory = ref([])
     const activeHistoryCharacter = ref(null)
     const weeklyVaultSubmitting = ref(false)
+    const weeklyVaultEditLocked = computed(() => weeklyVaultSubmitting.value || vaultAttachmentUploading.value)
     const mythicRunsExpanded = ref(false)
     const weeklyVaultsExpanded = ref(false)
     const activeWeeklyVaultCharacter = ref(null)
@@ -1872,7 +1859,13 @@ export default {
       }
     }
 
+    const discardCharacterDraftAttachments = () => {
+      void discardPendingAttachments(form.weeklyVaults.flatMap((vault) => vault.attachments))
+    }
+
     const openCreateDialog = () => {
+      if (characterEditLocked.value) return
+      discardCharacterDraftAttachments()
       dialogMode.value = 'create'
       editingId.value = ''
       resetForm()
@@ -1882,6 +1875,9 @@ export default {
     }
 
     const openEditDialog = async (item) => {
+      if (characterEditLocked.value) return
+      characterEditLoading.value = true
+      discardCharacterDraftAttachments()
       dialogMode.value = 'edit'
       editingId.value = item.id
       mythicRunsExpanded.value = false
@@ -1894,6 +1890,7 @@ export default {
         fillForm(item)
         alert(getErrorMessage(error, '本周低保重置检查失败，已加载原角色数据'))
       } finally {
+        characterEditLoading.value = false
         showDialog.value = true
       }
     }
@@ -1905,13 +1902,14 @@ export default {
     }
 
     const openWeeklyVaultDialog = async (item) => {
-      if (!isMaxLevelCharacter(item) || weeklyVaultSubmitting.value) {
+      if (!isMaxLevelCharacter(item) || weeklyVaultEditLocked.value) {
         return
       }
       weeklyVaultSubmitting.value = true
       try {
         const response = await resetWowCharacterWeeklyProgress(item.id)
         const record = normalizeCharacter(unwrapResponse(response) || item, mythicDungeonOptions.value)
+        void discardPendingAttachments(quickWeeklyVault.attachments)
         activeWeeklyVaultCharacter.value = record
         resetQuickWeeklyVault(record.weeklyVaults[0])
         showWeeklyVaultDialog.value = true
@@ -1923,56 +1921,48 @@ export default {
     }
 
     const closeWeeklyVaultDialog = () => {
-      if (weeklyVaultSubmitting.value) {
+      if (weeklyVaultEditLocked.value) {
         return
       }
+      void discardPendingAttachments(quickWeeklyVault.attachments)
       showWeeklyVaultDialog.value = false
       activeWeeklyVaultCharacter.value = null
       resetQuickWeeklyVault()
     }
 
-    const handleVaultFileSelected = async (event, vault) => {
-      const file = event?.target?.files?.[0]
-      if (!file || !vault || vaultAttachmentUploading.value) {
+    const isVaultDraftEditable = (vault) => vault === quickWeeklyVault
+      ? showWeeklyVaultDialog.value && !weeklyVaultEditLocked.value
+      : showDialog.value && form.weeklyVaults.includes(vault) && !characterEditLocked.value
+
+    const uploadVaultFile = async (file, vault) => {
+      if (!file || !isVaultDraftEditable(vault)) {
         return
       }
       if (vault.attachments.length >= 10) {
         alert('每周低保最多上传 10 个附件')
-        event.target.value = ''
         return
       }
       vaultAttachmentUploading.value = true
       try {
-        const response = await uploadAttachment(file, 'ATTACHMENT')
-        const attachment = unwrapResponse(response)
-        if (attachment?.id) {
-          vault.attachments.push(attachment)
+        const attachment = unwrapResponse(await uploadAttachment(file, 'ATTACHMENT'))
+        if (attachment?.id == null || attachment.id === '') throw new Error('附件响应缺少 ID')
+        const pending = {...attachment, _pending: true}
+        if (unmounted) {
+          void discardPendingAttachments([pending])
+        } else {
+          vault.attachments.push(pending)
         }
       } catch (error) {
-        alert(getErrorMessage(error, '低保附件上传失败'))
+        if (!unmounted) alert(getErrorMessage(error, '低保附件上传失败'))
       } finally {
         vaultAttachmentUploading.value = false
-        event.target.value = ''
       }
     }
 
     const removeVaultAttachment = (vault, attachment) => {
+      if (!isVaultDraftEditable(vault)) return
       vault.attachments = vault.attachments.filter((item) => item.id !== attachment.id)
-    }
-
-    const downloadVaultAttachment = async (attachment) => {
-      try {
-        await downloadAttachment(attachment)
-      } catch (error) {
-        alert(getErrorMessage(error, '附件下载失败'))
-      }
-    }
-
-    const formatFileSize = (fileSize) => {
-      const bytes = toNumber(fileSize, 0)
-      if (bytes < 1024) return `${bytes} B`
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-      return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+      void discardPendingAttachments([attachment])
     }
 
     const extractLimitValue = (limitText) => {
@@ -2009,9 +1999,10 @@ export default {
     }
 
     const closeDialog = () => {
-      if (submitting.value) {
+      if (characterEditLocked.value) {
         return
       }
+      discardCharacterDraftAttachments()
       showDialog.value = false
       closeKeybindingDialog()
       closeMacroDialog()
@@ -2070,7 +2061,7 @@ export default {
     })
 
     const saveWeeklyVaultDialog = async () => {
-      if (!activeWeeklyVaultCharacter.value || !quickWeeklyVault.weekStartDate || weeklyVaultSubmitting.value) {
+      if (!activeWeeklyVaultCharacter.value || !quickWeeklyVault.weekStartDate || weeklyVaultEditLocked.value) {
         return
       }
       weeklyVaultSubmitting.value = true
@@ -2090,6 +2081,7 @@ export default {
     }
 
     const submitDialog = async () => {
+      if (characterEditLocked.value) return
       const classOption = findOptionByAny(classOptions.value, form.className)
       const raceOption = findOptionByAny(raceOptions.value, form.raceName)
       const specOption = findOptionByAny(specOptions.value, form.specName)
@@ -2184,10 +2176,6 @@ export default {
           weekSet.add(item.weekStartDate)
         }
       }
-      if (submitting.value) {
-        return
-      }
-
       const payload = buildFormPayload()
       submitting.value = true
       try {
@@ -2196,6 +2184,7 @@ export default {
         } else {
           await updateWowCharacter(editingId.value, payload)
         }
+        if (!payload.weeklyVaults.length) discardCharacterDraftAttachments()
         showDialog.value = false
         resetForm()
         await loadPageData()
@@ -2556,6 +2545,12 @@ export default {
       }
     })
 
+    onBeforeUnmount(() => {
+      unmounted = true
+      if (!submitting.value) discardCharacterDraftAttachments()
+      if (!weeklyVaultSubmitting.value) void discardPendingAttachments(quickWeeklyVault.attachments)
+    })
+
     onMounted(async () => {
       await loadDictionaryOptions()
       resetForm()
@@ -2571,6 +2566,8 @@ export default {
       weeklyVaultResetting,
       mythicSeasonResetting,
       vaultAttachmentUploading,
+      characterEditLocked,
+      weeklyVaultEditLocked,
       total,
       pagedRecords,
       featuredCharacters,
@@ -2649,10 +2646,8 @@ export default {
       resetMythicSeason,
       openMythicHistoryDialog,
       closeMythicHistoryDialog,
-      handleVaultFileSelected,
+      uploadVaultFile,
       removeVaultAttachment,
-      downloadVaultAttachment,
-      formatFileSize,
       extractLimitValue,
       loadPageData,
       toggleWeeklyVaults,
@@ -4571,16 +4566,6 @@ button:disabled {
 .activity-token-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .activity-token-list span { padding: 5px 8px; color: #c9d1cd; background: rgba(211, 220, 215, 0.1); font-size: 11px; }
 
-.vault-attachment-box { margin-top: 12px; padding: 12px; border: 1px dashed rgba(125, 211, 252, 0.25); border-radius: 10px; background: rgba(3, 17, 28, 0.32); }
-.vault-attachment-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #d8e9f2; font-size: 12px; font-weight: 700; }
-.upload-mini-btn { cursor: pointer; }
-.vault-attachment-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.attachment-row { display: flex; align-items: center; gap: 3px; }
-.attachment-chip { display: inline-flex; gap: 9px; max-width: 260px; padding: 7px 9px; border: 1px solid rgba(125, 211, 252, 0.2); border-radius: 7px; color: #d8edf7; background: rgba(14, 50, 68, 0.52); cursor: pointer; }
-.attachment-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.attachment-chip b { color: #7f9aaa; font-size: 10px; white-space: nowrap; }
-.attachment-remove { width: 25px; height: 25px; border: 0; border-radius: 50%; color: #ff9b9b; background: rgba(127, 29, 29, 0.36); cursor: pointer; }
-.attachment-empty { display: block; margin-top: 9px; color: #738a98; font-size: 11px; }
 .mythic-history-list { display: grid; gap: 12px; }
 .mythic-history-card { padding: 16px; border: 1px solid rgba(217, 184, 102, 0.25); border-radius: 12px; background: linear-gradient(135deg, rgba(31, 24, 17, 0.8), rgba(12, 31, 39, 0.76)); }
 .mythic-history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

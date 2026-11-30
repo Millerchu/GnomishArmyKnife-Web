@@ -1,10 +1,8 @@
-import {normalizeWorkbenchLayout, WORKBENCH_CARDS, WORKBENCH_LAYOUT_KEY} from './workbenchLayout.js'
-import {readUserStorage} from './workbenchStorage.js'
+import {normalizeWorkbenchLayout, WORKBENCH_CARDS} from './workbenchLayout.js'
+import {DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY, readUserStorage, WORKBENCH_GRID_KEY, WORKBENCH_LAYOUT_KEY} from './workbenchStorage.js'
 
-export const WORKBENCH_GRID_KEY = 'gak_workbench_grid_v2'
+export {DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY, WORKBENCH_GRID_KEY}
 export const WORKBENCH_SCHEMA_VERSION = 1
-export const DOCK_COLLAPSED_KEY = 'gak_workbench_dock_collapsed_v1'
-export const DOCK_ORDER_KEY = 'home_tool_custom_order'
 export const GRID_SIZES = Object.freeze({S: {w: 4, h: 2}, M: {w: 6, h: 3}, L: {w: 8, h: 4}})
 const defaultSizes = {aiSubscriptions: 'M', todo: 'L', workLog: 'S', bills: 'S', health: 'S', fuel: 'S', knowledge: 'S'}
 const defaultPositions = {aiSubscriptions: [0, 6], todo: [0, 0], workLog: [0, 4], bills: [8, 0], health: [8, 2], fuel: [4, 4], knowledge: [8, 4]}

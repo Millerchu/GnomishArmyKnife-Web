@@ -1,5 +1,5 @@
 <template>
-  <div class="calculator-page standard-app-page">
+  <div ref="calculatorRoot" class="calculator-page standard-app-page">
     <AppPageHeader title="科学计算器" @back="goBackHome">
       <span>历史 {{ historyRecords.length }} 条</span>
     </AppPageHeader>
@@ -11,7 +11,7 @@
             <button class="mode-btn" @click="toggleAngleMode">{{ angleMode }}</button>
             <span class="keyboard-tip">支持键盘输入</span>
           </div>
-          <span v-if="usingLocalHistory" class="cache-tip">当前使用本地历史缓存</span>
+          <span class="cache-tip">计算历史保存在本机</span>
         </div>
 
         <div class="display-box">
@@ -65,14 +65,8 @@
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
-import {
-  clearCalculatorHistories,
-  deleteCalculatorHistory,
-  listCalculatorHistories,
-  saveCalculatorHistory
-} from '@/api/calculator'
+import {readAuthState} from '@/utils/authStorage'
 
-// 历史记录默认走本地缓存兜底，后端联通后优先切到服务端接口。
 const LOCAL_HISTORY_KEY = 'calculator_history'
 const MAX_HISTORY_COUNT = 20
 
@@ -135,15 +129,6 @@ const CALCULATOR_BUTTON_ROWS = [
     {key: 'clear-entry', label: 'CE', type: 'clearEntry', className: 'control'}
   ]
 ]
-
-// 兼容接口直接返回 data 和 { data } 两种常见响应结构。
-function unwrapData(res) {
-  const payload = res?.data
-  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
-    return payload.data
-  }
-  return payload
-}
 
 // 表达式先拆成 token，再交给自定义解析器求值，避免直接使用 eval。
 function tokenizeExpression(expression) {
@@ -253,6 +238,11 @@ function applyFunction(name, value, angleMode) {
     return Math.cos(toRadians(value, angleMode))
   }
   if (normalized === 'tan') {
+    const halfPeriod = angleMode === 'DEG' ? 90 : Math.PI / 2
+    const remainder = Math.abs(value % (2 * halfPeriod))
+    if (Math.abs(remainder - halfPeriod) <= (angleMode === 'DEG' ? 0 : Number.EPSILON * Math.PI)) {
+      throw new Error('正切在该角度无定义')
+    }
     return Math.tan(toRadians(value, angleMode))
   }
   if (normalized === 'asin') {
@@ -481,9 +471,10 @@ function parseStoredExpression(expression) {
     .replace(/÷/g, '/')
 }
 
-function loadLocalHistory() {
+function loadLocalHistory(userId) {
+  if (userId === null) return []
   try {
-    const raw = localStorage.getItem(LOCAL_HISTORY_KEY)
+    const raw = localStorage.getItem(`${LOCAL_HISTORY_KEY}:${userId}`)
     const parsed = JSON.parse(raw || '[]')
     return Array.isArray(parsed) ? parsed : []
   } catch (error) {
@@ -491,8 +482,10 @@ function loadLocalHistory() {
   }
 }
 
-function persistLocalHistory(list) {
-  localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY_COUNT)))
+function persistLocalHistory(userId, list) {
+  if (userId === null) return
+  try { localStorage.setItem(`${LOCAL_HISTORY_KEY}:${userId}`, JSON.stringify(list)) }
+  catch { /* 存储不可用时仍保留当前会话的历史。 */ }
 }
 
 function formatTimeText(date = new Date()) {
@@ -549,19 +542,39 @@ function getCurrentNumberSegment(expression) {
   return match ? match[0] : ''
 }
 
+function lastOperandStart(expression) {
+  let end = expression.length
+  while (end > 0 && ['!', '%'].includes(expression[end - 1])) end--
+  if (expression[end - 1] !== ')') {
+    const operand = expression.slice(0, end).match(/(?:\d+\.?\d*|\.\d*|Ans|π|e)$/)?.[0]
+    return operand ? end - operand.length : expression.length
+  }
+
+  let depth = 1
+  for (let start = end - 2; start >= 0; start--) {
+    if (expression[start] === ')') depth++
+    if (expression[start] === '(' && --depth === 0) {
+      const functionName = expression.slice(0, start).match(/[A-Za-z]+$/)?.[0] ?? ''
+      return start - functionName.length
+    }
+  }
+  return expression.length
+}
+
 export default {
   components: {AppPageHeader},
   name: 'Calculator',
   setup() {
     const router = useRouter()
 
+    const calculatorRoot = ref(null)
     const expression = ref('')
     const angleMode = ref('DEG')
     const lastAnswer = ref(0)
     const previewText = ref('准备计算')
     const historyRecords = ref([])
-    const usingLocalHistory = ref(false)
     const shouldResetOnNextValueInput = ref(false)
+    let historyUserId = null
 
     const calculatorButtons = CALCULATOR_BUTTON_ROWS.flat()
 
@@ -583,32 +596,22 @@ export default {
 
     const syncLocalHistory = (recordList) => {
       historyRecords.value = recordList.slice(0, MAX_HISTORY_COUNT)
-      persistLocalHistory(historyRecords.value)
+      persistLocalHistory(historyUserId, historyRecords.value)
     }
 
-    const loadHistory = async () => {
-      try {
-        const res = await listCalculatorHistories({pageSize: MAX_HISTORY_COUNT})
-        const payload = unwrapData(res)
-        const rawList = Array.isArray(payload)
-          ? payload
-          : (payload?.list || payload?.records || payload?.rows || [])
-        historyRecords.value = rawList.map((item) => normalizeHistoryItem(item))
-        usingLocalHistory.value = false
-      } catch (error) {
-        historyRecords.value = loadLocalHistory().map((item) => normalizeHistoryItem(item))
-        usingLocalHistory.value = true
-      }
-
-      if (historyRecords.value.length) {
-        const latestValue = Number(historyRecords.value[0].result)
-        if (!Number.isNaN(latestValue)) {
-          lastAnswer.value = latestValue
-        }
-      }
+    const syncHistoryUser = () => {
+      const {token, user} = readAuthState()
+      const nextUserId = token && user?.id != null && user.id !== '' ? String(user.id) : null
+      if (nextUserId === historyUserId) return
+      historyUserId = nextUserId
+      expression.value = ''
+      shouldResetOnNextValueInput.value = false
+      historyRecords.value = loadLocalHistory(historyUserId).slice(0, MAX_HISTORY_COUNT).map(normalizeHistoryItem)
+      const latestValue = Number(historyRecords.value[0]?.result)
+      lastAnswer.value = Number.isFinite(latestValue) ? latestValue : 0
     }
 
-    const saveHistoryRecord = async (record) => {
+    const saveHistoryRecord = (record) => {
       const localRecord = normalizeHistoryItem({
         ...record,
         id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -619,13 +622,6 @@ export default {
         ...historyRecords.value.filter((item) => item.rawExpression !== localRecord.rawExpression || item.result !== localRecord.result)
       ]
       syncLocalHistory(nextRecords)
-
-      try {
-        await saveCalculatorHistory(record)
-        usingLocalHistory.value = false
-      } catch (error) {
-        usingLocalHistory.value = true
-      }
     }
 
     const deleteLocalHistoryById = (id) => {
@@ -697,13 +693,13 @@ export default {
     }
 
     const toggleSign = () => {
-      if (!expression.value) {
-        expression.value = '-'
-        return
-      }
-      expression.value = expression.value.startsWith('-')
-        ? expression.value.slice(1)
-        : `-${expression.value}`
+      const current = expression.value
+      const start = lastOperandStart(current)
+      const prefix = current.slice(0, start)
+      const hasUnaryMinus = prefix.endsWith('-') && (prefix.length === 1 || endsWithOperator(prefix.slice(0, -1)))
+      expression.value = hasUnaryMinus
+        ? prefix.slice(0, -1) + current.slice(start)
+        : `${prefix}-${current.slice(start)}`
       shouldResetOnNextValueInput.value = false
     }
 
@@ -720,7 +716,7 @@ export default {
       }
     }
 
-    const evaluateCurrentExpression = async () => {
+    const evaluateCurrentExpression = () => {
       if (!expression.value) {
         return
       }
@@ -729,7 +725,7 @@ export default {
         const result = evaluateExpression(expression.value, lastAnswer.value, angleMode.value)
         const resultText = formatResult(result)
         const normalizedExpression = normalizeExpression(expression.value)
-        await saveHistoryRecord({
+        saveHistoryRecord({
           expression: normalizedExpression,
           rawExpression: normalizedExpression,
           result: resultText
@@ -743,7 +739,7 @@ export default {
       }
     }
 
-    const handleButton = async (button) => {
+    const handleButton = (button) => {
       if (button.type === 'toggleMode') {
         angleMode.value = angleMode.value === 'DEG' ? 'RAD' : 'DEG'
         return
@@ -802,7 +798,7 @@ export default {
         return
       }
       if (button.type === 'evaluate') {
-        await evaluateCurrentExpression()
+        evaluateCurrentExpression()
       }
     }
 
@@ -815,24 +811,12 @@ export default {
       shouldResetOnNextValueInput.value = false
     }
 
-    const removeHistory = async (item) => {
+    const removeHistory = (item) => {
       deleteLocalHistoryById(item.id)
-      try {
-        await deleteCalculatorHistory(item.id)
-        usingLocalHistory.value = false
-      } catch (error) {
-        usingLocalHistory.value = true
-      }
     }
 
-    const clearHistory = async () => {
+    const clearHistory = () => {
       syncLocalHistory([])
-      try {
-        await clearCalculatorHistories()
-        usingLocalHistory.value = false
-      } catch (error) {
-        usingLocalHistory.value = true
-      }
     }
 
     const copyExpression = async () => {
@@ -855,8 +839,15 @@ export default {
       router.push('/home')
     }
 
-    const handleKeyboard = async (event) => {
+    const handleKeyboard = (event) => {
       const {key} = event
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof Element) {
+        const target = event.target
+        if (target !== document.body && !calculatorRoot.value?.contains(target)) return
+        if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]')) return
+        if (key === 'Enter' && target.closest('button, a[href]')) return
+      }
       if (/^\d$/.test(key)) {
         event.preventDefault()
         appendFragment(key, 'digit')
@@ -904,27 +895,29 @@ export default {
 
       if (key === 'Enter' || key === '=') {
         event.preventDefault()
-        await evaluateCurrentExpression()
+        evaluateCurrentExpression()
       }
     }
 
     watch([expression, angleMode], updatePreview, {immediate: true})
 
-    onMounted(async () => {
+    onMounted(() => {
       window.addEventListener('keydown', handleKeyboard)
-      await loadHistory()
+      window.addEventListener('gak:auth-changed', syncHistoryUser)
+      syncHistoryUser()
     })
 
     onBeforeUnmount(() => {
       window.removeEventListener('keydown', handleKeyboard)
+      window.removeEventListener('gak:auth-changed', syncHistoryUser)
     })
 
     return {
+      calculatorRoot,
       expression,
       angleMode,
       previewText,
       historyRecords,
-      usingLocalHistory,
       calculatorButtons,
       formattedExpression,
       toggleAngleMode,

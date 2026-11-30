@@ -86,7 +86,7 @@ describe('油耗记录快捷新增', () => {
   })
 
   it.each([
-    ['12000', '50.01', '50', '实付金额不能大于机显金额。'],
+    ['12000', '50.01', '50', '实付金额不能大于桩显金额。'],
     ['0', '50', '50', '当前里程必须大于 0。']
   ])('本地校验拦截不满足后端契约的油耗记录：%s / %s / %s', async (odometer, discounted, total, message) => {
     const wrapper = await open('FUEL_RECORD')

@@ -58,14 +58,19 @@ export function isKnowledgeAdmin(user) {
   return normalizeCurrentUser(user).roleCode === ADMIN_ROLE_CODE
 }
 
+function isKnowledgeOwner(entry, user) {
+  const ownerId = String(entry.ownerUserId ?? '').trim()
+  const userId = String(user.id ?? '').trim()
+  return ownerId !== '' && ownerId === userId
+}
+
 export function canEditKnowledgeEntry(entry, user) {
   const normalizedEntry = normalizeKnowledgeEntry(entry)
   const currentUser = normalizeCurrentUser(user)
   if (isKnowledgeAdmin(currentUser)) {
     return true
   }
-  const isOwner = `${normalizedEntry.ownerUserId ?? ''}` === `${currentUser.id ?? ''}`
-  return isOwner && [KNOWLEDGE_STATUS.PENDING, KNOWLEDGE_STATUS.REJECTED].includes(normalizedEntry.status)
+  return isKnowledgeOwner(normalizedEntry, currentUser) && [KNOWLEDGE_STATUS.PENDING, KNOWLEDGE_STATUS.REJECTED].includes(normalizedEntry.status)
 }
 
 export function canDeleteKnowledgeEntry(entry, user) {
@@ -74,8 +79,7 @@ export function canDeleteKnowledgeEntry(entry, user) {
   if (isKnowledgeAdmin(currentUser)) {
     return true
   }
-  const isOwner = `${normalizedEntry.ownerUserId ?? ''}` === `${currentUser.id ?? ''}`
-  return isOwner && normalizedEntry.status !== KNOWLEDGE_STATUS.PUBLISHED
+  return isKnowledgeOwner(normalizedEntry, currentUser) && normalizedEntry.status !== KNOWLEDGE_STATUS.PUBLISHED
 }
 
 export function getKnowledgeStatusMeta(status) {

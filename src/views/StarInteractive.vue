@@ -24,8 +24,7 @@
 <script>
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {onBeforeRouteLeave, useRouter} from 'vue-router'
-
-const HANDS_SCRIPT = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js'
+import {loadMediaPipeHands, mediaPipeHandsAsset} from '@/utils/mediaPipeHands'
 
 const JAY_MASK_WIDTH = 1100
 const JAY_MASK_HEIGHT = 470
@@ -58,33 +57,6 @@ function clamp(value, min, max) {
 
 function randomInRange(min, max) {
   return Math.random() * (max - min) + min
-}
-
-// 手势能力依赖外部脚本，这里做一次性加载并缓存到页面级。
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[data-external-script="${src}"]`)
-    if (existing) {
-      if (existing.getAttribute('data-loaded') === '1') {
-        resolve()
-      } else {
-        existing.addEventListener('load', () => resolve(), {once: true})
-        existing.addEventListener('error', () => reject(new Error(`script load failed: ${src}`)), {once: true})
-      }
-      return
-    }
-
-    const script = document.createElement('script')
-    script.src = src
-    script.async = true
-    script.setAttribute('data-external-script', src)
-    script.onload = () => {
-      script.setAttribute('data-loaded', '1')
-      resolve()
-    }
-    script.onerror = () => reject(new Error(`script load failed: ${src}`))
-    document.head.appendChild(script)
-  })
 }
 
 function shuffle(items) {
@@ -457,19 +429,12 @@ export default {
       }
 
       try {
-        await loadScript(HANDS_SCRIPT)
+        const Hands = await loadMediaPipeHands()
         if (isDisposed) {
           return
         }
 
-        if (!window.Hands) {
-          gestureStatus.value = '手势组件不可用，可使用鼠标操作'
-          return
-        }
-
-        handsInstance = new window.Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        })
+        handsInstance = new Hands({locateFile: mediaPipeHandsAsset})
 
         handsInstance.setOptions({
           maxNumHands: 1,
@@ -505,6 +470,7 @@ export default {
 
         videoElement.srcObject = mediaStream
         await videoElement.play()
+        if (isDisposed) return
 
         const runGestureFrame = async () => {
           if (isDisposed || !handsInstance || !videoRef.value) {
@@ -528,6 +494,7 @@ export default {
         gestureStatus.value = '摄像头已开启：移动手掌可旋转，捏合可缩放'
       } catch (error) {
         console.error(error)
+        await cleanupCamera()
         if (!isDisposed) {
           gestureStatus.value = '摄像头或手势识别启动失败，可使用鼠标操作'
         }

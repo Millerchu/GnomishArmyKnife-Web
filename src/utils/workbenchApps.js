@@ -14,7 +14,7 @@ const APP_COLOR_PALETTE = [
   ['#1f2937', '#4b5563'],
   ['#854d0e', '#eab308']
 ]
-export const TOOL_CUSTOM_ORDER_STORAGE_KEY = 'home_tool_custom_order'
+export {DOCK_ORDER_KEY as TOOL_CUSTOM_ORDER_STORAGE_KEY} from './workbenchStorage.js'
 
 export function unwrapData(res) {
   const payload = res?.data

@@ -7,6 +7,16 @@ import {resolvePermissionViewState} from '../permissionAccess.js'
 import {getLogPersonDay} from '../workLogCalendar.js'
 import {normalizeWorkbenchOrder, readUserStorage, userStorageKey} from '../workbenchStorage.js'
 
+function memoryStorage(values) {
+  return {
+    get length() { return values.size },
+    key: index => Array.from(values.keys())[index] ?? null,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  }
+}
+
 test('工作台人天与日志页口径相同：请假与在途为零，条目完整时按条目求和', () => {
   const dates = weekDates(new Date(2026, 10, 11))
   const logs = [
@@ -26,22 +36,22 @@ test('排序清理重复、空串、空白及非字符串，保留历史应用�
   assert.deepEqual(normalizeWorkbenchOrder({}), [])
 })
 
-for (const key of ['gak_workbench_layout_v1', 'gak_workbench_dock_collapsed_v1', 'home_tool_custom_order']) {
-  test(`${key} 按用户隔离，旧值仅迁移一次且保留旧键，无 id 使用原键`, () => {
-    const values = new Map([[key, 'legacy']])
-    const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)}
-    assert.equal(readUserStorage(storage, key, '9223372036854775807'), 'legacy')
-    assert.equal(values.get(`${key}:9223372036854775807`), 'legacy')
-    values.set(key, 'later-legacy')
-    assert.equal(readUserStorage(storage, key, '9223372036854775807'), 'legacy')
-    assert.equal(readUserStorage(storage, key, 'other'), 'later-legacy')
-    assert.equal(values.get(key), 'later-legacy')
-    assert.equal(readUserStorage(storage, key), 'later-legacy')
-    assert.equal(userStorageKey(key, ''), key)
-    values.set(`${key}:other`, '')
-    assert.equal(readUserStorage(storage, key, 'other'), '')
-  })
-}
+test('全局排序首次读取时把同一套旧布局迁移到当前账号，新账号不接收残留旧键', () => {
+  const id = '9223372036854775807'
+  const orderKey = 'home_tool_custom_order'
+  const collapsedKey = 'gak_workbench_dock_collapsed_v1'
+  const values = new Map([[orderKey, 'legacy'], [collapsedKey, 'true'], [WORKBENCH_LAYOUT_KEY, '{}']])
+  const storage = memoryStorage(values)
+  assert.equal(readUserStorage(storage, orderKey), 'legacy')
+  assert.equal(userStorageKey(orderKey, ''), orderKey)
+  assert.equal(readUserStorage(storage, orderKey, id), 'legacy')
+  assert.deepEqual([...values], [[`${WORKBENCH_LAYOUT_KEY}:${id}`, '{}'], [`${collapsedKey}:${id}`, 'true'], [`${orderKey}:${id}`, 'legacy']])
+  values.set(WORKBENCH_LAYOUT_KEY, 'stale')
+  assert.equal(readUserStorage(storage, WORKBENCH_LAYOUT_KEY, 'other'), null)
+  assert.equal(values.has(WORKBENCH_LAYOUT_KEY), false)
+  values.set(`${orderKey}:other`, '')
+  assert.equal(readUserStorage(storage, orderKey, 'other'), '')
+})
 
 test('布局迁移忽略未知与重复键，并补充新增卡片', () => {
   assert.deepEqual(normalizeWorkbenchLayout({order: ['health', 'old', 'health'], hidden: ['health', 'old', 'health']}), {version: 1, order: ['health', 'todo', 'workLog', 'bills', 'fuel', 'knowledge', 'aiSubscriptions'], hidden: ['health']})
@@ -56,14 +66,15 @@ test('卡片移动跳过未授权键，越界与未知键保持原布局', () =>
   assert.deepEqual(moveWorkbenchCard(initial, 'todo', -1), initial)
   assert.deepEqual(moveWorkbenchCard(initial, 'unknown', 1), initial)
 })
-test('一期用户布局补油耗和经验库到末尾并默认可见，保留排序、隐藏和旧键', () => {
+test('一期用户布局补油耗和经验库到末尾并默认可见，迁移后保留排序和隐藏', () => {
   const legacy = JSON.stringify({version: 1, order: ['health', 'bills', 'todo', 'workLog'], hidden: ['bills']})
   const values = new Map([[WORKBENCH_LAYOUT_KEY, legacy]])
-  const storage = {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)}
+  const storage = memoryStorage(values)
   const layout = readWorkbenchLayout(storage, '9223372036854775807')
   assert.deepEqual(layout.order, ['health', 'bills', 'todo', 'workLog', 'fuel', 'knowledge', 'aiSubscriptions'])
   assert.deepEqual(layout.hidden, ['bills'])
-  assert.equal(values.get(WORKBENCH_LAYOUT_KEY), legacy)
+  assert.equal(values.get(WORKBENCH_LAYOUT_KEY), undefined)
+  assert.equal(values.get(`${WORKBENCH_LAYOUT_KEY}:9223372036854775807`), legacy)
   assert.deepEqual(normalizeWorkbenchLayout(layout), layout)
   const moved = moveWorkbenchCard(layout, 'knowledge', -1, ['fuel', 'knowledge'])
   assert.deepEqual(moved.order.slice(-3), ['knowledge', 'fuel', 'aiSubscriptions'])

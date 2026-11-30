@@ -33,7 +33,7 @@ const pageContracts = [
       'wow-keybinding-dialog',
       'wow-keybinding-dialog'
     ],
-    closeDisabledBindings: ['submitting', 'weeklyVaultSubmitting', 'false', 'false', 'false']
+    closeDisabledBindings: ['characterEditLocked', 'weeklyVaultEditLocked', 'false', 'false', 'false']
   }
 ]
 

@@ -158,7 +158,7 @@ it.each([
 it('移动端迁移后授权卡片参与排序和显隐，完成后持久化', async () => {
   localStorage.setItem(WORKBENCH_LAYOUT_KEY, JSON.stringify({version: 1, order: ['todo', 'workLog', 'bills', 'health'], hidden: []}))
   const wrapper = panel({featureCodes: allCodes, mobile: true}); await flushPromises()
-  expect(wrapper.findAll('[data-card]').map(card => card.attributes('data-card'))).toEqual(['todo', 'workLog', 'bills', 'health', 'fuel', 'knowledge'])
+  expect(wrapper.findAll('[data-card]').map(card => card.attributes('data-card'))).toEqual(['todo', 'bills', 'health', 'workLog', 'fuel', 'knowledge'])
   expect(wrapper.get('.wb-cards').classes()).toContain('wb-mobile-cards')
   const syncedCache = localStorage.getItem(`${WORKBENCH_GRID_KEY}:1`)
   expect(JSON.parse(syncedCache).cards).toHaveLength(7)

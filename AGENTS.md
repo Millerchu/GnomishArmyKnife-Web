@@ -19,7 +19,7 @@
 | `src/components` | 共享组件、业务编辑器、对话框 |
 | `src/api` | 业务 API wrapper 与统一请求客户端 `request.js` |
 | `src/router/index.js` | 路由、懒加载与导航守卫 |
-| `src/store/user.js` | 用户状态；当前未使用 Pinia/Vuex |
+| `src/utils/authStorage.js` | 登录状态存储与会话变化事件 |
 | `src/constants` | 应用目录、图标、字典用途、快速新增类型与业务选项 |
 | `src/utils` | 可复用转换、登录存储与纯函数 |
 | `src/features/messages` | 消息状态、SSE 和相关样式 |
@@ -83,7 +83,7 @@ npm run build
 ```
 
 - `test:unit` 使用 Node test runner，具体扫描路径见 `package.json`。
-- `test:component` 使用 Vitest，扫描 `src/components/__tests__` 和 `src/views/__tests__`，排除 `*.test.js` 与 `.worktrees`；不会自动覆盖 `features` 下的组件规格，涉及该目录时补跑对应规格。
+- `test:component` 使用 Vitest，扫描 `src/components/__tests__`、`src/views/__tests__` 和 `src/features`，排除 `*.test.js` 与 `.worktrees`。未 mock 的 Axios 请求在建立连接前失败。
 - `npm run test` 顺序执行上述两组；构建产物在 `dist`，构建通过不能替代真实后端联调。
 - 仅修改文档时检查内容、路径与 `git diff --check`，无需运行应用测试或构建。
 - 调整部署时核对 `nginx.conf` 的 history 回退、`/api` 前缀改写与 SSE 配置。

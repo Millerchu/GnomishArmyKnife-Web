@@ -328,7 +328,7 @@
         <p v-else class="notice-detail-description">{{ detailRequirement.description || '提交者暂未补充详细描述。' }}</p>
         <section v-if="!detailEditing && detailRequirement.attachments?.length" class="notice-detail-images">
           <h3>截图</h3>
-          <AttachmentGallery :key="detailRequirement.id" :attachments="detailRequirement.attachments" inline-preview />
+          <AttachmentGallery :key="detailRequirement.id" :attachments="detailRequirement.attachments" />
         </section>
 
         <section v-if="!detailEditing && isCurrentUserAdmin" class="notice-progress" aria-labelledby="requirement-progress-title">

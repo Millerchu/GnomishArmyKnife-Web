@@ -185,13 +185,15 @@
     <MacDialog
       v-model="showEditDialog"
       :form-state="form"
+      :form-ready="editFormReady"
+      :form-baseline-key="editFormBaselineKey"
       :title="editMode === 'create' ? '新增账号备忘录' : '编辑账号备忘录'"
       width="960px"
       panel-class="password-memo-edit-dialog"
       :close-disabled="submitting"
       @cancel="closeEditDialog"
     >
-        <form :inert="editDetailLoading" id="password-memo-edit-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitEditDialog">
+        <form :inert="!editFormReady" id="password-memo-edit-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitEditDialog">
           <label class="form-field">
             <span>网站名</span>
             <input v-model.trim="form.siteName" class="input" maxlength="64" placeholder="例如：GitHub" required />
@@ -270,7 +272,7 @@
 
         </form>
         <template #footer>
-          <button form="password-memo-edit-dialog-form" type="submit" class="action-btn" :disabled="submitting || editDetailLoading">
+          <button form="password-memo-edit-dialog-form" type="submit" class="action-btn" :disabled="submitting || !editFormReady">
             {{ editDetailLoading ? '读取中...' : submitting ? '提交中...' : (editMode === 'create' ? '保存' : '更新') }}
           </button>
         </template>
@@ -666,6 +668,8 @@ export default {
     const memoDetailRequests = createLatestRequestGuard()
     const submitting = ref(false)
     const editDetailLoading = ref(false)
+    const editFormReady = computed(() => !editDetailLoading.value && !categoryLoading.value)
+    const editFormBaselineKey = ref(0)
     const verifyingPassword = ref(false)
     const updatingPassword = ref(false)
     const maintainingHistory = ref(false)
@@ -846,17 +850,19 @@ export default {
       editMode.value = 'create'
       editingId.value = ''
       resetForm()
+      editFormBaselineKey.value += 1
       showEditDialog.value = true
     }
 
     const openEditDialog = async (item) => {
       if (submitting.value) return
       const isCurrent = editDetailRequests.start()
+      editDetailLoading.value = true
       editMode.value = 'edit'
       editingId.value = item.id
       resetForm()
+      editFormBaselineKey.value += 1
       showEditDialog.value = true
-      editDetailLoading.value = true
       try {
         const response = await getPasswordMemoDetail(item.id)
         if (!isCurrent()) return
@@ -882,7 +888,7 @@ export default {
     }
 
     const submitEditDialog = async () => {
-      if (submitting.value || editDetailLoading.value) return
+      if (submitting.value || !editFormReady.value) return
       if (!form.siteName) {
         alert('请输入网站名')
         return
@@ -1188,6 +1194,8 @@ export default {
       categoryLoading,
       submitting,
       editDetailLoading,
+      editFormReady,
+      editFormBaselineKey,
       verifyingPassword,
       updatingPassword,
       maintainingHistory,

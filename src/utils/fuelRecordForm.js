@@ -52,14 +52,17 @@ export function applyFuelVehicleDefaults(form, vehicle) {
   }
 }
 
-export function validateFuelRecord(form) {
+export function validateFuelRecord(form, {dateField = 'fuelDate'} = {}) {
+  const isElectric = form.fuelType === 'ELECTRIC'
+  const labels = fuelEnergyFieldLabels(isElectric ? 'ELECTRIC' : 'FUEL')
+  const validNumber = (value) => value != null && value !== '' && Number.isFinite(Number(value))
   if (!form.vehicleName) return '请选择车辆。'
-  if (!form.fuelDate) return '请选择加油日期。'
-  if (!(Number(form.odometerKm) > 0)) return '当前里程必须大于 0。'
-  if (!(Number(form.fuelVolume) > 0)) return '加油量必须大于 0。'
-  if (!(Number(form.totalAmount) > 0)) return '机显金额必须大于 0。'
-  if (form.discountedAmount === '' || form.discountedAmount === null || Number(form.discountedAmount) < 0) return '请输入实付金额。'
-  if (Number(form.discountedAmount) > Number(form.totalAmount)) return '实付金额不能大于机显金额。'
+  if (!form[dateField]) return `请选择${isElectric ? '充电' : '加油'}${dateField === 'fuelDate' ? '日期' : '时间'}。`
+  if (!validNumber(form.odometerKm) || Number(form.odometerKm) <= 0) return '当前里程必须大于 0。'
+  if (!validNumber(form.fuelVolume) || Number(form.fuelVolume) <= 0) return `${labels.volume}必须大于 0。`
+  if (!validNumber(form.totalAmount) || Number(form.totalAmount) <= 0) return `${labels.totalAmount}必须大于 0。`
+  if (!validNumber(form.discountedAmount) || Number(form.discountedAmount) < 0) return '请输入实付金额。'
+  if (Number(form.discountedAmount) > Number(form.totalAmount)) return `实付金额不能大于${labels.totalAmount}。`
   return ''
 }
 

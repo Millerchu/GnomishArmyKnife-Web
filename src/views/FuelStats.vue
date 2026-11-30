@@ -1,7 +1,7 @@
 <template>
   <div class="fuel-page standard-app-page">
     <AppPageHeader title="油耗统计" @back="goBack">
-      <span>平均油耗 <FuelMetric :value="summary.averageConsumption || null" unit="L/100km" /></span>
+      <span v-if="aggregateEnergy">平均{{ aggregateEnergy.consumption }} <FuelMetric :value="summary.averageConsumption || null" :unit="aggregateEnergy.consumptionUnit" /></span>
       <span>本月实付 <FuelMetric :value="summary.currentMonthAmount" prefix="¥" /></span>
     </AppPageHeader>
 
@@ -9,7 +9,7 @@
       <article class="headline-card">
         <div class="headline-copy">
           <div class="headline-topline">
-            <span class="headline-label">最新油耗</span>
+            <span class="headline-label">最新{{ headlineEnergy.consumption }}</span>
             <div v-if="consumptionVehicleOptions.length" class="headline-switches">
               <button
                 v-for="vehicleName in consumptionVehicleOptions"
@@ -23,7 +23,7 @@
               </button>
             </div>
           </div>
-          <strong class="headline-value"><FuelMetric :value="latestConsumptionRecord?.fuelConsumption" :unit="latestConsumptionRecord?.fuelType === 'ELECTRIC' ? 'kWh/100km' : 'L/100km'" /></strong>
+          <strong class="headline-value"><FuelMetric :value="latestConsumptionRecord?.fuelConsumption" :unit="getFuelDisplay(latestConsumptionRecord?.fuelType).consumptionUnit" /></strong>
           <p class="headline-meta">
             {{ latestConsumptionRecord?.vehicleName || '暂无车辆' }}
             <span v-if="latestConsumptionRecord?.fuelDate"> · {{ latestConsumptionRecord.fuelDate }}</span>
@@ -36,15 +36,15 @@
             <strong><FuelMetric :value="latestConsumptionRecord?.discountedAmount" prefix="¥" /></strong>
           </div>
           <div class="headline-stat">
-            <span>周期加油量</span>
-            <strong><FuelMetric :value="latestConsumptionRecord?.consumptionFuelVolume || null" :unit="latestConsumptionRecord?.fuelType === 'ELECTRIC' ? 'kWh' : 'L'" /></strong>
+            <span>周期{{ headlineEnergy.volume }}</span>
+            <strong><FuelMetric :value="latestConsumptionRecord?.consumptionFuelVolume || null" :unit="getFuelDisplay(latestConsumptionRecord?.fuelType).unit" /></strong>
           </div>
           <div class="headline-stat">
             <span>车辆均值</span>
-            <strong><FuelMetric :value="activeVehicleAverageConsumption || null" unit="L/100km" /></strong>
+            <strong><FuelMetric :value="activeVehicleAverageConsumption || null" :unit="headlineEnergy.consumptionUnit" /></strong>
           </div>
           <div class="headline-stat">
-            <span>每公里油费</span>
+            <span>每公里{{ headlineEnergy.cost }}</span>
             <strong><FuelMetric :value="latestConsumptionRecord?.costPerKm" :precision="3" unit="元/km" /></strong>
           </div>
         </div>
@@ -111,14 +111,14 @@
         <article class="report-card trend-card">
           <div class="trend-card-head">
             <div>
-              <span class="trend-eyebrow">年度用油概览</span>
-              <h2 class="panel-title">{{ currentYearLabel }}用油节奏</h2>
-              <p class="panel-tip">油量与支出拆分呈现，快速看清出行强度和实际花费。</p>
+              <span class="trend-eyebrow">年度用车概览</span>
+              <h2 class="panel-title">{{ currentYearLabel }}用车统计</h2>
+              <p class="panel-tip">按月查看能源用量和实际支出。</p>
             </div>
-            <div class="trend-summary" aria-label="年度用油汇总">
-              <div>
-                <span>累计油量</span>
-                <strong><FuelMetric :value="yearFuelVolume" unit="L" /></strong>
+            <div class="trend-summary" aria-label="年度用车汇总">
+              <div v-if="aggregateEnergy">
+                <span>累计{{ aggregateEnergy.volume }}</span>
+                <strong><FuelMetric :value="yearFuelVolume" :unit="aggregateEnergy.unit" /></strong>
               </div>
               <div>
                 <span>年度实付</span>
@@ -131,20 +131,21 @@
             </div>
           </div>
 
+          <p v-if="monthlyFuelReport.length && !aggregateEnergy" class="panel-tip">能源类型混合或未知时，仅展示支出汇总。</p>
           <div v-if="monthlyFuelReport.length" class="analytics-chart-grid">
-            <section class="analytics-chart-card volume-chart-card">
+            <section v-if="aggregateEnergy" class="analytics-chart-card volume-chart-card">
               <header class="analytics-chart-head">
                 <div>
-                  <span class="chart-kicker fuel">油量</span>
-                  <h3>月度加油量</h3>
+                  <span class="chart-kicker fuel">用量</span>
+                  <h3>月度{{ aggregateEnergy.volume }}</h3>
                 </div>
                 <div class="chart-peak">
                   <span>峰值 · {{ monthlyPeakVolume.label }}</span>
-                  <strong><FuelMetric :value="monthlyPeakVolume.value" unit="L" /></strong>
+                  <strong><FuelMetric :value="monthlyPeakVolume.value" :unit="aggregateEnergy.unit" /></strong>
                 </div>
               </header>
 
-              <div class="volume-chart" role="img" :aria-label="`${currentYearLabel}每月加油量柱状图`">
+              <div class="volume-chart" role="img" :aria-label="`${currentYearLabel}每月${aggregateEnergy.volume}柱状图`">
                 <div class="volume-chart-guides" aria-hidden="true">
                   <i></i><i></i><i></i>
                 </div>
@@ -155,8 +156,8 @@
                     type="button"
                     class="volume-bar-item"
                     :class="{ empty: !item.value }"
-                    :aria-label="`${item.label}加油量${formatNumber(item.value)}升`"
-                    :title="`${item.label} · ${formatNumber(item.value)} L`"
+                    :aria-label="`${item.label}${aggregateEnergy.volume}${formatNumber(item.value)}${aggregateEnergy.unit}`"
+                    :title="`${item.label} · ${formatNumber(item.value)} ${aggregateEnergy.unit}`"
                   >
                     <span class="volume-bar-value">{{ item.value ? formatNumber(item.value) : '0' }}</span>
                     <span class="volume-bar-track">
@@ -168,7 +169,7 @@
               </div>
             </section>
 
-            <section class="analytics-chart-card amount-chart-card">
+            <section class="analytics-chart-card amount-chart-card" :class="{'is-full-width': !aggregateEnergy}">
               <header class="analytics-chart-head">
                 <div>
                   <span class="chart-kicker amount">支出</span>
@@ -248,11 +249,11 @@
               <tr>
                 <th>日期</th>
                 <th>车辆</th>
-                <th>加油量(L)</th>
+                <th>加油 / 充电量</th>
                 <th>优惠后</th>
-                <th>估算油耗</th>
-                <th>每公里油费</th>
-                <th>油站</th>
+                <th>估算能耗</th>
+                <th>每公里费用</th>
+                <th>站点</th>
                 <th>操作</th>
               </tr>
               </thead>
@@ -260,9 +261,9 @@
               <tr v-for="item in pagedRecords" :key="item.id">
                 <td>{{ item.fuelDate }}</td>
                 <td>{{ item.vehicleName }}</td>
-                <td>{{ formatNumber(item.fuelVolume) }}</td>
+                <td><FuelMetric :value="item.fuelVolume" :unit="getFuelDisplay(item.fuelType).unit" /></td>
                 <td><FuelMetric :value="item.discountedAmount" prefix="¥" /></td>
-                <td><FuelMetric :value="item.fuelConsumption" :unit="item.fuelType === 'ELECTRIC' ? 'kWh/100km' : 'L/100km'" :empty-text="formatRecordConsumption(item)" /></td>
+                <td><FuelMetric :value="item.fuelConsumption" :unit="getFuelDisplay(item.fuelType).consumptionUnit" :empty-text="formatRecordConsumption(item)" /></td>
                 <td><FuelMetric :value="item.costPerKm" :precision="3" unit="元/km" /></td>
                 <td>{{ item.stationName || '-' }}</td>
                 <td>
@@ -286,18 +287,18 @@
               <div class="mobile-record-head">
                 <div>
                   <strong class="mobile-record-title">{{ item.vehicleName }}</strong>
-                  <p class="mobile-record-subtitle">{{ item.fuelDate }} · {{ item.stationName || '未填写油站' }}</p>
+                  <p class="mobile-record-subtitle">{{ item.fuelDate }} · {{ item.stationName || '未填写' + getFuelDisplay(item.fuelType).station }}</p>
                 </div>
-                <span class="consumption-chip" :class="consumptionClassMap[getConsumptionLevel(item.fuelConsumption)]">
-                  <FuelMetric :value="item.fuelConsumption" :unit="item.fuelType === 'ELECTRIC' ? 'kWh/100km' : 'L/100km'" :empty-text="formatRecordConsumption(item)" />
+                <span class="consumption-chip" :class="consumptionClassMap[getConsumptionLevel(item.fuelConsumption, item.fuelType)]">
+                  <FuelMetric :value="item.fuelConsumption" :unit="getFuelDisplay(item.fuelType).consumptionUnit" :empty-text="formatRecordConsumption(item)" />
                 </span>
               </div>
 
               <div class="mobile-record-grid">
-                <p><span>加油量</span><strong><FuelMetric :value="item.fuelVolume" :unit="item.fuelType === 'ELECTRIC' ? 'kWh' : 'L'" /></strong></p>
+                <p><span>{{ getFuelDisplay(item.fuelType).volume }}</span><strong><FuelMetric :value="item.fuelVolume" :unit="getFuelDisplay(item.fuelType).unit" /></strong></p>
                 <p><span>优惠后</span><strong><FuelMetric :value="item.discountedAmount" prefix="¥" /></strong></p>
-                <p><span>每公里油费</span><strong><FuelMetric :value="item.costPerKm" :precision="3" unit="元/km" /></strong></p>
-                <p><span>油站</span><strong>{{ item.stationName || '-' }}</strong></p>
+                <p><span>每公里{{ getFuelDisplay(item.fuelType).cost }}</span><strong><FuelMetric :value="item.costPerKm" :precision="3" unit="元/km" /></strong></p>
+                <p><span>{{ getFuelDisplay(item.fuelType).station }}</span><strong>{{ item.stationName || '-' }}</strong></p>
                 <p class="wide"><span>备注</span><strong>{{ item.note || '-' }}</strong></p>
               </div>
 
@@ -347,17 +348,17 @@
             <span>累计优惠</span>
             <strong><FuelMetric :value="summary.totalDiscountAmount" prefix="¥" /></strong>
           </article>
-          <article class="summary-card">
-            <span>总加油量</span>
-            <strong><FuelMetric :value="summary.totalFuelVolume" unit="L" /></strong>
+          <article v-if="aggregateEnergy" class="summary-card">
+            <span>总{{ aggregateEnergy.volume }}</span>
+            <strong><FuelMetric :value="summary.totalFuelVolume" :unit="aggregateEnergy.unit" /></strong>
           </article>
-          <article class="summary-card">
+          <article v-if="aggregateEnergy" class="summary-card">
             <span>平均单价</span>
-            <strong><FuelMetric :value="summary.averageUnitPrice" :precision="3" unit="元/L" /></strong>
+            <strong><FuelMetric :value="summary.averageUnitPrice" :precision="3" :unit="'元/' + aggregateEnergy.unit" /></strong>
           </article>
-          <article class="summary-card">
-            <span>平均油耗</span>
-            <strong><FuelMetric :value="summary.averageConsumption || null" unit="L/100km" /></strong>
+          <article v-if="aggregateEnergy" class="summary-card">
+            <span>平均{{ aggregateEnergy.consumption }}</span>
+            <strong><FuelMetric :value="summary.averageConsumption || null" :unit="aggregateEnergy.consumptionUnit" /></strong>
           </article>
         </div>
 
@@ -370,7 +371,7 @@
             <div v-for="item in vehicleStats" :key="item.vehicleName" class="stats-row">
               <div>
                 <strong>{{ item.vehicleName }}</strong>
-                <span><FuelMetric :value="Number(item.averageConsumption) || null" unit="L/100km" /> · <FuelMetric :value="Number(item.totalAmount)" prefix="¥" /> · 优惠 <FuelMetric :value="Number(item.totalDiscountAmount)" prefix="¥" /></span>
+                <span><template v-if="getVehicleEnergyType(item.vehicleName)"><FuelMetric :value="Number(item.averageConsumption) || null" :unit="getFuelDisplay(getVehicleEnergyType(item.vehicleName)).consumptionUnit" /> · </template><FuelMetric :value="Number(item.totalAmount)" prefix="¥" /> · 优惠 <FuelMetric :value="Number(item.totalDiscountAmount)" prefix="¥" /></span>
               </div>
               <b>{{ item.recordCount }} 条</b>
             </div>
@@ -386,7 +387,7 @@
           <div v-if="recentRecords.length" class="recent-list">
             <article v-for="item in recentRecords" :key="item.id" class="recent-item" @click="openEditDialog(item)">
               <strong>{{ item.vehicleName }} · {{ item.fuelDate }}</strong>
-              <span><FuelMetric :value="item.discountedAmount" prefix="¥" /> / <FuelMetric :value="item.fuelVolume" :unit="item.fuelType === 'ELECTRIC' ? 'kWh' : 'L'" /></span>
+              <span><FuelMetric :value="item.discountedAmount" prefix="¥" /> / <FuelMetric :value="item.fuelVolume" :unit="getFuelDisplay(item.fuelType).unit" /></span>
             </article>
           </div>
           <div v-else class="subtle-empty">暂无最近记录</div>
@@ -399,8 +400,8 @@
         <article class="report-card">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">各年用油花费统计</h2>
-              <p class="panel-tip">从年度角度查看燃油支出变化，可快速识别用车强度和油价波动的影响。</p>
+              <h2 class="panel-title">各年用车能源支出</h2>
+              <p class="panel-tip">按年度比较加油和充电支出。</p>
             </div>
           </div>
 
@@ -412,7 +413,7 @@
               </div>
               <div class="bar-meta">
                 <strong><FuelMetric :value="Number(item.totalAmount)" prefix="¥" /></strong>
-                <span><FuelMetric :value="Number(item.totalFuelVolume)" unit="L" /></span>
+                <span v-if="aggregateEnergy"><FuelMetric :value="Number(item.totalFuelVolume)" :unit="aggregateEnergy.unit" /></span>
               </div>
             </div>
           </div>
@@ -438,7 +439,7 @@
     <MacDialog
       v-model="showDetailDialog"
       :confirm-on-dirty="false"
-      title="加油记录详情"
+      :title="getFuelDisplay(detailRecord?.fuelType).name + '记录详情'"
       :subtitle="detailRecord ? `${detailRecord.vehicleName} · ${detailRecord.fuelDate}` : ''"
       width="960px"
       panel-class="fuel-record-detail-dialog"
@@ -448,34 +449,12 @@
     >
         <div v-if="detailRecord" class="detail-dialog">
         <div class="detail-dialog-head">
-          <span class="consumption-chip" :class="consumptionClassMap[getConsumptionLevel(detailRecord.fuelConsumption)]">
-            <FuelMetric :value="detailRecord.fuelConsumption" :unit="detailRecord.fuelType === 'ELECTRIC' ? 'kWh/100km' : 'L/100km'" :empty-text="formatRecordConsumption(detailRecord)" />
+          <span class="consumption-chip" :class="consumptionClassMap[getConsumptionLevel(detailRecord.fuelConsumption, detailRecord.fuelType)]">
+            <FuelMetric :value="detailRecord.fuelConsumption" :unit="getFuelDisplay(detailRecord.fuelType).consumptionUnit" :empty-text="formatRecordConsumption(detailRecord)" />
           </span>
         </div>
 
-          <div class="detail-grid">
-          <p><span>车辆名称</span><strong>{{ detailRecord.vehicleName || '-' }}</strong></p>
-          <p><span>加油时间</span><strong>{{ formatDateTime(detailRecord.fuelTime || detailRecord.fuelDate) }}</strong></p>
-          <p><span>当前里程</span><strong><FuelMetric :value="detailRecord.odometerKm" :precision="1" unit="km" /></strong></p>
-          <p v-if="detailRecord.consumptionDistanceKm > 0"><span>油耗周期</span><strong><FuelMetric :value="detailRecord.consumptionFuelVolume" :unit="detailRecord.fuelType === 'ELECTRIC' ? 'kWh' : 'L'" /> / <FuelMetric :value="detailRecord.consumptionDistanceKm" :precision="1" unit="km" /></strong></p>
-          <p><span>每公里油费</span><strong><FuelMetric :value="detailRecord.costPerKm" :precision="3" unit="元/km" /></strong></p>
-          <p><span>周期实付油费</span><strong><FuelMetric :value="detailRecord.consumptionAmount" prefix="¥" /></strong></p>
-          <p><span>里程差</span><strong><FuelMetric :value="detailRecord.distanceKm || null" :precision="1" unit="km" /></strong></p>
-          <p><span>加油量</span><strong><FuelMetric :value="detailRecord.fuelVolume" :unit="detailRecord.fuelType === 'ELECTRIC' ? 'kWh' : 'L'" /></strong></p>
-          <p><span>机显单价</span><strong><FuelMetric :value="detailRecord.machineUnitPrice" :precision="3" :unit="detailRecord.fuelType === 'ELECTRIC' ? '元/kWh' : '元/L'" /></strong></p>
-          <p><span>机显金额</span><strong><FuelMetric :value="detailRecord.totalAmount" prefix="¥" /></strong></p>
-          <p><span>实付单价</span><strong><FuelMetric :value="detailRecord.unitPrice" :precision="3" :unit="detailRecord.fuelType === 'ELECTRIC' ? '元/kWh' : '元/L'" /></strong></p>
-          <p><span>优惠后金额</span><strong><FuelMetric :value="detailRecord.discountedAmount" prefix="¥" /></strong></p>
-          <p><span>优惠金额</span><strong><FuelMetric :value="detailRecord.discountAmount" prefix="¥" /></strong></p>
-          <p><span>燃油标号</span><strong>{{ formatFuelTypeText(detailRecord.fuelType) }}</strong></p>
-          <p><span>加油方式</span><strong>{{ formatFillTypeText(detailRecord.fillType) }}</strong></p>
-          <p><span>油量警告灯</span><strong>{{ detailRecord.fuelWarningLight ? '已亮' : '未亮' }}</strong></p>
-          <p><span>上次记录</span><strong>{{ detailRecord.lastRecordKnown ? '已记录' : '未记录' }}</strong></p>
-          <p><span>油站名称</span><strong>{{ detailRecord.stationName || '-' }}</strong></p>
-          <p class="wide"><span>备注</span><strong>{{ detailRecord.note || '-' }}</strong></p>
-        </div>
-
-        <AttachmentGallery v-if="detailRecord.attachments?.length" :attachments="detailRecord.attachments" />
+        <FuelRecordDetails :record="detailRecord" />
 
       </div>
       <template #footer>
@@ -490,7 +469,7 @@
       width="1040px"
       panel-class="fuel-record-dialog"
       mobile-presentation="fullScreen"
-      :close-disabled="submitting"
+      :close-disabled="recordFormBusy"
       @cancel="closeDialog"
     >
         <form id="fuel-record-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitDialog">
@@ -514,19 +493,19 @@
 
           <label class="form-field dialog-span-all">
             <span>当前里程(km) <i>*</i></span>
-            <input v-model.number="form.odometerKm" class="input" type="number" min="0" step="1" placeholder="请输入当前里程" required />
+            <input v-model.number="form.odometerKm" class="input" type="number" min="0.1" step="0.1" placeholder="请输入当前里程" required />
           </label>
 
           <section class="energy-calculation-card dialog-span-all">
             <div class="calculation-row">
               <label class="form-field">
-                <span>{{ energyFieldLabels.machineUnitPrice }} <i>*</i></span>
-                <input v-model.number="form.machineUnitPrice" class="input calculation-input" type="number" min="0" step="0.001" placeholder="0.000" required @input="syncMachineAmountFromUnitPrice" />
+                <span>{{ energyFieldLabels.machineUnitPrice }}</span>
+                <input v-model.number="form.machineUnitPrice" class="input calculation-input" type="number" min="0" step="0.001" placeholder="0.000" @input="syncMachineAmountFromUnitPrice" />
               </label>
               <span class="calculation-operator" aria-hidden="true">×</span>
               <label class="form-field">
                 <span>{{ energyFieldLabels.volume }} <i>*</i></span>
-                <input v-model.number="form.fuelVolume" class="input calculation-input" type="number" min="0" step="0.01" placeholder="0.00" required @input="handleFuelVolumeInput" />
+                <input v-model.number="form.fuelVolume" class="input calculation-input" type="number" min="0.01" step="0.01" placeholder="0.00" required @input="handleFuelVolumeInput" />
               </label>
               <span class="calculation-operator" aria-hidden="true">＝</span>
               <label class="form-field">
@@ -604,11 +583,12 @@
             :max-count="3"
             :title="energyFieldLabels.voucherTitle"
             :hint="energyFieldLabels.voucherHint"
+            @uploading="attachmentUploading = $event"
           />
 
         </form>
         <template #footer>
-          <button form="fuel-record-dialog-form" type="submit" class="action-btn" :disabled="submitting">
+          <button form="fuel-record-dialog-form" type="submit" class="action-btn" :disabled="recordFormBusy">
             {{ submitting ? '提交中...' : (dialogMode === 'create' ? energyFieldLabels.saveText : energyFieldLabels.updateText) }}
           </button>
         </template>
@@ -686,10 +666,12 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import FuelMetric from '@/components/FuelMetric.vue'
+import {getFuelDisplay, formatRecordConsumption, getConsumptionLevel} from '@/utils/fuelDisplay'
 import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import AttachmentManager from '@/components/AttachmentManager.vue'
-import AttachmentGallery from '@/components/AttachmentGallery.vue'
+import {discardPendingAttachments} from '@/api/attachment'
+import FuelRecordDetails from '@/components/fuel-stats/FuelRecordDetails.vue'
 import {
   createFuelRecord,
   createFuelVehicle,
@@ -710,7 +692,8 @@ import {
   FILL_TYPE_OPTIONS,
   FUEL_TYPE_OPTIONS,
   applyFuelVehicleDefaults,
-  normalizeFuelVehicle
+  normalizeFuelVehicle,
+  validateFuelRecord
 } from '@/utils/fuelRecordForm'
 
 const PAGE_SIZE_OPTIONS = [8, 12, 20]
@@ -807,48 +790,9 @@ function buildRecentRecords(records = []) {
   return records.slice(0, 4)
 }
 
-function buildMonthlyFuelReport(records = []) {
-  const currentYear = `${new Date().getFullYear()}`
-  const monthMap = Array.from({length: 12}, (_, index) => ({
-    label: `${`${index + 1}`.padStart(2, '0')}月`,
-    fuelVolume: 0,
-    totalAmount: 0
-  }))
-
-  records.forEach((item) => {
-    if (!`${item.fuelDate || ''}`.startsWith(currentYear)) {
-      return
-    }
-    const monthIndex = Number(`${item.fuelDate}`.slice(5, 7)) - 1
-    if (monthIndex >= 0 && monthIndex < 12) {
-      monthMap[monthIndex].fuelVolume += Number(item.fuelVolume || 0)
-      monthMap[monthIndex].totalAmount += Number(item.discountedAmount || item.totalAmount || 0)
-    }
-  })
-
-  return monthMap
-}
-
-function buildYearlyCostReport(records = []) {
-  const yearMap = records.reduce((result, item) => {
-    const year = `${item.fuelDate || ''}`.slice(0, 4) || '未知'
-    const current = result[year] || {
-      label: year,
-      totalAmount: 0,
-      totalFuelVolume: 0
-    }
-    current.totalAmount += Number(item.discountedAmount || item.totalAmount || 0)
-    current.totalFuelVolume += Number(item.fuelVolume || 0)
-    result[year] = current
-    return result
-  }, {})
-
-  return Object.values(yearMap).sort((prev, next) => prev.label.localeCompare(next.label))
-}
-
 export default {
   name: 'FuelStats',
-  components: {AppPageHeader, MacDialog, AttachmentManager, AttachmentGallery, FuelMetric},
+  components: {AppPageHeader, MacDialog, AttachmentManager, FuelRecordDetails, FuelMetric},
   setup() {
     const router = useRouter()
     const route = useRoute()
@@ -856,6 +800,8 @@ export default {
     // 页面状态分成记录列表、洞察面板、图表报表和弹窗表单四块。
     const loading = ref(false)
     const submitting = ref(false)
+    const attachmentUploading = ref(false)
+    const recordFormBusy = computed(() => submitting.value || attachmentUploading.value)
     const total = ref(0)
     const pagedRecords = ref([])
     const vehicleStats = ref([])
@@ -1065,9 +1011,28 @@ export default {
     const activeVehicleStat = computed(() => (
       vehicleStats.value.find((item) => item.vehicleName === activeConsumptionVehicleName.value) || null
     ))
-    const activeVehicleAverageConsumption = computed(() => (
-      Number(activeVehicleStat.value?.averageConsumption ?? summary.averageConsumption ?? 0)
-    ))
+    const vehicleEnergyTypes = computed(() => {
+      const types = new Map(fuelVehicles.value.map((vehicle) => [vehicle.vehicleName, new Set([vehicle.energyType])]))
+      for (const record of [...recentRecords.value, ...pagedRecords.value]) {
+        if (!types.has(record.vehicleName)) types.set(record.vehicleName, new Set())
+        types.get(record.vehicleName).add(record.fuelType === 'ELECTRIC' ? 'ELECTRIC' : 'FUEL')
+      }
+      return types
+    })
+    const getVehicleEnergyType = (name) => {
+      const types = vehicleEnergyTypes.value.get(name)
+      return types?.size === 1 ? types.values().next().value : ''
+    }
+    const aggregateEnergy = computed(() => {
+      const types = new Set(vehicleStats.value.map((item) => getVehicleEnergyType(item.vehicleName)))
+      const type = types.values().next().value
+      return types.size === 1 && type ? getFuelDisplay(type) : null
+    })
+    const headlineEnergy = computed(() => getFuelDisplay(latestConsumptionRecord.value?.fuelType))
+    const activeVehicleAverageConsumption = computed(() => {
+      if (!getVehicleEnergyType(activeConsumptionVehicleName.value)) return null
+      return Number(activeVehicleStat.value?.averageConsumption ?? 0)
+    })
     const fuelPriceExtraItems = computed(() => ([
       {label: '数据来源', value: latestFuelPrices.dataSource || '等待查询'},
       {
@@ -1167,33 +1132,12 @@ export default {
     )
 
     const formatCurrency = (value) => `¥${Number(value || 0).toFixed(2)}`
-    const formatDateTime = (value) => value ? `${value}`.replace('T', ' ').slice(0, 16) : '-'
-    const formatRecordConsumption = (record) => {
-      if (record.fuelConsumption != null) return formatConsumption(record.fuelConsumption)
-      if (!record.lastRecordKnown) return '记录不连续'
-      return record.fillType === 'PARTIAL' ? '待下次加满计算' : '暂无完整周期'
-    }
-    const formatConsumption = (value) => value ? `${Number(value).toFixed(2)} L/100km` : '-'
+    const formatDateTime = (value) => value ? String(value).replace('T', ' ').slice(0, 16) : '-'
     const formatFuelTypeText = (value) => (
       value === 'ELECTRIC'
         ? '交流 / 直流充电'
         : (fuelTypeOptions.find((item) => item.value === value)?.label || value || '-')
     )
-    const formatFillTypeText = (value) => fillTypeOptions.find((item) => item.value === value)?.label || value || '-'
-
-    const getConsumptionLevel = (value) => {
-      if (!value) {
-        return 'none'
-      }
-      if (value <= 6.5) {
-        return 'low'
-      }
-      if (value <= 9) {
-        return 'medium'
-      }
-      return 'high'
-    }
-
     const applyLatestPrices = (payload = {}) => {
       latestFuelPrices.publishDate = payload.publishDate || payload.updateTime || ''
       latestFuelPrices.nextAdjustTime = payload.nextAdjustTime || payload.nextAdjustDate || ''
@@ -1215,6 +1159,7 @@ export default {
 
     const priceRequests = createLatestRequestGuard()
     const recordListRequests = createLatestRequestGuard()
+    const statisticsRequests = createLatestRequestGuard()
     const vehicleRequests = createLatestRequestGuard()
     const recordDetailRequests = createLatestRequestGuard()
     const loadLatestFuelPrices = async () => {
@@ -1280,72 +1225,53 @@ export default {
       }
     }
 
-    const loadRecords = async () => {
+    const loadRecordPage = async () => {
       const isCurrent = recordListRequests.start()
       loading.value = true
       try {
-        const listRes = await listFuelRecords({
-          pageNo: query.pageNo,
-          pageSize: query.pageSize
-        })
+        const response = await listFuelRecords({pageNo: query.pageNo, pageSize: query.pageSize})
         if (!isCurrent()) return
-        const payload = unwrapResponse(listRes) || {}
-        const rawList = Array.isArray(payload)
-          ? payload
-          : (payload.list || payload.records || payload.rows || [])
-        const normalizedList = rawList.map((item) => normalizeRecord(item))
-        pagedRecords.value = normalizedList
-        total.value = Number(payload.total ?? payload.count ?? normalizedList.length ?? 0)
-
-        try {
-          const summaryRes = await getFuelSummary()
-          if (!isCurrent()) return
-          const summaryPayload = unwrapResponse(summaryRes) || {}
-          summary.totalAmount = Number(summaryPayload.totalPaidAmount ?? summaryPayload.discountedAmount ?? summaryPayload.totalAmount ?? 0)
-          summary.totalDiscountAmount = Number(summaryPayload.totalDiscountAmount ?? 0)
-          summary.totalFuelVolume = Number(summaryPayload.totalFuelVolume ?? 0)
-          summary.averageUnitPrice = Number(summaryPayload.averageUnitPrice ?? 0)
-          summary.averageConsumption = Number(summaryPayload.averageConsumption ?? 0)
-          summary.currentMonthAmount = Number(summaryPayload.currentMonthAmount ?? 0)
-          vehicleStats.value = Array.isArray(summaryPayload.vehicleStats) ? summaryPayload.vehicleStats : buildVehicleStats(normalizedList)
-          recentRecords.value = Array.isArray(summaryPayload.recentRecords)
-            ? summaryPayload.recentRecords.map((item) => normalizeRecord(item))
-            : buildRecentRecords(normalizedList)
-          syncSelectedVehicle()
-        } catch (error) {
-          if (!isCurrent()) return
-          vehicleStats.value = buildVehicleStats(normalizedList)
-          recentRecords.value = buildRecentRecords(normalizedList)
-          syncSelectedVehicle()
-        }
-
-        try {
-          const reportRes = await getFuelReports()
-          if (!isCurrent()) return
-          applyReports(unwrapResponse(reportRes) || {})
-        } catch (error) {
-          if (!isCurrent()) return
-          applyReports({})
+        const payload = unwrapResponse(response) || {}
+        const list = Array.isArray(payload) ? payload : (payload.list || payload.records || payload.rows || [])
+        pagedRecords.value = list.map((item) => normalizeRecord(item))
+        total.value = Number(payload.total ?? payload.count ?? list.length)
+        if (!list.length && query.pageNo > totalPages.value) {
+          query.pageNo = totalPages.value
+          await loadRecordPage()
         }
       } catch (error) {
         if (!isCurrent()) return
         pagedRecords.value = []
         total.value = 0
-        vehicleStats.value = []
-        recentRecords.value = []
-        monthlyFuelReport.value = []
-        yearlyCostReport.value = []
-        summary.totalAmount = 0
-        summary.totalDiscountAmount = 0
-        summary.totalFuelVolume = 0
-        summary.averageUnitPrice = 0
-        summary.averageConsumption = 0
-        summary.currentMonthAmount = 0
         alert(error?.response?.data?.message || '加载油耗统计数据失败')
       } finally {
         if (isCurrent()) loading.value = false
       }
     }
+
+    const refreshStatistics = async (pageRequest) => {
+      const isCurrent = statisticsRequests.start()
+      const [summaryResult, reportResult] = await Promise.allSettled([
+        getFuelSummary().then(unwrapResponse), getFuelReports().then(unwrapResponse), pageRequest
+      ])
+      if (!isCurrent()) return
+
+      const payload = summaryResult.status === 'fulfilled' ? summaryResult.value || {} : {}
+      summary.totalAmount = Number(payload.totalPaidAmount ?? payload.discountedAmount ?? payload.totalAmount ?? 0)
+      summary.totalDiscountAmount = Number(payload.totalDiscountAmount ?? 0)
+      summary.totalFuelVolume = Number(payload.totalFuelVolume ?? 0)
+      summary.averageUnitPrice = Number(payload.averageUnitPrice ?? 0)
+      summary.averageConsumption = Number(payload.averageConsumption ?? 0)
+      summary.currentMonthAmount = Number(payload.currentMonthAmount ?? 0)
+      vehicleStats.value = Array.isArray(payload.vehicleStats) ? payload.vehicleStats : buildVehicleStats(pagedRecords.value)
+      recentRecords.value = Array.isArray(payload.recentRecords)
+        ? payload.recentRecords.map((item) => normalizeRecord(item))
+        : buildRecentRecords(pagedRecords.value)
+      syncSelectedVehicle()
+      applyReports(reportResult.status === 'fulfilled' ? reportResult.value || {} : {})
+    }
+
+    const loadRecords = () => refreshStatistics(loadRecordPage())
 
     const loadFuelVehicles = async () => {
       const isCurrent = vehicleRequests.start()
@@ -1424,6 +1350,8 @@ export default {
     }
 
     const openCreateDialog = () => {
+      if (recordFormBusy.value) return
+      if (form.attachments.some((item) => item._pending)) discardPendingAttachments(form.attachments)
       dialogMode.value = 'create'
       editingId.value = ''
       resetForm()
@@ -1431,6 +1359,8 @@ export default {
     }
 
     const openEditDialog = (item) => {
+      if (recordFormBusy.value) return
+      if (form.attachments.some((item) => item._pending)) discardPendingAttachments(form.attachments)
       recordDetailRequests.invalidate()
       showDetailDialog.value = false
       dialogMode.value = 'edit'
@@ -1464,9 +1394,8 @@ export default {
     }, {immediate: true})
 
     const closeDialog = () => {
-      if (submitting.value) {
-        return
-      }
+      if (recordFormBusy.value) return
+      if (form.attachments.some((item) => item._pending)) discardPendingAttachments(form.attachments)
       showDialog.value = false
       resetForm()
     }
@@ -1578,7 +1507,7 @@ export default {
         fuelTime: form.fuelTime,
         odometerKm: Number(form.odometerKm || 0),
         fuelVolume,
-        machineUnitPrice: Number(form.machineUnitPrice || 0),
+        machineUnitPrice: form.machineUnitPrice === '' ? null : Number(form.machineUnitPrice),
         totalAmount: calculatedMachineAmount.value,
         discountAmount: calculatedDiscountAmount.value,
         discountedAmount: actualPaidAmount.value,
@@ -1594,39 +1523,10 @@ export default {
     }
 
     const submitDialog = async () => {
-      if (!form.vehicleName) {
-        alert('请输入车辆名称')
-        return
-      }
-      if (!form.fuelTime) {
-        alert(`请选择${energyFieldLabels.value.time}`)
-        return
-      }
-      if (!form.odometerKm) {
-        alert('请输入当前里程')
-        return
-      }
-      if (!form.fuelVolume) {
-        alert(`请输入${energyFieldLabels.value.volume}`)
-        return
-      }
-      if (!form.machineUnitPrice) {
-        alert(`请输入${energyFieldLabels.value.machineUnitPrice}`)
-        return
-      }
-      if (!calculatedMachineAmount.value) {
-        alert(`请输入${energyFieldLabels.value.totalAmount}`)
-        return
-      }
-      if (form.discountedAmount === '' || form.discountedAmount === null || Number(form.discountedAmount) < 0) {
-        alert('请输入实付金额')
-        return
-      }
-      if (actualPaidAmount.value > calculatedMachineAmount.value) {
-        alert('实付金额不能大于机显金额')
-        return
-      }
-      if (submitting.value) {
+      if (recordFormBusy.value) return
+      const error = validateFuelRecord(form, {dateField: 'fuelTime'})
+      if (error) {
+        alert(error)
         return
       }
 
@@ -1669,12 +1569,12 @@ export default {
         return
       }
       query.pageNo = nextPage
-      loadRecords()
+      loadRecordPage()
     }
 
     const handlePageSizeChange = () => {
       query.pageNo = 1
-      loadRecords()
+      loadRecordPage()
     }
 
     const goBack = () => {
@@ -1762,13 +1662,17 @@ export default {
       formatNumber,
       formatCurrency,
       formatDateTime,
-      formatConsumption,
+      getFuelDisplay,
+      aggregateEnergy,
+      headlineEnergy,
+      getVehicleEnergyType,
       formatRecordConsumption,
       formatFuelTypeText,
-      formatFillTypeText,
       formatVehicleEnergyText: (value) => value === 'ELECTRIC' ? '新能源' : '燃油车',
       getConsumptionLevel,
       getBarWidth,
+      recordFormBusy,
+      attachmentUploading,
       switchConsumptionVehicle,
       changePage,
       handlePageSizeChange,
@@ -2499,6 +2403,10 @@ export default {
   letter-spacing: -0.01em;
 }
 
+.analytics-chart-grid > .is-full-width {
+  grid-column: 1 / -1;
+}
+
 .analytics-chart-grid {
   position: relative;
   z-index: 1;
@@ -3122,36 +3030,6 @@ export default {
   margin-bottom: 16px;
 }
 
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.detail-grid p {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--theme-surface-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.detail-grid span {
-  font-size: 12px;
-  color: var(--theme-text-muted);
-}
-
-.detail-grid strong {
-  line-height: 1.5;
-  word-break: break-word;
-}
-
-.detail-grid .wide {
-  grid-column: 1 / -1;
-}
-
 .mobile-detail-hint {
   display: inline-flex;
   align-items: center;
@@ -3197,10 +3075,6 @@ export default {
 
   .analytics-chart-grid {
     grid-template-columns: 1fr;
-  }
-
-  .detail-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3427,8 +3301,7 @@ export default {
   }
 
   .summary-grid,
-  .form-inline-grid,
-  .detail-grid {
+  .form-inline-grid {
     grid-template-columns: 1fr;
   }
 

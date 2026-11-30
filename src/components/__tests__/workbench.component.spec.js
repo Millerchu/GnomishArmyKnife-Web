@@ -114,7 +114,8 @@ it('移动整理态删除只改草稿，完成后保存顺序和删除结果', a
   await wrapper.get('[aria-pressed]').trigger('click'); await flushPromises()
   const saved = JSON.parse(localStorage.getItem(`${WORKBENCH_GRID_KEY}:1`))
   expect(saved.cards.map(card => card.id)).toEqual(['todo', 'workLog', 'bills', 'health', 'fuel', 'knowledge', 'aiSubscriptions'])
-  expect(saved.cards.find(card => card.id === 'workLog')).toMatchObject({x: 0, y: 0})
+  expect(saved.cards.find(card => card.id === 'bills')).toMatchObject({x: 0, y: 0})
+  expect(saved.cards.find(card => card.id === 'workLog')).toMatchObject({x: 0, y: 4})
   expect(saved.cards.filter(card => card.hidden).map(card => card.id)).toEqual(['health'])
   expect(wrapper.find('[data-card=health]').exists()).toBe(false)
   const restored = panel(); await flushPromises()
@@ -147,7 +148,7 @@ it('移动账单和健康默认折叠，标题可展开，待办保持展开', a
   await wrapper.get('[aria-label="展开本月账单"]').trigger('click')
   expect(wrapper.get('[data-card=bills] .wb-card-content').isVisible()).toBe(true)
 })
-it('沿用 home_tool_custom_order，拖拽保存原键并保留当前不可见的历史键', async () => {
+it('拖拽保存至账号排序键，保留当前不可见的历史应用键', async () => {
   localStorage.setItem('home_tool_custom_order', JSON.stringify(['health-record', 'todo-list', 'old-ungranted']))
   getCurrentUserAccessibleApps.mockResolvedValue(response({grantedFeatureCodes: ['APP_TODO_LIST', 'APP_HEALTH_RECORD']}))
   const wrapper = render(Harness); await flushPromises()
@@ -155,7 +156,7 @@ it('沿用 home_tool_custom_order，拖拽保存原键并保留当前不可见�
   const buttons = wrapper.findAll('.tool-item')
   await buttons[0].trigger('dragstart'); await buttons[1].trigger('drop')
   expect(JSON.parse(localStorage.getItem('home_tool_custom_order:1'))).toEqual(['todo-list', 'health-record', 'old-ungranted'])
-  expect(JSON.parse(localStorage.getItem('home_tool_custom_order'))).toEqual(['health-record', 'todo-list', 'old-ungranted'])
+  expect(localStorage.getItem('home_tool_custom_order')).toBeNull()
 })
 it('应用坞默认只展示一行，可通过按钮展示全部，移动禁拖拽', async () => {
   const makeTools = count => Array.from({length: count}, (_, i) => ({key: `app-${i}`, name: `应用${i + 1}`, iconType: 'TEXT'}))
@@ -274,7 +275,7 @@ it('三个偏好迁移到用户键，切换账号后重读各自布局、坞折�
   const wrapper = render(Harness); await flushPromises()
   Object.entries(legacy).forEach(([key, value]) => {
     expect(localStorage.getItem(`${key}:1`)).toBe(value)
-    expect(localStorage.getItem(key)).toBe(value)
+    expect(localStorage.getItem(key)).toBeNull()
   })
   expect(wrapper.find('[data-card=health]').exists()).toBe(false)
   localStorage.setItem(`${WORKBENCH_LAYOUT_KEY}:2`, JSON.stringify({hidden: ['todo']}))
@@ -288,7 +289,7 @@ it('三个偏好迁移到用户键，切换账号后重读各自布局、坞折�
   expect(wrapper.find('[data-card=todo]').exists()).toBe(true)
   expect(wrapper.find('[data-card=health]').exists()).toBe(false)
   expect(wrapper.findAll('.tool-name').map(item => item.text())).toEqual(['健康', '待办列表'])
-  Object.entries(legacy).forEach(([key, value]) => expect(localStorage.getItem(key)).toBe(value))
+  Object.keys(legacy).forEach(key => expect(localStorage.getItem(key)).toBeNull())
 })
 it('仅 token 变化也重读当前账号的三个偏好，无 id 写回旧键', async () => {
   getCurrentUserAccessibleApps.mockResolvedValue(response({userId: '1', grantedFeatureCodes: ['APP_TODO_LIST', 'APP_HEALTH_RECORD'], apps: [], permissionSource: 'BACKEND'}))

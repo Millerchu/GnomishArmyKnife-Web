@@ -1,6 +1,6 @@
-import {readUserStorage} from './workbenchStorage.js'
+import {readUserStorage, WORKBENCH_LAYOUT_KEY} from './workbenchStorage.js'
 
-export const WORKBENCH_LAYOUT_KEY = 'gak_workbench_layout_v1'
+export {WORKBENCH_LAYOUT_KEY}
 export const WORKBENCH_CARDS = [
   {key: 'todo', title: '今日待办', featureCode: 'APP_TODO_LIST', createType: 'TODO_ITEM', createLabel: '新增待办'},
   {key: 'workLog', title: '工作日志', featureCode: 'APP_WORK_LOG', createType: 'WORK_LOG', createLabel: '写今日日志'},

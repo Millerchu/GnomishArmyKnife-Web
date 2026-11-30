@@ -95,7 +95,7 @@ Round1 移除了扩大 scrollWidth 的 `.wb-desktop-grid {margin:-14px}`，用�
 - **已有记录**：`applyWorkbenchPayload` 宽松解析并覆盖网格缓存及两个坞键，广播偏好变化供共享排序和坞重读，不触发认证/权限刷新或循环 PUT。即使 payload=null 或未知 schema，也保留原 version，使用合法默认布局；不误作首次上传。
 - **GET 失败/离线**：保留并渲染本地布局，显示「暂未与服务器同步，已使用本机布局」。允许继续整理。未知版本的首次 PUT 仍用数字 0，若云端已有记录，由后端 409 阻止盲写。
 
-缓存仍使用 `gak_workbench_grid_v2:<userId>`、`gak_workbench_dock_collapsed_v1:<userId>`、`home_tool_custom_order:<userId>`。一期三项和无后缀旧键沿用②的一次性迁移，不删除旧键。新增 `gak_workbench_sync_v1:<userId>` 保存 `{uploaded, version, pending}`；pending 时另带 `pendingCards` 布尔值。uploaded 表示已知云端版本大于 0；pending 表示有未确认上传的缓存。标记、payload 和日志均不包含 token 或认证信息。旧的 pending 标记未携带来源时按包含卡片修改保护。
+缓存使用 `gak_workbench_grid_v2:<userId>`、`gak_workbench_dock_collapsed_v1:<userId>`、`home_tool_custom_order:<userId>`。浏览器首次读取账号偏好时，如果尚无任何账号偏好键，则将无后缀旧键整组迁移到该账号并删除原键。如果浏览器已有账号偏好，清理无法确认归属的无后缀残留。同步标记 `gak_workbench_sync_v1:<userId>` 保存 `{uploaded, version, pending}`，pending 时另带 `pendingCards` 布尔值。uploaded 表示已知云端版本大于 0，pending 表示有未确认上传的缓存。标记、payload 和日志均不包含 token 或认证信息。旧的 pending 标记未携带来源时按包含卡片修改保护。
 
 ### 完成、冲突与离线重试规则
 
@@ -115,7 +115,7 @@ Round1 移除了扩大 scrollWidth 的 `.wb-desktop-grid {margin:-14px}`，用�
 
 ### 坞、多设备与账号切换
 
-坞折叠和图标顺序即时写本地并生效，取消卡片整理不回滚坞；整理期间坞不后台 PUT，完成时一并提交，取消后可继续同步坞。非整理态坞变化使用 800ms 防抖 PUT 整份文档；历史未授权图标键保留。若已有待同步卡片，坞操作触发的重试也使用卡片冲突保护。写入串行，PUT 在途继续修改坞时以 revision 保留最新坞，采用新 version 后再防抖补交；GET 在途修改坞也不会回滚即时值。
+坞折叠和图标顺序即时写本地并生效，取消卡片整理不回滚坞；整理期间坞不后台 PUT，完成时一并提交，取消后可继续同步坞。非整理态坞变化使用 800ms 防抖 PUT 整份文档；历史未授权图标键保留。若已有待同步卡片，坞操作触发的重试也使用卡片冲突保护。同账号重新进入工作台时，先等待旧实例的 PUT 完成，再用确认版本和最新缓存加载与整理。PUT 在途修改应用坞时保留最新即时值，采用新 version 后再补交。GET 在途修改坞也保留即时值。
 
 进入页面、`window.focus` 和 `visibilitychange` 变为 visible 时 GET，后两者共用至少 5 秒节流。整理中只提示云端有更新，不覆盖草稿，也不推进本次提交基准，完成时仍由 409 仲裁。不做轮询、WebSocket 或布局 SSE。卸载移除事件和坞计时器，忽略在途 GET；已提交的 PUT 按本轮 L2 规则持久化，切换身份后的旧结果丢弃。
 

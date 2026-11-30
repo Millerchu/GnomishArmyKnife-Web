@@ -5,6 +5,7 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import KnowledgeBase from '../KnowledgeBase.vue'
+import {discardPendingAttachments, uploadAttachment} from '@/api/attachment'
 import {
   createKnowledgeEntry,
   getKnowledgeEntryDetail,
@@ -37,6 +38,12 @@ function createMemoryStorage() {
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({push: vi.fn()})
+}))
+
+vi.mock('@/api/attachment', () => ({
+  discardPendingAttachments: vi.fn(),
+  getAttachmentBlob: vi.fn(),
+  uploadAttachment: vi.fn()
 }))
 
 vi.mock('@/api/knowledgeBase', () => ({
@@ -137,6 +144,72 @@ describe('KnowledgeBase MacDialog review flow', () => {
     expect(panel).not.toBeNull()
     expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
   })
+
+  it('列表快捷审核使用空备注，详情审核仍使用详情自己的备注', async () => {
+    const anotherEntry = {...pendingEntry, id: 28, title: '另一条待审核经验'}
+    listKnowledgeEntries.mockImplementation(async ({view}) => buildApiResponse({
+      list: view === 'pending-review' ? [anotherEntry] : [],
+      total: view === 'pending-review' ? 1 : 0
+    }))
+    publishKnowledgeEntry.mockResolvedValue(buildApiResponse({}))
+    const wrapper = await openPendingDetail()
+    wrapper.vm.reviewForm.reviewRemark = '只属于详情条目'
+    await nextTick()
+    document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.minimize').click()
+    await nextTick()
+
+    await wrapper.get('.admin-panel .approve').trigger('click')
+    await flushPromises()
+
+    expect(publishKnowledgeEntry).toHaveBeenNthCalledWith(1, 28, {reviewRemark: ''})
+    expect(wrapper.vm.reviewForm.reviewRemark).toBe('只属于详情条目')
+    document.querySelector('.mac-dialog-minimized').click()
+    await nextTick()
+    document.querySelector('.knowledge-entry-detail-dialog .review-box .approve').click()
+    await flushPromises()
+    expect(publishKnowledgeEntry).toHaveBeenNthCalledWith(2, 18, {reviewRemark: '只属于详情条目'})
+  })
+})
+
+describe('KnowledgeBase pagination', () => {
+  it('三个列表独立翻页，审核后回到仍存在的末页', async () => {
+    let pendingTotal = 21
+    listKnowledgeEntries.mockImplementation(async ({view, pageNo, pageSize}) => {
+      const total = view === 'pending-review' ? pendingTotal : pageSize + 1
+      return buildApiResponse({
+        total,
+        list: pageNo > Math.ceil(total / pageSize) ? [] : [{...pendingEntry, title: `${view} page ${pageNo}`}]
+      })
+    })
+    publishKnowledgeEntry.mockImplementation(async () => {
+      pendingTotal = 20
+      return buildApiResponse({})
+    })
+    const wrapper = await openPendingDetail()
+    wrapper.vm.closeDetailDialog()
+
+    const pages = [
+      ['公共经验库分页', 'published', 12],
+      ['我的投稿分页', 'my-submissions', 20],
+      ['待审核投稿分页', 'pending-review', 20]
+    ]
+    for (const [label, view, pageSize] of pages) {
+      const nav = wrapper.get(`nav[aria-label="${label}"]`)
+      expect(nav.findAll('button')[0].element.disabled).toBe(true)
+      await nav.findAll('button')[1].trigger('click')
+      await flushPromises()
+      expect(listKnowledgeEntries).toHaveBeenLastCalledWith({view, pageNo: 2, pageSize})
+      expect(nav.text()).toContain('第 2 / 2 页')
+      expect(nav.findAll('button')[1].element.disabled).toBe(true)
+    }
+
+    await wrapper.get('.admin-panel .approve').trigger('click')
+    await flushPromises()
+    expect(listKnowledgeEntries.mock.calls.filter(([params]) => params.view === 'pending-review').map(([params]) => params.pageNo))
+      .toEqual([1, 2, 2, 1])
+    expect(wrapper.find('nav[aria-label="待审核投稿分页"]').exists()).toBe(false)
+    expect(wrapper.get('nav[aria-label="我的投稿分页"]').text()).toContain('第 2 / 2 页')
+  })
 })
 
 describe('KnowledgeBase MacDialog edit flow', () => {
@@ -182,5 +255,39 @@ describe('KnowledgeBase MacDialog edit flow', () => {
     expect(wrapper.vm.submitting).toBe(false)
     expect(panel).not.toBeNull()
     expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
+  })
+
+  it('上传时阻止保存和关闭，放弃编辑时清理新上传草稿', async () => {
+    let finishUpload
+    uploadAttachment.mockReturnValue(new Promise((resolve) => { finishUpload = resolve }))
+    const wrapper = await openPendingDetail()
+    wrapper.vm.closeDetailDialog()
+    wrapper.vm.openEditDialog({id: 18, attachments: [{id: 'attached', originalFileName: '已绑定.txt'}]})
+    await nextTick()
+
+    const panel = document.querySelector('.knowledge-entry-dialog')
+    const input = panel.querySelector('input[type="file"]')
+    Object.defineProperty(input, 'files', {value: [new File(['image'], '新截图.png', {type: 'image/png'})]})
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await nextTick()
+    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
+    await wrapper.vm.submitEditDialog()
+    wrapper.vm.closeEditDialog()
+    expect(wrapper.vm.showEditDialog).toBe(true)
+
+    finishUpload(buildApiResponse({id: 'pending', originalFileName: '新截图.png'}))
+    await flushPromises()
+    expect(panel.querySelector('button[type="submit"]').disabled).toBe(false)
+    panel.querySelector('.mac-window-dot.close').click()
+    await nextTick()
+    document.querySelector('.mac-dialog-confirm-discard').click()
+    await nextTick()
+
+    expect(discardPendingAttachments).toHaveBeenLastCalledWith([
+      expect.objectContaining({id: 'attached'}),
+      expect.objectContaining({id: 'pending', _pending: true})
+    ])
+    expect(wrapper.vm.showEditDialog).toBe(false)
   })
 })

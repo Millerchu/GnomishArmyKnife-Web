@@ -86,23 +86,7 @@
             <article v-for="item in apps" :key="item.id" class="table-row" role="row">
               <div class="cell app-cell" role="cell" data-label="应用">
                 <div class="app-icon" :class="previewClassName(item.iconType)">
-                  <AuthenticatedImage
-                    v-if="item.iconType === 'UPLOAD' && item.iconAttachmentId"
-                    :attachment-id="item.iconAttachmentId"
-                    :alt="item.name"
-                  />
-                  <AppIconImage
-                    v-else-if="usesImageIcon(item.iconType) && item.iconUrl"
-                    :src="item.iconUrl"
-                    :alt="item.name"
-                    :chroma-key="item.iconChromaKey"
-                  />
-                  <span
-                    v-else-if="item.iconType === 'PRESET'"
-                    class="preset-svg"
-                    v-html="getPresetIconSvg(item.iconPreset)"
-                  ></span>
-                  <span v-else>{{ item.iconText || buildAppIconText(item.name) }}</span>
+                  <SystemAppIcon :app="item" />
                 </div>
                 <div class="app-main">
                   <strong>{{ item.name }}</strong>
@@ -194,23 +178,7 @@
 
         <div class="preview-card">
           <div class="preview-icon" :class="previewClassName(form.iconType)">
-            <AuthenticatedImage
-              v-if="form.iconType === 'UPLOAD' && form.iconAttachmentId"
-              :attachment-id="form.iconAttachmentId"
-              :alt="form.name || '应用图标'"
-            />
-            <AppIconImage
-              v-else-if="usesImageIcon(form.iconType) && form.iconUrl"
-              :src="form.iconUrl"
-              :alt="form.name || '应用图标'"
-              :chroma-key="form.iconChromaKey"
-            />
-            <span
-              v-else-if="form.iconType === 'PRESET'"
-              class="preset-svg"
-              v-html="getPresetIconSvg(form.iconPreset)"
-            ></span>
-            <span v-else>{{ form.iconText || buildAppIconText(form.name) }}</span>
+            <SystemAppIcon :app="form" />
           </div>
           <div class="preview-main">
             <strong>{{ form.name || '未命名应用' }}</strong>
@@ -366,9 +334,8 @@ import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import AppIconImage from '@/components/AppIconImage.vue'
+import SystemAppIcon from '@/components/SystemAppIcon.vue'
 import MacDialog from '@/components/MacDialog.vue'
-import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import {
   createSystemApp,
   listSystemApps,
@@ -377,7 +344,7 @@ import {
 } from '@/api/appManagement'
 import {uploadAttachment} from '@/api/attachment'
 import {resolveGenericAppIcon} from '@/constants/appIconAssets'
-import {APP_PRESET_ICONS, getPresetIconSvg} from '@/constants/appIconLibrary'
+import {APP_PRESET_ICONS} from '@/constants/appIconLibrary'
 import {
   APP_DATA_SOURCE_OPTIONS,
   APP_ENCRYPTION_MODE_OPTIONS,
@@ -488,8 +455,7 @@ export default {
   name: 'AppManagement',
   components: {
     AppPageHeader,
-    AppIconImage,
-    AuthenticatedImage,
+    SystemAppIcon,
     MacDialog
   },
   setup() {
@@ -828,9 +794,6 @@ export default {
       enabledCount,
       confidentialCount,
       iconFileInput,
-      buildAppIconText,
-      getPresetIconSvg,
-      usesImageIcon,
       previewClassName,
       formatSecurityLevel,
       formatDataSourceMode,
@@ -1150,18 +1113,6 @@ export default {
 .preview-icon.is-preset,
 .preset-preview {
   color: #fff;
-}
-
-.app-icon img,
-.preview-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.preset-svg :deep(svg) {
-  width: 28px;
-  height: 28px;
 }
 
 .app-main,

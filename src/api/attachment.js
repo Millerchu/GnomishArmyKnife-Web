@@ -1,4 +1,5 @@
 import request from '@/api/request'
+import {downloadBlob} from '@/utils/downloadBlob'
 
 export function uploadAttachment(file, usageType, onUploadProgress) {
   const formData = new FormData()
@@ -13,6 +14,11 @@ export function uploadAttachment(file, usageType, onUploadProgress) {
 
 export function deleteAttachment(attachmentId) {
   return request.delete(`/attachments/${attachmentId}`)
+}
+
+export function discardPendingAttachments(attachments) {
+  const pending = attachments.filter(({id, _pending}) => _pending && id != null && id !== '')
+  return Promise.allSettled(pending.map(({id}) => deleteAttachment(id)))
 }
 
 export function getMyAvatarAttachments() {
@@ -33,10 +39,5 @@ export function getAttachmentBlob(attachmentId, thumbnail = false) {
 
 export async function downloadAttachment(attachment) {
   const response = await getAttachmentBlob(attachment.id, false)
-  const url = URL.createObjectURL(response.data)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = attachment.originalFileName || 'attachment'
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadBlob(response.data, attachment.originalFileName || 'attachment')
 }

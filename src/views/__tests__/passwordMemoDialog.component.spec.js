@@ -56,11 +56,13 @@ function buildApiResponse(payload) {
 }
 
 function createDeferred() {
+  let resolvePromise
   let rejectPromise
   const promise = new Promise((resolve, reject) => {
+    resolvePromise = resolve
     rejectPromise = reject
   })
-  return {promise, reject: rejectPromise}
+  return {promise, resolve: resolvePromise, reject: rejectPromise}
 }
 
 beforeEach(() => {
@@ -92,6 +94,38 @@ afterEach(() => {
 })
 
 describe('PasswordMemo MacDialog integration', () => {
+  it('records the initial edit form after details load and detects only later edits', async () => {
+    const detail = {id: 7, category: '工作', siteName: 'GitHub', siteUrl: 'https://github.com', username: 'gnome'}
+    const loading = createDeferred()
+    getPasswordMemoDetail.mockReturnValueOnce(loading.promise)
+    const wrapper = mount(PasswordMemo, {
+      attachTo: document.body,
+      global: {stubs: {transition: true}}
+    })
+    mountedWrappers.push(wrapper)
+    await flushPromises()
+
+    const opening = wrapper.vm.openEditDialog(detail)
+    await nextTick()
+    expect(document.getElementById('password-memo-edit-dialog-form').hasAttribute('inert')).toBe(true)
+    loading.resolve(buildApiResponse(detail))
+    await opening
+    await flushPromises()
+    document.querySelector('.password-memo-edit-dialog .mac-window-dot.close').click()
+    await flushPromises()
+    expect(wrapper.vm.showEditDialog).toBe(false)
+    expect(document.querySelector('.mac-dialog-confirm-card')).toBeNull()
+
+    await wrapper.vm.openEditDialog(detail)
+    await flushPromises()
+    wrapper.vm.form.siteName = 'GitHub Enterprise'
+    await nextTick()
+    document.querySelector('.password-memo-edit-dialog .mac-window-dot.close').click()
+    await flushPromises()
+    expect(wrapper.vm.showEditDialog).toBe(true)
+    expect(document.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
+  })
+
   it('从数据字典加载类别并用于列表筛选', async () => {
     const wrapper = mount(PasswordMemo, {
       attachTo: document.body,

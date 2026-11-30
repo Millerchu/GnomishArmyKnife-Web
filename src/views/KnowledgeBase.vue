@@ -1,7 +1,7 @@
 <template>
   <div class="knowledge-base-page standard-app-page">
     <AppPageHeader title="经验库" @back="goBack">
-      <span>公共条目 {{ publishedTotal }}</span>
+      <span>公共条目 {{ publishedPage.total }}</span>
       <span>推荐 {{ highlightEntries.length }}</span>
       <span>{{ isAdmin ? '管理员审核视图' : '投稿审核制' }}</span>
     </AppPageHeader>
@@ -44,19 +44,19 @@
           <p class="panel-tip">所有登录用户都能浏览这里的已发布条目。普通用户的新增会先进入待审核队列。</p>
         </div>
         <div class="panel-actions">
-          <button class="action-btn" :disabled="submitting" @click="openCreateDialog">
+          <button class="action-btn" :disabled="editLocked" @click="openCreateDialog">
             {{ isAdmin ? '新增并发布' : '投稿经验' }}
           </button>
-          <button class="ghost-btn" :disabled="publishedLoading" @click="loadPublishedEntries">
-            {{ publishedLoading ? '刷新中...' : '刷新公共库' }}
+          <button class="ghost-btn" :disabled="publishedPage.loading" @click="loadEntryPage(publishedPage)">
+            {{ publishedPage.loading ? '刷新中...' : '刷新公共库' }}
           </button>
         </div>
       </div>
 
-      <div v-if="publishedLoading && !publishedEntries.length" class="empty-state">公共经验加载中...</div>
+      <div v-if="publishedPage.loading && !publishedPage.entries.length" class="empty-state">公共经验加载中...</div>
       <template v-else>
-        <div v-if="publishedEntries.length" class="entry-list">
-          <article v-for="item in publishedEntries" :key="item.id" class="entry-row">
+        <div v-if="publishedPage.entries.length" class="entry-list">
+          <article v-for="item in publishedPage.entries" :key="item.id" class="entry-row">
             <div class="entry-row-main">
               <div class="entry-row-title">
                 <h3 class="entry-title">{{ item.title }}</h3>
@@ -82,6 +82,7 @@
         </div>
         <div v-else class="empty-state">当前还没有已发布经验。</div>
       </template>
+      <KnowledgeEntryPagination label="公共经验库分页" v-bind="paginationProps(publishedPage)" @change="loadEntryPage(publishedPage, $event)" />
     </section>
 
     <section class="app-card panel-section">
@@ -90,14 +91,14 @@
           <h2 class="panel-title">我的投稿</h2>
           <p class="panel-tip">这里会保留你提交过的待审核、已驳回和已发布条目，方便继续补充和修改。</p>
         </div>
-        <button class="ghost-btn" :disabled="submissionLoading" @click="loadMySubmissions">
-          {{ submissionLoading ? '刷新中...' : '刷新投稿' }}
+        <button class="ghost-btn" :disabled="submissionPage.loading" @click="loadEntryPage(submissionPage)">
+          {{ submissionPage.loading ? '刷新中...' : '刷新投稿' }}
         </button>
       </div>
 
-      <div v-if="submissionLoading && !mySubmissionEntries.length" class="empty-state">投稿记录加载中...</div>
-      <div v-else-if="mySubmissionEntries.length" class="entry-list">
-        <article v-for="item in mySubmissionEntries" :key="item.id" class="entry-row">
+      <div v-if="submissionPage.loading && !submissionPage.entries.length" class="empty-state">投稿记录加载中...</div>
+      <div v-else-if="submissionPage.entries.length" class="entry-list">
+        <article v-for="item in submissionPage.entries" :key="item.id" class="entry-row">
           <div class="entry-row-main">
             <div class="entry-row-title">
               <h3 class="entry-title">{{ item.title }}</h3>
@@ -121,6 +122,7 @@
         </article>
       </div>
       <div v-else class="empty-state">你还没有提交过经验。</div>
+      <KnowledgeEntryPagination label="我的投稿分页" v-bind="paginationProps(submissionPage)" @change="loadEntryPage(submissionPage, $event)" />
     </section>
 
     <section v-if="isAdmin" class="app-card panel-section admin-panel">
@@ -129,14 +131,14 @@
           <h2 class="panel-title">待审核投稿</h2>
           <p class="panel-tip">管理员可以在这里快速看待审核内容，审核动作也支持在详情弹层中处理。</p>
         </div>
-        <button class="ghost-btn" :disabled="pendingLoading" @click="loadPendingReview">
-          {{ pendingLoading ? '刷新中...' : '刷新待审核' }}
+        <button class="ghost-btn" :disabled="pendingPage.loading" @click="loadEntryPage(pendingPage)">
+          {{ pendingPage.loading ? '刷新中...' : '刷新待审核' }}
         </button>
       </div>
 
-      <div v-if="pendingLoading && !pendingEntries.length" class="empty-state">待审核列表加载中...</div>
-      <div v-else-if="pendingEntries.length" class="entry-list">
-        <article v-for="item in pendingEntries" :key="item.id" class="entry-row">
+      <div v-if="pendingPage.loading && !pendingPage.entries.length" class="empty-state">待审核列表加载中...</div>
+      <div v-else-if="pendingPage.entries.length" class="entry-list">
+        <article v-for="item in pendingPage.entries" :key="item.id" class="entry-row">
           <div class="entry-row-main">
             <div class="entry-row-title">
               <h3 class="entry-title">{{ item.title }}</h3>
@@ -158,16 +160,18 @@
         </article>
       </div>
       <div v-else class="empty-state">当前没有待审核投稿。</div>
+      <KnowledgeEntryPagination label="待审核投稿分页" v-bind="paginationProps(pendingPage)" @change="loadEntryPage(pendingPage, $event)" />
     </section>
 
     <MacDialog
       v-model="showEditDialog"
       :form-state="{...form, attachments: form.attachments.map(item => item.id)}"
+      :form-baseline-key="editBaselineKey"
       :title="editMode === 'create' ? (isAdmin ? '新增公共经验' : '投稿经验') : '编辑经验'"
       :subtitle="isAdmin ? '管理员新增后会直接发布。' : '普通用户提交后会进入待审核队列。'"
       width="1040px"
       panel-class="knowledge-entry-dialog"
-      :close-disabled="submitting"
+      :close-disabled="editLocked"
       @cancel="closeEditDialog"
     >
         <form id="knowledge-entry-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitEditDialog">
@@ -211,16 +215,19 @@
           </label>
 
           <AttachmentManager
+            :key="editBaselineKey"
             v-model="form.attachments"
             usage-type="IMAGE"
             :max-count="9"
+            :disabled="submitting"
             title="经验图片"
             hint="最多 9 张，发布后所有登录用户可查看。"
+            @uploading="attachmentUploading = $event"
           />
 
         </form>
         <template #footer>
-          <button form="knowledge-entry-dialog-form" type="submit" class="action-btn" :disabled="submitting">
+          <button form="knowledge-entry-dialog-form" type="submit" class="action-btn" :disabled="editLocked">
             {{ submitting ? '提交中...' : (editMode === 'create' ? (isAdmin ? '保存并发布' : '提交投稿') : '保存修改') }}
           </button>
         </template>
@@ -277,10 +284,10 @@
               <textarea v-model.trim="reviewForm.reviewRemark" class="input textarea" rows="3" maxlength="200" placeholder="可选，给投稿人留下审核意见" />
             </label>
             <div class="dialog-actions">
-              <button class="mini-btn approve" :disabled="reviewSubmitting" @click="reviewEntry(activeDetail, 'publish')">
+              <button class="mini-btn approve" :disabled="reviewSubmitting" @click="reviewEntry(activeDetail, 'publish', reviewForm.reviewRemark)">
                 {{ reviewSubmitting ? '处理中...' : '通过发布' }}
               </button>
-              <button class="mini-btn danger" :disabled="reviewSubmitting" @click="reviewEntry(activeDetail, 'reject')">
+              <button class="mini-btn danger" :disabled="reviewSubmitting" @click="reviewEntry(activeDetail, 'reject', reviewForm.reviewRemark)">
                 {{ reviewSubmitting ? '处理中...' : '驳回投稿' }}
               </button>
             </div>
@@ -299,12 +306,15 @@
 <script>
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import AttachmentManager from '@/components/AttachmentManager.vue'
 import AttachmentGallery from '@/components/AttachmentGallery.vue'
+import KnowledgeEntryPagination from '@/components/KnowledgeEntryPagination.vue'
+import {discardPendingAttachments} from '@/api/attachment'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import {
   createKnowledgeEntry,
   deleteKnowledgeEntry,
@@ -321,6 +331,7 @@ import {
   canEditKnowledgeEntry,
   getKnowledgeStatusMeta,
   isKnowledgeAdmin,
+  KNOWLEDGE_STATUS,
   KNOWLEDGE_VIEW,
   normalizeCurrentUser,
   normalizeKnowledgeEntry,
@@ -329,9 +340,17 @@ import {
 
 const CATEGORY_OPTIONS = ['工作', '生活', '学习', '工具', '健康', '财务', '其他']
 const HIGHLIGHT_SIZE = 4
-const PUBLIC_PAGE_SIZE = 12
-const SUBMISSION_PAGE_SIZE = 20
-const REVIEW_PAGE_SIZE = 20
+
+function createEntryPage(view, pageSize, failureMessage) {
+  return reactive({
+    view, pageSize, failureMessage, loading: false, pageNo: 1, total: 0, entries: [],
+    requests: createLatestRequestGuard()
+  })
+}
+
+function paginationProps({pageNo, pageSize, total, loading}) {
+  return {pageNo, pageSize, total, loading}
+}
 
 function shortText(text, maxLength = 60) {
   const value = `${text || ''}`.trim()
@@ -343,7 +362,7 @@ function shortText(text, maxLength = 60) {
 
 export default {
   name: 'KnowledgeBase',
-  components: {AppPageHeader, MacDialog, AttachmentManager, AttachmentGallery},
+  components: {AppPageHeader, MacDialog, AttachmentManager, AttachmentGallery, KnowledgeEntryPagination},
   setup() {
     const router = useRouter()
     const currentUser = ref(normalizeCurrentUser(readAuthState(localStorage).user || {}))
@@ -354,25 +373,25 @@ export default {
       tone: 'info'
     })
 
-    const publishedLoading = ref(false)
     const highlightLoading = ref(false)
-    const submissionLoading = ref(false)
-    const pendingLoading = ref(false)
     const detailLoading = ref(false)
     const submitting = ref(false)
+    const attachmentUploading = ref(false)
+    const editLocked = computed(() => submitting.value || attachmentUploading.value)
     const reviewSubmitting = ref(false)
 
-    const publishedEntries = ref([])
-    const mySubmissionEntries = ref([])
-    const pendingEntries = ref([])
+    const publishedPage = createEntryPage(KNOWLEDGE_VIEW.PUBLISHED, 12, '公共经验库加载失败，请稍后重试')
+    const submissionPage = createEntryPage(KNOWLEDGE_VIEW.MY_SUBMISSIONS, 20, '我的投稿加载失败，请稍后重试')
+    const pendingPage = createEntryPage(KNOWLEDGE_VIEW.PENDING_REVIEW, 20, '待审核投稿加载失败，请稍后重试')
     const highlightEntries = ref([])
-    const publishedTotal = ref(0)
 
     const showEditDialog = ref(false)
     const showDetailDialog = ref(false)
     const editMode = ref('create')
+    const editBaselineKey = ref(0)
     const editingId = ref(null)
     const activeDetail = ref(null)
+    const detailRequests = createLatestRequestGuard()
 
     const form = reactive({
       title: '',
@@ -429,23 +448,29 @@ export default {
       })
     }
 
-    const loadPublishedEntries = async () => {
-      publishedLoading.value = true
+    const loadEntryPage = async (page, pageNo = page.pageNo) => {
+      const isCurrent = page.requests.start()
+      page.loading = true
       try {
-        const res = await listKnowledgeEntries({
-          view: KNOWLEDGE_VIEW.PUBLISHED,
-          pageNo: 1,
-          pageSize: PUBLIC_PAGE_SIZE
-        })
+        const res = await listKnowledgeEntries({view: page.view, pageNo, pageSize: page.pageSize})
+        if (!isCurrent()) return
         const payload = unwrapResponse(res) || {}
-        const list = Array.isArray(payload) ? payload : (payload.list || [])
-        publishedEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
-        publishedTotal.value = Number(payload.total ?? publishedEntries.value.length ?? 0)
+        const entries = Array.isArray(payload) ? payload : (payload.list || [])
+        const total = Number(payload.total ?? entries.length)
+        const lastPage = Math.max(1, Math.ceil(total / page.pageSize))
+        if (pageNo > lastPage) {
+          await loadEntryPage(page, lastPage)
+          return
+        }
+        page.entries = entries.map((item) => normalizeKnowledgeEntry(item))
+        page.total = total
+        page.pageNo = pageNo
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
-        showMessage('公共经验库加载失败，请稍后重试', 'danger')
+        showMessage(page.failureMessage, 'danger')
       } finally {
-        publishedLoading.value = false
+        if (isCurrent()) page.loading = false
       }
     }
 
@@ -465,68 +490,32 @@ export default {
       }
     }
 
-    const loadMySubmissions = async () => {
-      submissionLoading.value = true
-      try {
-        const res = await listKnowledgeEntries({
-          view: KNOWLEDGE_VIEW.MY_SUBMISSIONS,
-          pageNo: 1,
-          pageSize: SUBMISSION_PAGE_SIZE
-        })
-        const payload = unwrapResponse(res) || {}
-        const list = Array.isArray(payload) ? payload : (payload.list || [])
-        mySubmissionEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
-      } catch (error) {
-        console.error(error)
-        showMessage('我的投稿加载失败，请稍后重试', 'danger')
-      } finally {
-        submissionLoading.value = false
-      }
-    }
-
-    const loadPendingReview = async () => {
-      if (!isAdmin.value) {
-        pendingEntries.value = []
-        return
-      }
-      pendingLoading.value = true
-      try {
-        const res = await listKnowledgeEntries({
-          view: KNOWLEDGE_VIEW.PENDING_REVIEW,
-          pageNo: 1,
-          pageSize: REVIEW_PAGE_SIZE
-        })
-        const payload = unwrapResponse(res) || {}
-        const list = Array.isArray(payload) ? payload : (payload.list || [])
-        pendingEntries.value = list.map((item) => normalizeKnowledgeEntry(item))
-      } catch (error) {
-        console.error(error)
-        showMessage('待审核投稿加载失败，请稍后重试', 'danger')
-      } finally {
-        pendingLoading.value = false
-      }
-    }
-
     const reloadAll = async () => {
       await Promise.all([
-        loadPublishedEntries(),
+        loadEntryPage(publishedPage),
         loadHighlights(),
-        loadMySubmissions(),
-        isAdmin.value ? loadPendingReview() : Promise.resolve()
+        loadEntryPage(submissionPage),
+        isAdmin.value ? loadEntryPage(pendingPage) : Promise.resolve()
       ])
     }
 
     const openCreateDialog = () => {
+      if (editLocked.value) return
+      void discardPendingAttachments(form.attachments)
       editMode.value = 'create'
       editingId.value = null
       resetForm()
+      editBaselineKey.value += 1
       showEditDialog.value = true
     }
 
     const openEditDialog = (item) => {
+      if (editLocked.value) return
+      void discardPendingAttachments(form.attachments)
       editMode.value = 'edit'
       editingId.value = item.id
       fillForm(item)
+      editBaselineKey.value += 1
       showEditDialog.value = true
       showDetailDialog.value = false
     }
@@ -537,16 +526,13 @@ export default {
     }
 
     const closeEditDialog = () => {
-      if (submitting.value) {
-        return
-      }
+      if (editLocked.value) return
+      void discardPendingAttachments(form.attachments)
       completeEditDialog()
     }
 
     const submitEditDialog = async () => {
-      if (submitting.value) {
-        return
-      }
+      if (editLocked.value) return
       submitting.value = true
       try {
         const payload = {
@@ -597,18 +583,21 @@ export default {
     }
 
     const openDetailDialog = async (item) => {
+      const isCurrent = detailRequests.start()
       showDetailDialog.value = true
       detailLoading.value = true
       reviewForm.reviewRemark = item.reviewRemark || ''
       try {
         const res = await getKnowledgeEntryDetail(item.id)
+        if (!isCurrent()) return
         activeDetail.value = normalizeKnowledgeEntry(unwrapResponse(res) || item)
         reviewForm.reviewRemark = activeDetail.value.reviewRemark || ''
       } catch (error) {
+        if (!isCurrent()) return
         console.error(error)
         activeDetail.value = normalizeKnowledgeEntry(item)
       } finally {
-        detailLoading.value = false
+        if (isCurrent()) detailLoading.value = false
       }
     }
 
@@ -621,13 +610,13 @@ export default {
       reviewForm.reviewRemark = ''
     }
 
-    const reviewEntry = async (item, action) => {
-      if (reviewSubmitting.value) {
+    const reviewEntry = async (item, action, reviewRemark = '') => {
+      if (!isAdmin.value || item?.status !== KNOWLEDGE_STATUS.PENDING || reviewSubmitting.value) {
         return
       }
       reviewSubmitting.value = true
       try {
-        const payload = { reviewRemark: reviewForm.reviewRemark || '' }
+        const payload = { reviewRemark: reviewRemark || '' }
         if (action === 'publish') {
           await publishKnowledgeEntry(item.id, payload)
           showMessage('投稿已发布到公共经验库', 'success')
@@ -659,24 +648,30 @@ export default {
       reloadAll()
     })
 
+    onBeforeUnmount(() => {
+      detailRequests.invalidate()
+      for (const page of [publishedPage, submissionPage, pendingPage]) page.requests.invalidate()
+      if (!submitting.value) void discardPendingAttachments(form.attachments)
+    })
+
     return {
       isAdmin,
       pageMessage,
-      publishedLoading,
       highlightLoading,
-      submissionLoading,
-      pendingLoading,
       detailLoading,
       submitting,
+      attachmentUploading,
+      editLocked,
       reviewSubmitting,
-      publishedEntries,
-      mySubmissionEntries,
-      pendingEntries,
+      publishedPage,
+      submissionPage,
+      pendingPage,
       highlightEntries,
-      publishedTotal,
+      paginationProps,
       showEditDialog,
       showDetailDialog,
       editMode,
+      editBaselineKey,
       activeDetail,
       form,
       reviewForm,
@@ -695,9 +690,7 @@ export default {
       openDetailDialog,
       closeDetailDialog,
       loadHighlights,
-      loadPublishedEntries,
-      loadMySubmissions,
-      loadPendingReview,
+      loadEntryPage,
       reviewEntry
     }
   }

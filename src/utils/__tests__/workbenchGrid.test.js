@@ -5,7 +5,14 @@ import {WORKBENCH_LAYOUT_KEY} from '../workbenchLayout.js'
 
 function storage(entries = []) {
   const values = new Map(entries)
-  return {values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)}
+  return {
+    values,
+    get length() { return values.size },
+    key: index => Array.from(values.keys())[index] ?? null,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  }
 }
 function validGrid(cards) {
   for (const card of cards) {
@@ -149,14 +156,14 @@ test('迁移用户隔离的一期三项，order 转坐标，隐藏保留，新�
   assert.deepEqual(migrated.dock, {collapsed: true, order: ['work-log', 'todo-list']})
   validGrid(migrated.cards); assert.deepEqual([...store.values], before)
 })
-test('无后缀旧键一次性回退并保留原键；用户键存在时不回退，无 id 用无后缀', () => {
-  const store = storage([[WORKBENCH_LAYOUT_KEY, '{"order":["health"],"hidden":["todo"]}'], [DOCK_COLLAPSED_KEY, 'true'], [DOCK_ORDER_KEY, '["health-record"]']])
+test('无后缀旧键整组迁移后移除，其他账号读取默认布局', () => {
+  const legacy = '{"order":["health"],"hidden":["todo"]}'
+  const store = storage([[WORKBENCH_LAYOUT_KEY, legacy], [DOCK_COLLAPSED_KEY, 'true'], [DOCK_ORDER_KEY, '["health-record"]']])
   const first = readWorkbenchGrid(store, 'a')
-  for (const key of [WORKBENCH_LAYOUT_KEY, DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY]) assert.equal(store.values.get(`${key}:a`), store.values.get(key))
-  store.values.set(WORKBENCH_LAYOUT_KEY, '{"hidden":["health"]}')
+  assert.equal(store.values.get(`${WORKBENCH_LAYOUT_KEY}:a`), legacy)
+  for (const key of [WORKBENCH_LAYOUT_KEY, DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY]) assert.equal(store.values.has(key), false)
   assert.equal(readWorkbenchGrid(store, 'a').cards.find(card => card.id === 'todo').hidden, true)
-  assert.equal(readWorkbenchGrid(store, 'b').cards.find(card => card.id === 'health').hidden, true)
-  assert.deepEqual(readWorkbenchGrid(store).cards.filter(card => card.hidden).map(card => card.id), ['health'])
+  assert.deepEqual(readWorkbenchGrid(store, 'b'), applyWorkbenchPayload(null))
   assert.equal(first.cards[0].id, 'health')
 })
 test('新缓存优先于旧布局，坞独立即时值优先于缓存 dock，输入不被修改', () => {

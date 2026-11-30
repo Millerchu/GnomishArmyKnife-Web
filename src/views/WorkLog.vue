@@ -511,8 +511,10 @@
 
     <MacDialog
       v-model="showDialog"
-      :form-state="form"
-      :form-ready="!formInitializing"
+      ref="logEditor"
+      :form-state="{form, projectSearchText}"
+      :form-ready="formReady"
+      :form-baseline-key="formBaselineKey"
       :title="dialogMode === 'create' ? '新增工作日志' : '修改工作日志'"
       width="1080px"
       :close-disabled="submitting || formInitializing"
@@ -520,7 +522,7 @@
       mobile-presentation="fullScreen"
       @cancel="closeDialog"
     >
-      <form :inert="formInitializing" id="work-log-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitDialog">
+      <form :inert="!formReady" id="work-log-dialog-form" class="dialog-form dialog-density-grid dialog-grid-cols-4" @submit.prevent="submitDialog">
         <div class="form-inline-grid dialog-grid-group">
           <label class="form-field">
             <span>日期（当天基本信息）</span>
@@ -712,50 +714,17 @@
           <span>工作内容{{ isLeaveTypeSelected ? '（选填）' : '' }}</span>
           <small v-if="!isLeaveTypeSelected" class="field-hint">逐条填写人天，系统自动汇总；当天合计不超过 1 人天。</small>
           <small v-if="previousLogNotice" class="field-hint">{{ previousLogNotice }}</small>
-          <section v-if="dialogMode === 'create'" class="unfinished-reuse-panel">
-            <div class="unfinished-reuse-head">
-              <div>
-                <strong>继续未完成内容</strong>
-                <small>选择可带入新日志；点击完成会立即更新原日志。</small>
-              </div>
-              <button
-                v-if="unfinishedLoadError"
-                type="button"
-                class="unfinished-retry"
-                :disabled="unfinishedLoading"
-                @click="fetchUnfinishedWorkItems"
-              >重新加载</button>
-              <span v-else-if="unfinishedWorkItems.length" class="unfinished-count">
-                {{ unfinishedWorkItems.length }} 项
-              </span>
-            </div>
-            <p v-if="unfinishedLoading" class="unfinished-feedback">正在查找未完成内容…</p>
-            <p v-else-if="unfinishedLoadError" class="unfinished-feedback is-error">{{ unfinishedLoadError }}</p>
-            <div v-else-if="unfinishedWorkItems.length" class="unfinished-option-list">
-              <div v-for="item in unfinishedWorkItems" :key="item.id" class="unfinished-option-row">
-              <button
-                type="button"
-                :disabled="completingWorkItemId !== null"
-                class="unfinished-option"
-                @click="applyUnfinishedWorkItem(item)"
-              >
-                <span class="unfinished-option-meta">
-                  {{ formatProjectText(item.projectCode) }} · {{ item.logDate }}
-                </span>
-                <strong>{{ item.workItem }}</strong>
-                <em>带入</em>
-              </button>
-              <button
-                type="button"
-                class="unfinished-complete"
-                :disabled="completingWorkItemId !== null"
-                :aria-label="`完成：${item.workItem}`"
-                @click="completeUnfinishedWorkItem(item)"
-              >{{ completingWorkItemId === item.id ? '完成中…' : '完成' }}</button>
-              </div>
-            </div>
-            <p v-else class="unfinished-feedback">暂无可继续的未完成内容</p>
-          </section>
+          <WorkLogUnfinishedPanel
+            v-if="dialogMode === 'create'"
+            :items="unfinishedWorkItems"
+            :loading="unfinishedLoading"
+            :load-error="unfinishedLoadError"
+            :completing-item-id="completingWorkItemId"
+            :format-project-text="formatProjectText"
+            @retry="fetchUnfinishedWorkItems"
+            @reuse="applyUnfinishedWorkItem"
+            @complete="completeUnfinishedWorkItem"
+          />
           <div class="work-item-editor">
             <div v-for="(workItem, index) in form.workItems" :key="index" class="work-item-input-row">
               <span class="work-item-index">{{ index + 1 }}</span>
@@ -833,7 +802,7 @@
           type="submit"
           class="action-btn"
           form="work-log-dialog-form"
-          :disabled="submitting || formInitializing || formDayLoading"
+          :disabled="submitting || !formReady || formDayLoading"
         >
           {{ submitting ? '提交中...' : (dialogMode === 'create' ? '保存' : '更新') }}
         </button>
@@ -847,10 +816,11 @@ import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {WORK_LOG_STATUS_LABELS} from '@/constants/workLogStatus'
 import MacDialog from '@/components/MacDialog.vue'
+import WorkLogUnfinishedPanel from '@/components/work-log/WorkLogUnfinishedPanel.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import {
   createWorkLog,
@@ -1193,7 +1163,8 @@ export default {
   name: 'WorkLog',
   components: {
     AppPageHeader,
-    MacDialog
+    MacDialog,
+    WorkLogUnfinishedPanel
   },
   setup() {
     const router = useRouter()
@@ -1226,6 +1197,8 @@ export default {
     const showDayDetail = ref(false)
     const showYearList = ref(false)
     const showDialog = ref(false)
+    const logEditor = ref(null)
+    const formBaselineKey = ref(0)
     const dialogMode = ref('create')
     const showTypeDropdown = ref(false)
     const showProjectDropdown = ref(false)
@@ -1256,7 +1229,6 @@ export default {
       location: '',
       projectCode: '',
       workItems: [createEmptyWorkItem()],
-      legacyZentaoNo: '',
       personDay: 1,
       offWorkTime: STANDARD_OFF_WORK_TIME,
       manualOvertimeHours: 0,
@@ -1339,10 +1311,7 @@ export default {
         && !matchingProjectOption.value
         && !isLeaveTypeSelected.value
     })
-    const formZentaoNo = computed(() => {
-      return aggregateZentaoNumbers(form.workItems.map((workItem) => workItem.zentaoNo))
-        || form.legacyZentaoNo
-    })
+    const formZentaoNo = computed(() => aggregateZentaoNumbers(form.workItems.map((workItem) => workItem.zentaoNo)))
 
     const dictionarySourceText = computed(() => {
       if (dictLoading.value) {
@@ -1749,7 +1718,6 @@ export default {
       form.location = getDefaultOptionValue(locationSelectOptions.value)
       form.projectCode = getDefaultOptionValue(projectSelectOptions.value)
       form.workItems = [createEmptyWorkItem()]
-      form.legacyZentaoNo = ''
       form.personDay = 1
       form.offWorkTime = isWeekendDate(selectedDate.value) ? '' : STANDARD_OFF_WORK_TIME
       form.manualOvertimeHours = 0
@@ -1784,8 +1752,9 @@ export default {
       if (!form.workItems.length) {
         form.workItems = [createEmptyWorkItem()]
       }
-      const hasItemZentaoNumber = form.workItems.some((workItem) => workItem.zentaoNo)
-      form.legacyZentaoNo = hasItemZentaoNumber ? '' : detail.zentaoNo
+      if (!form.workItems.some((workItem) => workItem.zentaoNo)) {
+        form.workItems[0].zentaoNo = detail.zentaoNo
+      }
       form.personDay = detail.personDay ?? 1
       form.offWorkTime = isWeekendDate(detail.logDate) ? '' : (detail.offWorkTime || STANDARD_OFF_WORK_TIME)
       form.manualOvertimeHours = detail.overtimeHours ?? 0
@@ -1981,6 +1950,7 @@ export default {
     }
 
     const formInitializing = ref(false)
+    const formReady = computed(() => !formInitializing.value && !dictLoading.value)
     const previousLogNotice = ref('')
     let createInitializationId = 0
 
@@ -2016,7 +1986,9 @@ export default {
       resetForm()
       showTypeDropdown.value = false
       formInitializing.value = true
+      formBaselineKey.value += 1
       showDialog.value = true
+      logEditor.value?.restore()
       try {
         await Promise.all([
           fetchFormDayLogs(form.logDate),
@@ -2058,7 +2030,9 @@ export default {
         fillForm(detail)
         showTypeDropdown.value = false
         showProjectDropdown.value = false
+        formBaselineKey.value += 1
         showDialog.value = true
+        logEditor.value?.restore()
         await fetchFormDayLogs(form.logDate)
       } catch (error) {
         if (!isCurrent()) return
@@ -2232,7 +2206,7 @@ export default {
     }
 
     async function submitDialog() {
-      if (formInitializing.value || formDayLoading.value) return
+      if (!formReady.value || formDayLoading.value || submitting.value) return
       applyLeaveFormDefaults()
       if (!form.typeCodes.length) {
         alert('请至少选择一个日志类型')
@@ -2372,6 +2346,12 @@ export default {
       router.push('/home')
     }
 
+    onBeforeRouteLeave(() => {
+      if (submitting.value) return false
+      if (!showDialog.value || !logEditor.value?.shouldConfirmClose()) return true
+      return confirmDialog('放弃未保存的更改？', {confirmText: '放弃更改', cancelText: '继续编辑'})
+    })
+
     watch(yearFilter, async () => {
       if (showYearList.value) {
         await fetchYearLogs()
@@ -2426,6 +2406,9 @@ export default {
 
     return {
       formInitializing,
+      formReady,
+      formBaselineKey,
+      logEditor,
       formDayLoading,
       previousLogNotice,
       loading,
@@ -3672,155 +3655,6 @@ export default {
   gap: 6px;
 }
 
-.unfinished-reuse-panel {
-  display: grid;
-  gap: 9px;
-  padding: 11px;
-  border: 1px solid color-mix(in srgb, var(--theme-warning) 24%, var(--theme-border));
-  border-radius: 14px;
-  background:
-    linear-gradient(135deg, var(--theme-warning-soft), transparent 55%),
-    var(--theme-surface-muted);
-}
-
-.unfinished-reuse-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.unfinished-reuse-head > div {
-  display: grid;
-  gap: 2px;
-}
-
-.unfinished-reuse-head strong {
-  color: var(--theme-text);
-  font-size: 12px;
-}
-
-.unfinished-reuse-head small,
-.unfinished-feedback {
-  color: var(--theme-text-muted);
-  font-size: 11px;
-}
-
-.unfinished-count {
-  flex: 0 0 auto;
-  color: var(--theme-warning);
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.unfinished-retry {
-  min-height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  color: var(--theme-link);
-  background: var(--theme-control-surface);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.unfinished-feedback {
-  margin: 0;
-  padding: 4px 2px;
-}
-
-.unfinished-feedback.is-error {
-  color: var(--theme-danger);
-}
-
-.unfinished-option-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  max-height: 164px;
-  overflow-y: auto;
-}
-
-.unfinished-option-row {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-}
-
-.unfinished-option-row .unfinished-option {
-  flex: 1;
-}
-
-.unfinished-complete {
-  flex-shrink: 0;
-  border: 1px solid var(--theme-divider);
-  border-radius: 10px;
-  padding: 0 10px;
-  color: var(--theme-text);
-  background: var(--theme-control-surface);
-  cursor: pointer;
-}
-
-.unfinished-complete:disabled,
-.unfinished-option:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.unfinished-option {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 9px 42px 9px 10px;
-  border: 1px solid var(--theme-divider);
-  border-radius: 10px;
-  color: var(--theme-text);
-  background: var(--theme-control-surface);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-}
-
-.unfinished-option:hover,
-.unfinished-option:focus-visible {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--theme-warning) 48%, var(--theme-border));
-  background: var(--theme-surface-hover);
-}
-
-.unfinished-option-meta {
-  overflow: hidden;
-  color: var(--theme-text-muted);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.unfinished-option strong {
-  overflow: hidden;
-  display: -webkit-box;
-  color: var(--theme-text-soft);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.unfinished-option em {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  color: var(--theme-warning);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 800;
-  transform: translateY(-50%);
-}
-
 .work-item-editor {
   display: grid;
   gap: 8px;
@@ -4705,29 +4539,15 @@ export default {
 @media (max-width: 720px) {
   .work-log-page {
     height: 100vh;
-    height: 100dvh;
-    max-height: 100vh;
-    max-height: 100dvh;
     padding: 8px 8px max(24px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .week-stats-panel.is-week-stats {
-    display: none;
   }
 
   .week-stats-panel:not(.is-week-stats) {
     margin-bottom: 8px;
-    padding: 10px;
-    border-radius: 12px;
   }
 
   .week-stats-panel:not(.is-week-stats) .panel-head {
     margin-bottom: 8px;
-  }
-
-  .month-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
   }
 
   .month-stats-grid .stats-card {
@@ -4735,11 +4555,6 @@ export default {
     padding: 8px;
     gap: 5px;
     border-radius: 10px;
-  }
-
-  .month-stats-grid .stats-card-wide {
-    grid-column: 1 / -1;
-    min-height: 54px;
   }
 
   .month-stats-grid .stats-card-metric {
@@ -4756,7 +4571,6 @@ export default {
   }
 
   .month-stats-grid .stats-card strong {
-    font-size: 17px;
     letter-spacing: 0;
   }
 
@@ -4775,33 +4589,10 @@ export default {
     font-size: 10px;
   }
 
-  .weekly-report-panel,
-  .month-view-panel,
-  .detail-panel {
-    margin-bottom: 8px;
-    padding: 10px;
-    border-radius: 12px;
-  }
-
-  .panel-head,
-  .month-view-head,
-  .year-head {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-
   .weekly-report-range,
   .calendar-range-badge {
     padding: 5px 7px;
     font-size: 10px;
-  }
-
-  .weekly-report-content {
-    gap: 10px;
-  }
-
-  .weekly-report-project {
-    padding-left: 10px;
   }
 
   .weekly-report-project h3 {
@@ -4824,30 +4615,8 @@ export default {
     font-size: 11px;
   }
 
-  .top-bar {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-
-  .view-switch {
-    width: 100%;
-    padding: 3px;
-    border-radius: 10px;
-  }
-
   .view-switch-btn {
-    flex: 1;
-    min-height: 30px;
     padding: 0 8px;
-    border-radius: 7px;
-    font-size: 12px;
-  }
-
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-    gap: 5px;
   }
 
   .actions .action-btn,
@@ -4857,25 +4626,6 @@ export default {
     padding: 0 5px;
     font-size: 11px;
     white-space: nowrap;
-  }
-
-  .year-list-action {
-    display: none;
-  }
-
-  .calendar-grid {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-
-  .day-card {
-    min-height: 104px;
-    padding: 9px;
-    border-radius: 12px;
-  }
-
-  .day-card.empty {
-    min-height: 72px;
   }
 
   .day-card .day-type-summary {
@@ -4958,12 +4708,6 @@ export default {
     display: none;
   }
 
-  .month-week-row,
-  .month-calendar-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 3px;
-  }
-
   .desktop-calendar-tip {
     display: none !important;
   }
@@ -4972,102 +4716,21 @@ export default {
     display: block;
   }
 
-  .month-week-row {
-    margin-bottom: 4px;
-  }
-
   .month-week-row span {
     padding: 0;
     overflow: hidden;
-    font-size: 9px;
     text-align: center;
     white-space: nowrap;
-  }
-
-  .month-day-card {
-    min-height: 58px;
-    padding: 5px;
-    border-radius: 8px;
-  }
-
-  .month-day-head {
-    margin-bottom: 0;
-  }
-
-  .month-day-head .day-head-main strong {
-    font-size: 13px;
-  }
-
-  .month-day-head .day-head-main span,
-  .month-day-card .day-type-summary,
-  .month-summary-wrap .summary-projects,
-  .month-summary-wrap .summary-metric-strip {
-    display: none;
-  }
-
-  .month-summary-wrap {
-    min-height: 0;
   }
 
   .type-color-bar {
     height: 3px;
   }
-
-  .detail-list,
-  .mobile-year-list {
-    gap: 8px;
-  }
-
-  .detail-item,
-  .mobile-log-card {
-    padding: 9px;
-    border-radius: 10px;
-  }
 }
 
 @media (max-width: 640px) {
-  .work-log-page {
-    padding: 8px 8px max(24px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .week-stats-panel,
-  .weekly-report-panel,
-  .month-view-panel,
-  .detail-panel {
-    border-radius: 12px;
-  }
-
-  .week-stats-panel,
-  .weekly-report-panel,
-  .month-view-panel,
-  .detail-panel {
-    padding: 10px;
-  }
-
   .weekly-report-head {
     align-items: flex-start;
-  }
-
-  .weekly-report-content {
-    grid-template-columns: 1fr;
-  }
-
-  .week-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .stats-card,
-  .stats-card-wide {
-    grid-column: span 1;
-  }
-
-  .stats-card {
-    padding: 8px;
-  }
-
-  .stats-card strong {
-    font-size: 17px;
   }
 
   .stats-card-badge {
@@ -5075,28 +4738,9 @@ export default {
     font-size: 9px;
   }
 
-  .month-stats-grid .stats-card-wide {
-    grid-column: 1 / -1;
-  }
-
-  .calendar-grid {
-    gap: 8px;
-  }
-
-  .day-card,
-  .detail-item,
-  .mobile-log-card {
-    padding: 9px;
-  }
-
-  .year-select {
-    width: 100%;
-  }
-
   .form-inline-grid {
     gap: 10px;
   }
-
 }
 
 /* 三个首批页面共用 720px 手机边界；本段只重排工作日志的移动信息层级。 */
@@ -5560,11 +5204,6 @@ export default {
   #work-log-dialog-form {
     --dialog-grid-columns: 1;
     gap: 12px !important;
-  }
-
-  .unfinished-option-list {
-    grid-template-columns: 1fr;
-    max-height: 190px;
   }
 
   #work-log-dialog-form .dialog-span-2,

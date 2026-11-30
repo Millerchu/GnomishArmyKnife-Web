@@ -45,6 +45,61 @@ it('智订来源账单显示智订角标，退款不再误标为手工退款冲�
   expect(nav.push).toHaveBeenCalledWith({path: '/ai-subscriptions', query: {recordId: '77'}})
 })
 
+it('当日支出与退款按分抵消，金额算式无负零并保留多位小数输入', async () => {
+  bills = [aiBill('1', 'PAYMENT', 0.3), aiBill('2', 'REFUND', -0.1), aiBill('3', 'REFUND', -0.2)]
+  listDataDictionaryOptionsByUsage.mockResolvedValue(ok([{itemLabel: '其他', itemValue: '其他'}]))
+  api.createPersonalBill.mockResolvedValueOnce(ok(null))
+  const wrapper = mountPage()
+  await flushPromises()
+  expect(wrapper.get('.day-group header p').text()).toBe('支 ¥0.00 · 收 ¥0.00')
+
+  await wrapper.find('.quick-entry').trigger('click')
+  await wrapper.get('.amount-input').setValue('0.3 - 0.1 - 0.2')
+  expect(wrapper.get('.amount-display small').text()).toBe('= 0.00')
+  await wrapper.get('#personal-bill-dialog-form').trigger('submit')
+  expect(api.createPersonalBill).not.toHaveBeenCalled()
+
+  await wrapper.get('.amount-input').setValue('.004 + .004')
+  expect(wrapper.get('.amount-display small').text()).toBe('= 0.01')
+  await wrapper.get('#personal-bill-dialog-form').trigger('submit')
+  await flushPromises()
+  expect(api.createPersonalBill).toHaveBeenCalledWith(expect.objectContaining({amount: 0.01}))
+})
+
+it('最小化后切换到另一笔账或新建时，使用新表单基线', async () => {
+  const wrapper = mount(PersonalBills, {attachTo: document.body, global: {stubs: {...stubs, MacDialog: false, transition: true}}})
+  try {
+    await flushPromises()
+    await wrapper.get('.quick-entry').trigger('click')
+    await flushPromises()
+    let panel = document.querySelector('.personal-bill-dialog')
+    const input = panel.querySelector('.amount-input')
+    input.value = '1'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    panel.querySelector('.mac-window-dot.minimize').click()
+    await flushPromises()
+    expect(document.querySelector('.mac-dialog-minimized')).not.toBeNull()
+
+    await wrapper.findAll('.bill-row')[2].trigger('click')
+    await flushPromises()
+    panel = document.querySelector('.personal-bill-dialog')
+    expect(panel.querySelector('.amount-input').value).toBe('5.00')
+    panel.querySelector('.mac-window-dot.minimize').click()
+    await flushPromises()
+
+    await wrapper.get('.quick-entry').trigger('click')
+    await flushPromises()
+    panel = document.querySelector('.personal-bill-dialog')
+    expect(panel.querySelector('.amount-input').value).toBe('')
+    panel.querySelector('.mac-window-dot.close').click()
+    await flushPromises()
+    expect(document.querySelector('.mac-dialog-confirm-card')).toBeNull()
+    expect(document.querySelector('.personal-bill-dialog')).toBeNull()
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it.skipIf(new Date(2026, 10, 1, 0, 30).toISOString().slice(0, 10) === '2026-11-01')('新建账单默认日期按本地日历取当天，而不是 UTC 日期', async () => {
   vi.useFakeTimers({toFake: ['Date']})
   vi.setSystemTime(new Date(2026, 10, 1, 0, 30))

@@ -44,7 +44,7 @@ describe('业务弹窗紧凑布局契约', () => {
   it('应用管理和详情型弹窗也提升桌面信息密度', async () => {
     const [{default: appSource}, {default: fuelSource}, {default: passwordSource}] = await Promise.all([
       import('../AppManagement.vue?raw'),
-      import('../FuelStats.vue?raw'),
+      import('../../components/fuel-stats/FuelRecordDetails.vue?raw'),
       import('../PasswordMemo.vue?raw')
     ])
 

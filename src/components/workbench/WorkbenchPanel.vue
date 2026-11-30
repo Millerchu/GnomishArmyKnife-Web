@@ -84,7 +84,7 @@ import {consumption, money, percent} from '@/utils/workbenchData'
 const props = defineProps({loading: Boolean, source: String, featureCodes: {type: Array, default: () => []}, tools: {type: Array, default: () => []}, types: {type: Array, default: () => []}, displayName: String, dateText: String, now: Date, mobile: Boolean, refreshKey: Number})
 defineEmits(['create', 'retry-permissions', 'order', 'notice'])
 const components = {aiSubscriptions: AiSubscriptionsCard, todo: TodoCard, workLog: WorkLogCard, bills: BillsCard, health: HealthCard, fuel: FuelCard, knowledge: KnowledgeCard}
-const {layout, hasCachedLayout, draft, current, editing, dirty, busy: saving, waitingForSync, error: storageError, notice: syncNotice, conflict, useCloud, overwriteCloud, begin, cancel, reset, finish} = useWorkbenchLayout()
+const {draft, current, editing, dirty, busy: saving, waitingForSync, error: storageError, notice: syncNotice, conflict, useCloud, overwriteCloud, begin, cancel, reset, finish} = useWorkbenchLayout()
 onBeforeRouteLeave(() => !dirty.value || confirmDialog('放弃未保存的整理？', {confirmText: '放弃整理', cancelText: '继续整理'}))
 const announcement = ref('')
 const workbenchRoot = ref(null)
@@ -99,11 +99,6 @@ const displayCards = computed(() => {
   const cards = authorizedCards.value.filter(card => !card.hidden)
   return props.mobile ? visualGridOrder(cards) : cards
 })
-// 默认/迁移布局及权限变化时紧凑排列；已保存坐标在刷新和断点切换时保留。
-watch(() => [props.featureCodes.join(','), props.loading], (next, previous) => {
-  const permissionChanged = previous?.[0] && next[0] !== previous[0]
-  if (!editing.value && !props.loading && (!hasCachedLayout.value || permissionChanged)) compactAuthorized(layout.value)
-}, {immediate: true})
 function compactAuthorized(target) {
   const allowed = target.cards.filter(item => !item.hidden && props.featureCodes.includes(WORKBENCH_CARDS.find(card => card.key === item.id)?.featureCode))
   if (allowed.length === WORKBENCH_CARDS.length) return

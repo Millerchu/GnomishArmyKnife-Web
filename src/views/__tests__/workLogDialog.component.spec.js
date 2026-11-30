@@ -19,6 +19,7 @@ import {
 } from '@/api/workLog'
 
 const routerPush = vi.fn()
+const registerRouteLeave = vi.fn()
 const mountedWrappers = []
 
 function createMemoryStorage() {
@@ -46,7 +47,8 @@ function createMemoryStorage() {
 }
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({push: routerPush})
+  useRouter: () => ({push: routerPush}),
+  onBeforeRouteLeave: (guard) => registerRouteLeave(guard)
 }))
 
 vi.mock('@/api/dataDictionary', () => ({
@@ -294,6 +296,68 @@ afterEach(() => {
 })
 
 describe('WorkLog MacDialog integration', () => {
+  it('guards route changes for unsaved project search, including while minimized', async () => {
+    const wrapper = await mountWorkLog()
+    const panel = await openEditDialog(wrapper)
+    const guard = registerRouteLeave.mock.lastCall[0]
+    expect(await guard()).toBe(true)
+    expect(confirmDialog).not.toHaveBeenCalled()
+
+    wrapper.vm.projectSearchText = '尚未选定的新项目'
+    panel.querySelector('.mac-window-dot.minimize').click()
+    await flushPromises()
+    confirmDialog.mockResolvedValueOnce(false)
+    expect(await guard()).toBe(false)
+    expect(confirmDialog).toHaveBeenCalledWith('放弃未保存的更改？', expect.any(Object))
+    expect(wrapper.vm.projectSearchText).toBe('尚未选定的新项目')
+    expect(await guard()).toBe(true)
+  })
+
+  it('captures a clean baseline when another record replaces a minimized editor', async () => {
+    const wrapper = await mountWorkLog()
+    const panel = await openEditDialog(wrapper)
+    wrapper.vm.form.remark = '尚未保存的旧日志备注'
+    panel.querySelector('.mac-window-dot.minimize').click()
+    await flushPromises()
+
+    const secondLog = {...editLogDetail, id: 89, remark: '另一条日志备注'}
+    getWorkLogDetail.mockResolvedValueOnce(buildApiResponse(secondLog))
+    await wrapper.vm.openEditDialog(secondLog)
+    await flushPromises()
+
+    expect(getDialogPanel().querySelector('textarea').value).toBe(secondLog.remark)
+    getDialogPanel().querySelector('.mac-window-dot.close').click()
+    await flushPromises()
+    expect(document.body.querySelector('.mac-dialog-confirm-card')).toBeNull()
+    expect(wrapper.vm.showDialog).toBe(false)
+  })
+
+  it('moves a legacy log-level zentao number into the editable first item', async () => {
+    const wrapper = await mountWorkLog()
+    const panel = await openEditDialog(wrapper)
+    expect(panel.querySelector('.work-item-zentao-input').value).toBe('ZEN-88')
+
+    wrapper.vm.addWorkItem()
+    Object.assign(wrapper.vm.form.workItems[1], {content: '新增工作条目', zentaoNo: 'ZEN-89'})
+    await nextTick()
+    await wrapper.vm.submitDialog()
+
+    expect(updateWorkLog).toHaveBeenLastCalledWith(editLogDetail.id, expect.objectContaining({
+      zentaoNo: 'ZEN-88,ZEN-89',
+      workItems: [expect.objectContaining({zentaoNo: 'ZEN-88'}), expect.objectContaining({zentaoNo: 'ZEN-89'})]
+    }))
+
+    await openEditDialog(wrapper)
+    wrapper.vm.form.workItems[0].zentaoNo = ''
+    await nextTick()
+    await wrapper.vm.submitDialog()
+
+    expect(updateWorkLog).toHaveBeenLastCalledWith(editLogDetail.id, expect.objectContaining({
+      zentaoNo: '',
+      workItems: [expect.objectContaining({zentaoNo: ''})]
+    }))
+  })
+
   it('reports a failed dictionary sync in the shared page header', async () => {
     listDataDictionaryOptionsByUsage.mockRejectedValue(new Error('dictionary unavailable'))
     const wrapper = await mountWorkLog()
@@ -717,7 +781,7 @@ describe('WorkLog MacDialog integration', () => {
       projectCode: editLogDetail.projectCode,
       workItem: editLogDetail.workItem,
       status: editLogDetail.status,
-      workItems: [{content: editLogDetail.workItem, status: editLogDetail.status, zentaoNo: '', personDay: editLogDetail.personDay}],
+      workItems: [{content: editLogDetail.workItem, status: editLogDetail.status, zentaoNo: editLogDetail.zentaoNo, personDay: editLogDetail.personDay}],
       zentaoNo: editLogDetail.zentaoNo,
       personDay: editLogDetail.personDay,
       offWorkTime: editLogDetail.offWorkTime,

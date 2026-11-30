@@ -31,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   wrapper?.unmount()
+  localStorage.clear()
   vi.resetAllMocks()
 })
 
@@ -42,6 +43,25 @@ async function mountPage() {
 const saveButton = () => wrapper.get('.grant-actions .action-btn')
 
 describe('权限管理切换用户', () => {
+  it('成功保存当前管理员的权限才通知入口刷新', async () => {
+    localStorage.setItem('token', 'local-test-token')
+    localStorage.setItem('user', JSON.stringify({id: 'A'}))
+    const dispatcher = vi.spyOn(window, 'dispatchEvent')
+    try {
+      await mountPage()
+      await saveButton().trigger('click')
+      await flushPromises()
+      expect(dispatcher.mock.calls.filter(([event]) => event.type === 'gak:permissions-changed')).toHaveLength(1)
+      await wrapper.findAll('.user-card')[1].trigger('click')
+      await flushPromises()
+      await saveButton().trigger('click')
+      await flushPromises()
+      expect(dispatcher.mock.calls.filter(([event]) => event.type === 'gak:permissions-changed')).toHaveLength(1)
+    } finally {
+      dispatcher.mockRestore()
+    }
+  })
+
   it('B 已加载后才收到的 A 授权不会覆盖 B 或被保存到 B', async () => {
     const older = Promise.withResolvers()
     const latest = Promise.withResolvers()

@@ -143,14 +143,7 @@
                     <div class="selector-main">
                       <div class="business-app-row">
                         <div class="business-app-icon" :class="{ 'is-image': usesImageIcon(item.iconType), 'is-preset': item.iconType === 'PRESET' }">
-                          <AppIconImage
-                            v-if="usesImageIcon(item.iconType) && item.iconUrl"
-                            :src="item.iconUrl"
-                            :alt="item.name"
-                            :chroma-key="item.iconChromaKey"
-                          />
-                          <span v-else-if="item.iconType === 'PRESET'" class="preset-svg" v-html="getPresetIconSvg(item.iconPreset)"></span>
-                          <span v-else>{{ item.iconText || buildAppShortText(item.name) }}</span>
+                          <SystemAppIcon :app="item" />
                         </div>
                         <div class="selector-main-text">
                           <div class="selector-title-row">
@@ -528,7 +521,7 @@ import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
-import AppIconImage from '@/components/AppIconImage.vue'
+import SystemAppIcon from '@/components/SystemAppIcon.vue'
 import {confirmDialog} from '@/components/systemDialog'
 import {
   createDataMigrationExport,
@@ -539,7 +532,7 @@ import {
   getDataMigrationTaskDetail,
   listDataMigrationTasks
 } from '@/api/dataMigration'
-import {getPresetIconSvg} from '@/constants/appIconLibrary'
+import {downloadBlob} from '@/utils/downloadBlob'
 import {readAuthState} from '@/utils/authStorage'
 import {normalizeSystemApp} from '@/utils/appCatalogDraft'
 
@@ -801,12 +794,10 @@ function sortTasks(list) {
 export default {
   components: {
     AppPageHeader,
-    AppIconImage
+    SystemAppIcon
   },
   setup() {
     const usesImageIcon = (iconType) => ['UPLOAD', 'URL'].includes(iconType)
-
-    const buildAppShortText = (text) => Array.from((text || '').replace(/\s+/g, '')).slice(0, 2).join('') || '应'
 
     const router = useRouter()
     const user = ref(normalizeCurrentUser(readAuthState().user || {}))
@@ -1173,15 +1164,6 @@ export default {
       }
     }
 
-    const triggerBlobDownload = (blob, filename) => {
-      const url = window.URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = filename
-      anchor.click()
-      window.URL.revokeObjectURL(url)
-    }
-
     const downloadTask = async (task) => {
       if (!task) {
         return
@@ -1197,7 +1179,7 @@ export default {
         const res = await downloadDataMigrationExport(task.id)
         const blob = res?.data instanceof Blob ? res.data : new Blob([res?.data])
         const filename = task.fileName || `${task.packageName || task.taskNo || 'data-migration'}.zip`
-        triggerBlobDownload(blob, filename)
+        downloadBlob(blob, filename)
       } catch (error) {
         console.error(error)
         alert(extractErrorMessage(error, '下载导出包失败'))
@@ -1328,7 +1310,6 @@ export default {
       formatSecurityLevel,
       formatTaskStatus,
       formatTaskType,
-      getPresetIconSvg,
       goBackHome,
       handleFileChange,
       handleFileDrop,
@@ -1362,7 +1343,6 @@ export default {
       changeHistoryPage,
       changeHistoryPageSize,
       usesImageIcon,
-      buildAppShortText,
       toggleAllBusinessApps,
       toggleAllSystemResources,
       toggleBusinessApp,
@@ -1668,6 +1648,7 @@ export default {
 }
 
 .business-app-icon {
+  --system-app-preset-size: 26px;
   width: 48px;
   height: 48px;
   flex-shrink: 0;
@@ -1684,17 +1665,6 @@ export default {
 
 .business-app-icon.is-image {
   background: rgba(255, 255, 255, 0.12);
-}
-
-.business-app-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.business-app-icon .preset-svg :deep(svg) {
-  width: 26px;
-  height: 26px;
 }
 
 .selector-main-text {

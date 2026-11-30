@@ -64,6 +64,19 @@ it.each(['grid', 'legacy'])('有 %s 本地定制时合成网格和即时坞一�
   expect(vm.layout.cards.find(c => c.id === 'health').hidden).toBe(true)
   expect(marker().version).toBe(1)
 })
+it('已按账号保存布局后切换账号，遗留无后缀键不触发新账号上传', async () => {
+  localStorage.setItem(key(WORKBENCH_GRID_KEY), JSON.stringify(doc(1, true).payload))
+  localStorage.setItem(WORKBENCH_LAYOUT_KEY, JSON.stringify({hidden: ['health']}))
+  localStorage.setItem(DOCK_COLLAPSED_KEY, 'true')
+  writeAuthState(localStorage, {token: 'new-account', user: {id: '3'}})
+
+  const vm = harness(); await flushPromises()
+  expect(saveWorkbenchPreferences).not.toHaveBeenCalled()
+  expect(vm.layout.cards.find(card => card.id === 'health').hidden).toBe(false)
+  expect(vm.layout.dock.collapsed).toBe(false)
+  expect(localStorage.getItem(WORKBENCH_LAYOUT_KEY)).toBeNull()
+  expect(localStorage.getItem(DOCK_COLLAPSED_KEY)).toBeNull()
+})
 it('首次上传 409 直接应用另一设备云端，不打开冲突', async () => {
   localStorage.setItem(key(DOCK_COLLAPSED_KEY), 'true')
   saveWorkbenchPreferences.mockRejectedValueOnce(conflictError(2))
@@ -351,6 +364,52 @@ it('完成 PUT 在途卸载后成功仍更新缓存和服务端版本', async ()
   wait.resolve(reply(doc(3, true))); await finishing
   expect(marker()).toEqual({uploaded: true, version: 3, pending: false})
   expect(cached().cards.find(card => card.id === 'health').hidden).toBe(true)
+})
+it('同账号重挂载等待旧 PUT 确认，随后以确认版本编辑并保留前一次修改', async () => {
+  getWorkbenchPreferences.mockResolvedValue(reply(doc(2)))
+  const first = harness(); await flushPromises()
+  const wait = pendingPromise()
+  saveWorkbenchPreferences.mockReturnValueOnce(wait.promise)
+  first.begin(); first.draft.cards.find(card => card.id === 'health').hidden = true
+  const finishing = first.finish()
+  wrappers.pop().unmount()
+  getWorkbenchPreferences.mockRejectedValueOnce(new Error('offline'))
+
+  const second = harness(); await flushPromises()
+  expect(second.busy).toBe(true)
+  expect(getWorkbenchPreferences).toHaveBeenCalledOnce()
+  second.begin()
+  expect(second.draft).toBeNull()
+
+  wait.resolve(reply(doc(3, true))); await finishing; await flushPromises()
+  expect(second.busy).toBe(false)
+  second.begin()
+  second.draft.cards.find(card => card.id === 'workLog').hidden = true
+  await second.finish()
+  expect(saveWorkbenchPreferences).toHaveBeenLastCalledWith(expect.objectContaining({
+    version: 3,
+    payload: expect.objectContaining({cards: expect.arrayContaining([
+      expect.objectContaining({id: 'health', hidden: true}),
+      expect.objectContaining({id: 'workLog', hidden: true})
+    ])})
+  }))
+})
+it('阅读时权限变化只改变投影，折叠坞同步时保留原始卡片坐标', async () => {
+  vi.useFakeTimers()
+  const saved = doc(2)
+  getWorkbenchPreferences.mockResolvedValue(reply(saved))
+  const w = mount(WorkbenchPanel, {props: {
+    source: 'backend',
+    featureCodes: ['APP_HEALTH_RECORD', 'APP_TODO_LIST'],
+    tools: [{key: 'health-record', featureCode: 'APP_HEALTH_RECORD'}]
+  }, global: {stubs: {HealthCard: {template: '<div/>'}, TodoCard: {template: '<div/>'}}}})
+  wrappers.push(w); await flushPromises()
+  await w.setProps({featureCodes: ['APP_HEALTH_RECORD']})
+  dockChange(); await vi.advanceTimersByTimeAsync(800)
+
+  expect(saveWorkbenchPreferences).toHaveBeenCalledOnce()
+  expect(saveWorkbenchPreferences.mock.calls[0][0].payload.cards).toEqual(saved.payload.cards)
+  expect(saveWorkbenchPreferences.mock.calls[0][0].payload.dock.collapsed).toBe(true)
 })
 it.each(['success', 'offline', '5xx'])('卸载后换账号，旧 PUT %s 不改任一账号缓存', async result => {
   getWorkbenchPreferences.mockResolvedValue(reply(doc(2)))

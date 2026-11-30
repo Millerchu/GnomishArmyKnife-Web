@@ -8,6 +8,7 @@ import {applyWorkbenchPayload, cloneLayout, composeWorkbenchPayload, defaultGrid
 export const WORKBENCH_SYNC_KEY = 'gak_workbench_sync_v1'
 const preferenceEvent = 'gak:workbench-preference-changed'
 const validVersion = value => Number.isSafeInteger(value) && value >= 0
+const writesByUser = new Map()
 
 export function useWorkbenchLayout() {
   let identity = readAuthState()
@@ -19,14 +20,16 @@ export function useWorkbenchLayout() {
   let dockTimer
   let dockRevision = 0
   let pendingCards = false
-  let customized = hasLocalCustomization()
   const layout = ref(readWorkbenchGrid(localStorage, identity.user?.id))
+  let customized = hasLocalCustomization()
   const hasCachedLayout = ref(hasCache())
   const version = ref(null)
   const pending = ref(false)
   const draft = ref(null)
   const saving = ref(false)
-  const waitingForSync = ref(false)
+  const waitingToFinish = ref(false)
+  const waitingForPreviousSave = ref(false)
+  const waitingForSync = computed(() => waitingToFinish.value || waitingForPreviousSave.value)
   const busy = computed(() => saving.value || waitingForSync.value)
   const error = ref('')
   const notice = ref('')
@@ -38,7 +41,8 @@ export function useWorkbenchLayout() {
   restoreMarker()
   function key(name) { return userStorageKey(name, identity.user?.id) }
   function hasLocalCustomization() {
-    try { return [WORKBENCH_GRID_KEY, WORKBENCH_LAYOUT_KEY, DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY].some(name => localStorage.getItem(key(name)) !== null || localStorage.getItem(name) !== null) }
+    if (!identity.token || identity.user?.id == null || identity.user.id === '') return false
+    try { return [WORKBENCH_GRID_KEY, WORKBENCH_LAYOUT_KEY, DOCK_COLLAPSED_KEY, DOCK_ORDER_KEY].some(name => localStorage.getItem(key(name)) !== null) }
     catch { return false }
   }
   function hasCache() {
@@ -53,6 +57,12 @@ export function useWorkbenchLayout() {
       // 兼容半成品的旧标记：来源不明的待同步内容按卡片修改保护。
       pendingCards = pending.value && marker?.pendingCards !== false
     } catch { version.value = null; pending.value = false; pendingCards = false }
+  }
+  function restoreLayout() {
+    layout.value = readWorkbenchGrid(localStorage, identity.user?.id)
+    customized = hasLocalCustomization()
+    hasCachedLayout.value = hasCache()
+    restoreMarker()
   }
   function mark(isPending, cardsPending = pendingCards) {
     pending.value = isPending
@@ -85,7 +95,10 @@ export function useWorkbenchLayout() {
     const dock = readWorkbenchGrid(localStorage, identity.user?.id).dock
     return {schemaVersion: 1, ...composeWorkbenchPayload(next, dock.collapsed, dock.order)}
   }
-  function begin() { clearTimeout(dockTimer); error.value = ''; draft.value = cloneLayout(layout.value) }
+  function begin() {
+    if (waitingForPreviousSave.value) return
+    clearTimeout(dockTimer); error.value = ''; draft.value = cloneLayout(layout.value)
+  }
   function cancel(resumeDock = true) {
     draft.value = null; conflict.value = null; error.value = ''
     if (resumeDock && pending.value) scheduleDock()
@@ -97,9 +110,18 @@ export function useWorkbenchLayout() {
     conflict.value = doc
     notice.value = '云端有更新，请选择要保留的布局。'
   }
-  // 写入串行；revision 防止响应覆盖请求期间发生的即时坞修改。
-  async function commitLayout(next, mode = 'edit', base = version.value) {
-    if (saving.value) return false
+  function commitLayout(next, mode = 'edit', base = version.value) {
+    const userId = String(identity.user?.id ?? '')
+    if (saving.value || writesByUser.has(userId)) return Promise.resolve(false)
+    const write = {}
+    write.task = saveLayout(next, mode, base, write)
+    writesByUser.set(userId, write)
+    const release = () => writesByUser.delete(userId)
+    write.task.then(release, release)
+    return write.task
+  }
+  // revision 保护当前实例的即时坞设置，本机快照也覆盖重挂载后的坞设置。
+  async function saveLayout(next, mode, base, write) {
     clearTimeout(dockTimer)
     const ticket = epoch
     const owner = identity
@@ -117,12 +139,13 @@ export function useWorkbenchLayout() {
       if (!canAccept()) return false
       // 服务端已经提交，即使本机缓存不可写也不能再次发送旧版本。
       accepted = true
+      write.document = doc
       version.value = doc.version
       conflict.value = null
-      if (revision === dockRevision) applyDocument(doc)
+      const latestDock = snapshot(submitted).dock
+      if (revision === dockRevision && JSON.stringify(latestDock) === JSON.stringify(submitted.dock)) applyDocument(doc)
       else {
-        version.value = doc.version
-        cache(snapshot(applyWorkbenchPayload(doc.payload, doc.schemaVersion)))
+        cache({ ...applyWorkbenchPayload(doc.payload, doc.schemaVersion), dock: latestDock })
         mark(true, false)
       }
       if (mode === 'edit') cancel(false)
@@ -170,6 +193,20 @@ export function useWorkbenchLayout() {
     const ticket = epoch
     fetching = true; lastGet = Date.now()
     try {
+      const previousSave = writesByUser.get(String(identity.user.id ?? ''))
+      if (previousSave) {
+        waitingForPreviousSave.value = true
+        // 同账号路由重挂载时，等旧 PUT 的确认和缓存落地后再读取基准。
+        await previousSave.task
+        if (!active(ticket)) return
+        restoreLayout()
+        const confirmed = previousSave.document
+        if (confirmed && confirmed.version > (version.value ?? -1)) {
+          version.value = confirmed.version
+          layout.value = snapshot(applyWorkbenchPayload(confirmed.payload, confirmed.schemaVersion))
+        }
+        waitingForPreviousSave.value = false
+      }
       const doc = documentFrom(await getWorkbenchPreferences())
       if (!active(ticket)) return
       if (editing.value) {
@@ -190,19 +227,24 @@ export function useWorkbenchLayout() {
       else notice.value = ''
     } catch {
       if (active(ticket) && readAuthState().token) notice.value = pending.value ? '已保存在本机，稍后自动同步' : '暂未与服务器同步，已使用本机布局'
-    } finally { if (active(ticket)) { fetching = false; fetchTask = null } }
+    } finally {
+      if (active(ticket)) {
+        waitingForPreviousSave.value = false
+        fetching = false; fetchTask = null
+      }
+    }
   }
   async function finish() {
     if (!editing.value || busy.value) return
     const ticket = epoch
-    waitingForSync.value = fetching
+    waitingToFinish.value = fetching
     try {
       // 等当前 GET 结束后提交；整理中的 GET 不推进基准，仍由 PUT 的 409 仲裁。
       if (fetching) await fetchTask
       if (!active(ticket) || !editing.value || saving.value) return
-      waitingForSync.value = false
+      waitingToFinish.value = false
       await commitLayout(draft.value)
-    } finally { if (active(ticket)) waitingForSync.value = false }
+    } finally { if (active(ticket)) waitingToFinish.value = false }
   }
   function useCloud() {
     if (!conflict.value || saving.value) return
@@ -232,12 +274,9 @@ export function useWorkbenchLayout() {
     const next = readAuthState()
     if (identity.token === next.token && identity.user?.id === next.user?.id) return
     epoch++; clearTimeout(dockTimer)
-    identity = next; fetching = false; fetchTask = null; saving.value = false; waitingForSync.value = false; lastGet = -Infinity; dockRevision = 0
+    identity = next; fetching = false; fetchTask = null; saving.value = false; waitingToFinish.value = false; waitingForPreviousSave.value = false; lastGet = -Infinity; dockRevision = 0
     draft.value = null; conflict.value = null; error.value = ''; notice.value = ''
-    customized = hasLocalCustomization()
-    layout.value = readWorkbenchGrid(localStorage, identity.user?.id)
-    hasCachedLayout.value = hasCache()
-    restoreMarker()
+    restoreLayout()
     reload(true)
   }
   function onFocus() { reload() }

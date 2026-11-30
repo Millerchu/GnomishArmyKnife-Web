@@ -11,7 +11,7 @@ const pageContracts = [
     dialogCount: 3,
     formIds: ['fuel-record-dialog-form', 'fuel-vehicle-form'],
     panelClasses: ['fuel-record-dialog', 'fuel-record-detail-dialog', 'fuel-vehicle-dialog'],
-    closeDisabledBindings: ['submitting', 'false', 'vehicleSubmitting']
+    closeDisabledBindings: ['recordFormBusy', 'false', 'vehicleSubmitting']
   },
   {
     name: '经验库',
@@ -19,7 +19,7 @@ const pageContracts = [
     dialogCount: 2,
     formIds: ['knowledge-entry-dialog-form'],
     panelClasses: ['knowledge-entry-dialog', 'knowledge-entry-detail-dialog'],
-    closeDisabledBindings: ['submitting', 'detailLoading || reviewSubmitting']
+    closeDisabledBindings: ['editLocked', 'detailLoading || reviewSubmitting']
   },
   {
     name: '密码备忘录',
