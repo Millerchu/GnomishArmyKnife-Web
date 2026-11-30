@@ -61,6 +61,10 @@
 
 ### H-03：「快速新增」多处违反同步规则，与业务页及后端契约严重分叉（部分入口提交必败或 404）
 - **整改状态（2026-11-30）：已完成。** `QuickCreateDialog.vue` 与 `quickCreateRegistry.js` 对齐业务页和后端契约：加油记录必填油号/加油方式并支持新能源充电量与“充满/补电”、单位价仅加油车显示；工作日志校验项目/类型/地点/人天；魔兽角色阵营与钥石副本联动校验；预算名称与年度额度必填；就诊记录“四选一”；健康报告沿用业务规则。下线无后端接口的软件包/软件版本快捷入口。抽出 `utils/fuelRecordForm.js`、`utils/workLogForm.js` 供业务页与快捷入口共用。
+- **验证记录（2026-11-30 补修 H-03 健康报告 `visitId` 精度）**：
+  - **修改文件**：`src/utils/healthMetrics.js`（抽出 `normalizeHealthId`）、`src/views/HealthRecord.vue`（复用 `normalizeHealthId`）、`src/components/QuickCreateDialog.vue`（`healthReport` 提交改为 `normalizeHealthId(form.visitId)`，移除 `Number(form.visitId)`，选中的超安全整数 Long ID 原样以字符串提交，未选择时提交 `null`）、`src/components/__tests__/healthVisitQuickCreate.component.spec.js`（新增组件回归测试，用 `"1994671264488833025"` 断言 `createHealthReport` 收到的 `visitId` 逐位一致且类型为 `string`，并覆盖未选择就诊提交 `null`）。
+  - **自动化验证**：Node `v24.13.0` 执行 `npm run test` 通过（`test:unit` 175/175 通过；`test:component` 57 个测试文件 / 561 用例通过，1 个测试文件 / 1 用例跳过，其中 `healthVisitQuickCreate.component.spec.js` 10/10 通过）；`npm run build` 通过（6.59s）。
+  - **实际联调范围**：本地已拉起后端（`127.0.0.1:8080`）与前端（`http://127.0.0.1:5173`）服务，但 `/login` 需要有效账号及图形验证码（`/api/auth/register` 返回 HTTP 400 `roleCode 非法`），按规范未绕过验证码；桌面端与移动端视口登录后走查首页「快速新增 → 新增健康报告」并核对后端关联就诊记录的真机/浏览器端到端联调待登录后补验。
 - **位置**：`src/constants/quickCreateRegistry.js:32-145, 191-194`、`src/components/QuickCreateDialog.vue:237-241, 315-324, 370-407, 432-462`
 - **问题分析**：
   1. **油耗记录（`FUEL_RECORD`）提交必报 400**：后端 `SaveFuelRecordRequest` 要求 `fuelWarningLight`（`@NotNull`）与 `lastRecordKnown`（`@NotNull`）必填，快捷表单完全缺失；`fillType` 定义为 `FULL / FIXED_AMOUNT / FIXED_VOLUME`，而后端 `FuelRecordService` 仅允许 `FULL / PARTIAL`；数值字段设为 `min: 0`（后端要求严格 `> 0`）；且未按 `AGENTS.md` 关联对象规则接入 `listFuelVehicles` 车辆下拉与油/电模式切换，仍为手填文本 `vehicleName`。

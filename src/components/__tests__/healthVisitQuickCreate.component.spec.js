@@ -3,9 +3,14 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import QuickCreateDialog from '../QuickCreateDialog.vue'
 import {QUICK_CREATE_TYPES} from '@/constants/quickCreateRegistry'
-import {createHealthVisit} from '@/api/healthRecord'
+import {createHealthReport, createHealthVisit, listHealthVisits} from '@/api/healthRecord'
 
-vi.mock('@/api/healthRecord', () => ({createHealthVisit: vi.fn(), createHealthRecord: vi.fn(), createHealthReport: vi.fn()}))
+vi.mock('@/api/healthRecord', () => ({
+  createHealthVisit: vi.fn(),
+  createHealthRecord: vi.fn(),
+  createHealthReport: vi.fn(),
+  listHealthVisits: vi.fn()
+}))
 const wrappers = []
 afterEach(() => {
   wrappers.splice(0).forEach(wrapper => wrapper.unmount())
@@ -89,5 +94,63 @@ describe('就诊快捷新增金额', () => {
     await flushPromises()
     expect(createHealthVisit).not.toHaveBeenCalled()
     expect(wrapper.get('.form-error').text()).toBe(message)
+  })
+})
+
+describe('健康报告快捷新增关联就诊', () => {
+  const longVisitId = '1994671264488833025'
+
+  it('选择超安全整数就诊 ID 时原样以字符串提交，不丢失精度', async () => {
+    listHealthVisits.mockResolvedValueOnce({
+      data: {
+        data: {
+          list: [{id: longVisitId, visitDate: '2026-11-28', hospitalName: '协和医院'}]
+        }
+      }
+    })
+    createHealthReport.mockResolvedValueOnce({data: {data: {id: '1994671264488833999'}}})
+    const wrapper = mount(QuickCreateDialog, {
+      props: {modelValue: true, types: QUICK_CREATE_TYPES.filter(type => type.typeCode === 'HEALTH_REPORT')},
+      global: {stubs: {MacDialog: {template: '<div><slot/><slot name="footer"/></div>'}}}
+    })
+    wrappers.push(wrapper)
+    await wrapper.find('.type-picker select').setValue('HEALTH_REPORT')
+    await flushPromises()
+    await wrapper.find('.field-visitId select').setValue(longVisitId)
+    await wrapper.find('.field-reportTitle input').setValue('血常规复查报告')
+    await wrapper.find('#quick-create-form').trigger('submit')
+    await flushPromises()
+    expect(createHealthReport).toHaveBeenCalledTimes(1)
+    const payload = createHealthReport.mock.calls[0][0]
+    expect(typeof payload.visitId).toBe('string')
+    expect(payload.visitId).toBe(longVisitId)
+    expect(payload.reportTitle).toBe('血常规复查报告')
+    expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('未选择关联就诊时继续提交 null', async () => {
+    listHealthVisits.mockResolvedValueOnce({
+      data: {
+        data: {
+          list: [{id: longVisitId, visitDate: '2026-11-28', hospitalName: '协和医院'}]
+        }
+      }
+    })
+    createHealthReport.mockResolvedValueOnce({data: {data: {id: '1994671264488834000'}}})
+    const wrapper = mount(QuickCreateDialog, {
+      props: {modelValue: true, types: QUICK_CREATE_TYPES.filter(type => type.typeCode === 'HEALTH_REPORT')},
+      global: {stubs: {MacDialog: {template: '<div><slot/><slot name="footer"/></div>'}}}
+    })
+    wrappers.push(wrapper)
+    await wrapper.find('.type-picker select').setValue('HEALTH_REPORT')
+    await flushPromises()
+    await wrapper.find('.field-reportTitle input').setValue('年度体检报告')
+    await wrapper.find('#quick-create-form').trigger('submit')
+    await flushPromises()
+    expect(createHealthReport).toHaveBeenCalledTimes(1)
+    const payload = createHealthReport.mock.calls[0][0]
+    expect(payload.visitId).toBeNull()
+    expect(payload.reportTitle).toBe('年度体检报告')
+    expect(wrapper.emitted('success')).toHaveLength(1)
   })
 })

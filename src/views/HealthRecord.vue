@@ -526,6 +526,7 @@ import {
   CORE_METRIC_FIELDS,
   createEmptyCoreMetricForm,
   hasMetricValue,
+  normalizeHealthId,
   PRIMARY_KPI_KEYS,
   SECONDARY_METRIC_GROUPS,
   SOURCE_TYPE_LABELS,
@@ -587,14 +588,6 @@ function normalizeListPayload(payload) {
     return payload
   }
   return payload?.list || payload?.records || payload?.rows || payload?.items || []
-}
-
-function normalizeId(value) {
-  if (value === '' || value === null || value === undefined) {
-    return null
-  }
-  const text = String(value).trim()
-  return text || null
 }
 
 export default {
@@ -1090,7 +1083,7 @@ export default {
         return
       }
       const payload = {
-        visitId: normalizeId(reportForm.visitId),
+        visitId: normalizeHealthId(reportForm.visitId),
         examDate: reportForm.examDate,
         hospitalName: reportForm.hospitalName || null,
         reportTitle: reportForm.reportTitle,

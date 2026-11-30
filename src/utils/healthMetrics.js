@@ -86,6 +86,14 @@ export const SOURCE_TYPE_LABELS = {
 
 export const TREND_LIMIT_OPTIONS = [12, 24, 50]
 
+export function normalizeHealthId(value) {
+  if (value === '' || value === null || value === undefined) {
+    return null
+  }
+  const text = String(value).trim()
+  return text || null
+}
+
 export function hasMetricValue(value) {
   return value !== '' && value !== null && value !== undefined
 }

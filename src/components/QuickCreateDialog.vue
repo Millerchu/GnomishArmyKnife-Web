@@ -144,7 +144,7 @@ import {createAnnualBudget, createPersonalBill} from '@/api/personalBills'
 import BillFundingAccount from '@/components/personal-bills/BillFundingAccount.vue'
 import {createKnowledgeEntry} from '@/api/knowledgeBase'
 import {dentalCleaningPayload} from '@/utils/dentalCleaning'
-import {buildCoreMetricPayload, validateCoreMetricForm} from '@/utils/healthMetrics'
+import {buildCoreMetricPayload, normalizeHealthId, validateCoreMetricForm} from '@/utils/healthMetrics'
 import {createDentalCleaning, createHealthRecord, createHealthReport, createHealthVisit, listHealthVisits} from '@/api/healthRecord'
 import {createGrowthChild, createGrowthMeasurement, createGrowthVaccination, createGrowthMilestone, listGrowthChildren} from '@/api/growthRecords'
 import {createTravelRecord} from '@/api/travelRecords'
@@ -574,7 +574,7 @@ function buildPayload(type) {
   if (type.api === 'healthRecord') return buildCoreMetricPayload(form)
   if (type.api === 'healthVisit' || type.api === 'healthReport') Object.keys(payload).forEach((key) => { if (key !== 'visitId') payload[key] = nullable(payload[key]) })
   if (type.api === 'healthVisit') payload.amount = numeric(payload.amount)
-  if (type.api === 'healthReport') payload.visitId = nullable(form.visitId) === null ? null : Number(form.visitId)
+  if (type.api === 'healthReport') payload.visitId = normalizeHealthId(form.visitId)
   return payload
 }
 
