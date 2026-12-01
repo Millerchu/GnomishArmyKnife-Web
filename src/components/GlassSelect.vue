@@ -1,12 +1,15 @@
 <template>
-  <div class="glass-select" :class="{disabled}" v-bind="$attrs" ref="selectRef">
+  <div class="glass-select" :class="{disabled}" v-bind="containerAttrs()" ref="selectRef" @keydown="handleKeydown" @focusout="handleFocusout">
     <button
+      ref="trigger"
       type="button"
       class="glass-select-trigger"
       :class="triggerClass"
       :disabled="disabled"
+      v-bind="triggerAttrs()"
+      aria-haspopup="listbox"
       :aria-expanded="open ? 'true' : 'false'"
-      :aria-controls="listboxId"
+      :aria-controls="open ? listboxId : undefined"
       @click="toggle"
     >
       <span class="glass-select-value" :class="{placeholder: !selectedOption}">
@@ -24,6 +27,7 @@
           class="glass-select-option"
           :class="{active: option.value === modelValue}"
           role="option"
+          tabindex="-1"
           :aria-selected="option.value === modelValue ? 'true' : 'false'"
           @click="select(option)"
         >
@@ -91,13 +95,22 @@ export default {
   },
   mounted() {
     document.addEventListener('click', this.handleDocumentClick)
-    document.addEventListener('keydown', this.handleKeydown)
   },
   beforeUnmount() {
     document.removeEventListener('click', this.handleDocumentClick)
-    document.removeEventListener('keydown', this.handleKeydown)
   },
   methods: {
+    containerAttrs() {
+      const {'aria-label': label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, ...attrs} = this.$attrs
+      return attrs
+    },
+    triggerAttrs() {
+      return {
+        'aria-label': this.$attrs['aria-label'],
+        'aria-labelledby': this.$attrs['aria-labelledby'],
+        'aria-describedby': this.$attrs['aria-describedby']
+      }
+    },
     toggle() {
       if (this.disabled) {
         return
@@ -113,6 +126,7 @@ export default {
       }
       this.$emit('update:modelValue', option.value)
       this.$emit('change', option.value)
+      this.$refs.trigger?.focus()
       this.close()
     },
     handleDocumentClick(event) {
@@ -121,10 +135,30 @@ export default {
       }
       this.close()
     },
-    handleKeydown(event) {
-      if (event.key === 'Escape') {
+    handleFocusout(event) {
+      if (event.relatedTarget && !this.$refs.selectRef?.contains(event.relatedTarget)) this.close()
+    },
+    async handleKeydown(event) {
+      if (this.open && event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        this.$refs.trigger?.focus()
         this.close()
+        return
       }
+
+      const direction = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+      if (!direction || this.disabled || !this.options.length) return
+      event.preventDefault()
+      this.open = true
+      await this.$nextTick()
+      const controls = [...(this.$refs.selectRef?.querySelectorAll('[role="option"]') || [])]
+      const focused = controls.indexOf(document.activeElement)
+      const selected = this.options.indexOf(this.selectedOption)
+      const target = focused < 0
+        ? (selected >= 0 ? selected : direction > 0 ? 0 : controls.length - 1)
+        : (focused + direction + controls.length) % controls.length
+      controls[target]?.focus()
     }
   }
 }
@@ -244,6 +278,7 @@ export default {
 }
 
 .glass-select-option:hover,
+.glass-select-option:focus-visible,
 .glass-select-option.active {
   color: var(--theme-text);
   background: var(--theme-accent-soft);

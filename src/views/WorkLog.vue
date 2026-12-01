@@ -821,7 +821,7 @@ import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {WORK_LOG_STATUS_LABELS} from '@/constants/workLogStatus'
 import MacDialog from '@/components/MacDialog.vue'
 import WorkLogUnfinishedPanel from '@/components/work-log/WorkLogUnfinishedPanel.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createWorkLog,
   createWorkLogProject,
@@ -1604,7 +1604,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return
         console.error(error)
-        alert(extractErrorMessage(error, '加载当周日志失败，请检查后端服务'))
+        alertDialog(extractErrorMessage(error, '加载当周日志失败，请检查后端服务'))
       } finally {
         if (isCurrent()) weeklyLoading.value = false
       }
@@ -1621,7 +1621,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return
         console.error(error)
-        alert(extractErrorMessage(error, '加载当月日志失败，请检查后端服务'))
+        alertDialog(extractErrorMessage(error, '加载当月日志失败，请检查后端服务'))
       } finally {
         if (isCurrent()) monthlyLoading.value = false
       }
@@ -1636,7 +1636,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return []
         console.error(error)
-        alert(extractErrorMessage(error, '加载每日详情失败'))
+        alertDialog(extractErrorMessage(error, '加载每日详情失败'))
         return []
       }
     }
@@ -1653,7 +1653,7 @@ export default {
         if (!isCurrent() || date !== form.logDate) return
         console.error(error)
         formDayLogs.value = []
-        alert(extractErrorMessage(error, '加载当日人天使用情况失败'))
+        alertDialog(extractErrorMessage(error, '加载当日人天使用情况失败'))
       } finally {
         if (isCurrent()) formDayLoading.value = false
       }
@@ -1669,7 +1669,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return
         console.error(error)
-        alert(extractErrorMessage(error, '加载年度日志失败'))
+        alertDialog(extractErrorMessage(error, '加载年度日志失败'))
       }
     }
 
@@ -2013,7 +2013,7 @@ export default {
       if (submitting.value) return
       const pickedLog = targetLog || selectedLog.value
       if (!pickedLog) {
-        alert('请先在列表中选择一条日志')
+        alertDialog('请先在列表中选择一条日志')
         return
       }
       const isCurrent = editDetailRequests.start()
@@ -2037,7 +2037,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return
         console.error(error)
-        alert(extractErrorMessage(error, '读取日志详情失败'))
+        alertDialog(extractErrorMessage(error, '读取日志详情失败'))
       }
     }
 
@@ -2133,7 +2133,7 @@ export default {
         projectPickerNotice.value = `已新增“${createdOption.label}”到项目数据字典`
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '新增项目失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '新增项目失败，请稍后重试'))
       } finally {
         creatingProject.value = false
       }
@@ -2161,7 +2161,7 @@ export default {
         await fetchMonthlyLogs()
         if (showYearList.value) await fetchYearLogs()
       } catch (error) {
-        alert(extractErrorMessage(error, '完成工作内容失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '完成工作内容失败，请稍后重试'))
       } finally {
         completingWorkItemId.value = null
       }
@@ -2209,15 +2209,15 @@ export default {
       if (!formReady.value || formDayLoading.value || submitting.value) return
       applyLeaveFormDefaults()
       if (!form.typeCodes.length) {
-        alert('请至少选择一个日志类型')
+        alertDialog('请至少选择一个日志类型')
         return
       }
       if (!form.location) {
-        alert('请选择地点')
+        alertDialog('请选择地点')
         return
       }
       if (!form.projectCode) {
-        alert('请选择所属项目')
+        alertDialog('请选择所属项目')
         return
       }
       const normalizedWorkItems = form.workItems
@@ -2230,31 +2230,31 @@ export default {
         .filter((workItem) => workItem.content)
       const workItem = serializeWorkItemEntries(normalizedWorkItems.map((item) => item.content))
       if (!workItem && !isLeaveTypeSelected.value) {
-        alert('请填写工作内容')
+        alertDialog('请填写工作内容')
         return
       }
       if (workItem.length > 4000) {
-        alert('工作内容合计不能超过 4000 个字符')
+        alertDialog('工作内容合计不能超过 4000 个字符')
         return
       }
       if (!isLeaveTypeSelected.value && normalizedWorkItems.some((item) => !Number.isFinite(item.personDay)
           || item.personDay < 0 || item.personDay > 1 || Math.abs(item.personDay * 10 - Math.round(item.personDay * 10)) > 1e-8)) {
-        alert('每条工作内容人天须为 0 到 1 之间且最多一位小数')
+        alertDialog('每条工作内容人天须为 0 到 1 之间且最多一位小数')
         return
       }
       if (!isLeaveTypeSelected.value) {
         form.personDay = Number(normalizedWorkItems.reduce((sum, item) => sum + item.personDay, 0).toFixed(1))
       }
       if (toNumber(form.personDay, 0) > formPersonDayMax.value) {
-        alert(`当天剩余 ${formatDecimal(formPersonDayMax.value, 1)} 人天，请调整人天投入`)
+        alertDialog(`当天剩余 ${formatDecimal(formPersonDayMax.value, 1)} 人天，请调整人天投入`)
         return
       }
       if (hasCityBusinessTripType.value && hasOutOfCityBusinessTripType.value) {
-        alert('市内出差和市外出差不能同时选择')
+        alertDialog('市内出差和市外出差不能同时选择')
         return
       }
       if (!isWeekendFormDate.value && !form.offWorkTime) {
-        alert('请填写实际下班时间')
+        alertDialog('请填写实际下班时间')
         return
       }
 
@@ -2306,7 +2306,7 @@ export default {
       } catch (error) {
         console.error(error)
         const fallbackMessage = dialogMode.value === 'create' ? '新增日志失败' : '更新日志失败'
-        alert(error?.response?.data?.message || error?.response?.data?.data?.message || fallbackMessage)
+        alertDialog(error?.response?.data?.message || error?.response?.data?.data?.message || fallbackMessage)
       } finally {
         submitting.value = false
       }
@@ -2314,7 +2314,7 @@ export default {
 
     async function deleteLogEntry(log, description = '当前日志') {
       if (!log?.id) {
-        alert('未找到要删除的日志')
+        alertDialog('未找到要删除的日志')
         return
       }
       if (!await confirmDialog(`${description}将被永久删除。`, {
@@ -2338,7 +2338,7 @@ export default {
         }
       } catch (error) {
         console.error(error)
-        alert('删除日志失败')
+        alertDialog('删除日志失败')
       }
     }
 

@@ -8,10 +8,10 @@
       <div class="metrics"><article v-for="metric in metrics" :key="metric.label"><span>{{ metric.label }}</span><strong>{{ money(credit[metric.key]) }}</strong></article><article><span>额度使用率</span><strong>{{ (Number(credit.usageRate) * 100).toFixed(1) }}%</strong></article></div>
       <p v-if="!credit.accounts.length" class="hint">暂无授信组</p>
       <article v-for="account in credit.accounts" :key="account.id" class="account">
-        <div><b>{{ account.accountName }}</b><small>{{ account.institution }} · 更新于 {{ account.updatedAt?.replace('T', ' ').slice(0, 16) }}</small><small>账单日 {{ account.billingDay || '未设置' }} / 还款日 {{ account.repaymentDay || '未设置' }}</small><small>关联银行卡 {{ linkedCounts.get(account.id) || 0 }} 张</small><small v-if="account.note">{{ account.note }}</small></div>
+        <div><b>{{ account.accountName }}</b><small>{{ account.institution }} · 更新于 {{ account.updatedAt?.replace('T', ' ').slice(0, 16) }}</small><small>账单日 {{ account.billingDay || '未设置' }} / 还款日 {{ account.repaymentDay || '未设置' }}</small><small>关联银行卡 {{ linkedCounts.get(String(account.id)) || 0 }} 张</small><small v-if="account.note">{{ account.note }}</small></div>
         <div><b>{{ money(account.creditLimit) }}</b><small>已用 {{ money(account.usedAmount) }} · 可用 {{ money(account.availableAmount) }}</small></div>
-        <div class="actions"><button @click="openAccount(account)">编辑</button><button type="button" :disabled="saving || linkedCounts.has(account.id)"
-            :title="linkedCounts.has(account.id) ? '请先解除银行卡关联' : undefined" @click="removeAccount(account)">删除</button></div>
+        <div class="actions"><button @click="openAccount(account)">编辑</button><button type="button" :disabled="saving || linkedCounts.has(String(account.id))"
+            :title="linkedCounts.has(String(account.id)) ? '请先解除银行卡关联' : undefined" @click="removeAccount(account)">删除</button></div>
       </article>
     </template>
     <MacDialog v-model="showDialog" :form-state="form" :title="editingId ? '编辑授信组' : '新增授信组'" width="640px" :close-disabled="saving">

@@ -44,7 +44,7 @@
               :alt="activeType.appName"
               :chroma-key="activeApp.iconChromaKey"
             />
-            <span v-else-if="activeApp?.iconType === 'PRESET'" class="form-mark-preset" v-html="getPresetIconSvg(activeApp.iconPreset)" />
+            <AppPresetIcon v-else-if="activeApp?.iconType === 'PRESET'" class="form-mark-preset" :preset="activeApp.iconPreset" />
             <span v-else>{{ activeApp?.iconText || activeType.appName.slice(0, 1) }}</span>
           </div>
           <div><strong>{{ activeType.label }}</strong><span>{{ activeType.appName }}</span></div>
@@ -152,12 +152,13 @@ import {createGrowthChild, createGrowthMeasurement, createGrowthVaccination, cre
 import {createTravelRecord} from '@/api/travelRecords'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {serializeWorkItemEntries, getPreviousLogDate, selectPreviousLogDefaults} from '@/utils/workLogCalendar'
-import {growthPayload, hasGrowthMeasurement, localToday} from '@/utils/growthRecords'
+import {growthPayload, hasGrowthMeasurement} from '@/utils/growthRecords'
 import {travelPayload, validateTravelRecord} from '@/utils/travelRecords'
 import {applyFuelVehicleDefaults, fuelEnergyFieldLabels, fuelEnergyOptions, fuelRecordPayload, normalizeFuelVehicle, resolveFuelEnergyType, validateFuelRecord} from '@/utils/fuelRecordForm'
 import {calculateWeekdayOvertimeHours, formatBackendOffWorkTime, isWeekendDate, WORK_LOG_TYPE_CODES} from '@/utils/workLogForm'
 import {getAllowedFactionsByRaceCode, getAllowedRaceCodesByClassCode, getAllowedSpecCodesByClassCode} from '@/constants/wowCharacterRules'
-import {getPresetIconSvg} from '@/constants/appIconLibrary'
+import AppPresetIcon from '@/components/AppPresetIcon.vue'
+import {useLocalToday} from '@/composables/useLocalToday'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -167,6 +168,7 @@ const props = defineProps({
   currentUser: {type: Object, default: () => ({})}
 })
 const emit = defineEmits(['update:modelValue', 'success'])
+const today = useLocalToday(() => props.modelValue)
 const dependencyRequests = createLatestRequestGuard()
 const typeChangeRequests = createLatestRequestGuard()
 const selectedTypeCode = ref('')
@@ -245,7 +247,7 @@ const visibleFields = computed(() => {
   if (!type?.growthKind) return fields
   const allowFuture = type.growthKind === 'vaccination' && form.status === 'PLANNED'
   return fields.map(field => field.type === 'date' ? {
-    ...field, min: selectedGrowthChild.value?.birthday, max: allowFuture ? undefined : localToday()
+    ...field, min: selectedGrowthChild.value?.birthday, max: allowFuture ? undefined : today.value
   } : field)
 })
 

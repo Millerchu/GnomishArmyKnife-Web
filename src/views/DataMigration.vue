@@ -522,7 +522,7 @@ import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import SystemAppIcon from '@/components/SystemAppIcon.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createDataMigrationExport,
   createDataMigrationImport,
@@ -1077,7 +1077,7 @@ export default {
 
     const submitExport = async () => {
       if (!exportForm.systemResourceCodes.length && !exportForm.businessAppCodes.length) {
-        alert('请至少选择一项系统资源或业务应用')
+        alertDialog('请至少选择一项系统资源或业务应用')
         return
       }
 
@@ -1085,11 +1085,11 @@ export default {
       try {
         const res = await createDataMigrationExport(buildExportPayload())
         const task = normalizeMigrationTask(unwrapResponse(res) || {}, 0)
-        alert(isActiveTask(task) ? '导出任务已创建，正在后台准备下载包，完成后可在历史记录中下载。' : '导出任务已创建，请在任务记录里查看状态。')
+        alertDialog(isActiveTask(task) ? '导出任务已创建，正在后台准备下载包，完成后可在历史记录中下载。' : '导出任务已创建，请在任务记录里查看状态。')
         await fetchTasks()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '导出失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '导出失败，请稍后重试'))
       } finally {
         exporting.value = false
       }
@@ -1112,7 +1112,7 @@ export default {
       }
       const lowerName = `${file.name || ''}`.toLowerCase()
       if (!lowerName.endsWith('.zip')) {
-        alert('仅支持导入 ZIP 文件')
+        alertDialog('仅支持导入 ZIP 文件')
         return
       }
       selectedImportFile.value = file
@@ -1131,7 +1131,7 @@ export default {
 
     const submitImport = async () => {
       if (!selectedImportFile.value) {
-        alert('请先选择导入 ZIP 包')
+        alertDialog('请先选择导入 ZIP 包')
         return
       }
 
@@ -1149,7 +1149,7 @@ export default {
         formData.append('metadata', JSON.stringify(metadata))
         const res = await createDataMigrationImport(formData)
         const task = normalizeMigrationTask(unwrapResponse(res) || {}, 0)
-        alert(isActiveTask(task) ? '导入任务已创建，正在后台执行，请在任务记录里查看进度。' : '导入完成')
+        alertDialog(isActiveTask(task) ? '导入任务已创建，正在后台执行，请在任务记录里查看进度。' : '导入完成')
         clearImportFile()
         importForm.remark = ''
         importForm.importMode = 'MERGE'
@@ -1158,7 +1158,7 @@ export default {
         await fetchTasks()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '导入失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '导入失败，请稍后重试'))
       } finally {
         importing.value = false
       }
@@ -1169,7 +1169,7 @@ export default {
         return
       }
       if (!task.id || !task.canDownload) {
-        alert('当前任务的导出包尚未准备完成')
+        alertDialog('当前任务的导出包尚未准备完成')
         return
       }
 
@@ -1182,7 +1182,7 @@ export default {
         downloadBlob(blob, filename)
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '下载导出包失败'))
+        alertDialog(extractErrorMessage(error, '下载导出包失败'))
       } finally {
         downloadingTaskId.value = ''
       }
@@ -1210,7 +1210,7 @@ export default {
         await fetchTasks()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '删除导出包失败'))
+        alertDialog(extractErrorMessage(error, '删除导出包失败'))
       } finally {
         deletingTaskId.value = ''
       }
@@ -1360,7 +1360,7 @@ export default {
   width: 100%;
   height: 100%;
   padding: 18px 22px 26px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
@@ -1376,11 +1376,11 @@ export default {
   gap: 8px;
   min-height: 42px;
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
+  background: var(--theme-surface);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
@@ -1388,8 +1388,8 @@ export default {
 
 .back-home-btn:hover {
   transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
 }
 
 .back-home-icon {
@@ -1401,7 +1401,7 @@ export default {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel {
@@ -1412,7 +1412,7 @@ export default {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   flex-wrap: wrap;
   background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
@@ -1427,7 +1427,7 @@ export default {
 .page-subtitle {
   max-width: 860px;
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -1441,16 +1441,16 @@ export default {
 .hero-tag {
   padding: 7px 12px;
   min-height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
   font-size: 12px;
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-accent);
 }
 
 .subtle-tag {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.78);
+  background: var(--theme-control-surface);
+  color: var(--theme-text-muted);
 }
 
 .migration-layout {
@@ -1471,7 +1471,7 @@ export default {
 .panel {
   padding: 16px 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(16px);
@@ -1484,7 +1484,7 @@ export default {
 
 .panel-tip {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -1503,7 +1503,7 @@ export default {
   padding: 4px;
   border-radius: 999px;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .tab-btn {
@@ -1512,20 +1512,20 @@ export default {
   padding: 0 16px;
   border: none;
   border-radius: 999px;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-muted);
   cursor: pointer;
   background: transparent;
 }
 
 .tab-btn.active {
-  color: #fff;
+  color: var(--theme-text);
   background: linear-gradient(135deg, rgba(17, 132, 255, 0.42), rgba(73, 215, 255, 0.3));
   box-shadow: 0 10px 24px rgba(6, 78, 140, 0.24);
 }
 
 .tab-tip {
   margin: 12px 0 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
   line-height: 1.7;
 }
 
@@ -1559,21 +1559,21 @@ export default {
 
 .mode-card {
   padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
   text-align: left;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--theme-text-muted);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-control-surface);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .mode-card strong {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .mode-card.active {
@@ -1592,9 +1592,9 @@ export default {
 
 .selector-card {
   padding: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-control-surface);
 }
 
 .selector-head {
@@ -1608,12 +1608,12 @@ export default {
 .selector-head h3 {
   margin: 0;
   font-size: 18px;
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .selector-head p {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -1628,13 +1628,13 @@ export default {
 
 .selector-item {
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--theme-border);
   border-radius: 14px;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   gap: 12px;
   align-items: flex-start;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-control-surface);
 }
 
 .selector-main {
@@ -1658,13 +1658,13 @@ export default {
   justify-content: center;
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
+  color: var(--theme-on-accent);
   background: linear-gradient(135deg, #0f766e, #2563eb);
   overflow: hidden;
 }
 
 .business-app-icon.is-image {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .selector-main-text {
@@ -1681,12 +1681,12 @@ export default {
 }
 
 .selector-title-row strong {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .selector-main p {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -1714,7 +1714,7 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--theme-text-soft);
 }
 
 .form-grid {
@@ -1731,7 +1731,7 @@ export default {
 }
 
 .field-item span {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--theme-text-muted);
   font-size: 14px;
 }
 
@@ -1743,10 +1743,10 @@ export default {
   padding: 0 12px;
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   font: inherit;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-field-surface);
 }
 
 .field-item textarea {
@@ -1764,7 +1764,7 @@ export default {
 
 .field-item input::placeholder,
 .field-item textarea::placeholder {
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--theme-text-muted);
 }
 
 .field-span-2 {
@@ -1781,19 +1781,19 @@ export default {
 .summary-card {
   padding: 16px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-control-surface);
 }
 
 .summary-card span {
   display: block;
-  color: rgba(255, 255, 255, 0.64);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
 .summary-card strong {
   margin-top: 10px;
   display: block;
-  color: #fff;
+  color: var(--theme-text);
   font-size: 18px;
   line-height: 1.4;
   word-break: break-word;
@@ -1813,7 +1813,7 @@ export default {
   gap: 16px;
   align-items: center;
   flex-wrap: wrap;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-control-surface);
 }
 
 .upload-zone.dragging {
@@ -1827,13 +1827,13 @@ export default {
 
 .upload-main strong {
   display: block;
-  color: #fff;
+  color: var(--theme-text);
   font-size: 17px;
 }
 
 .upload-main p {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -1856,7 +1856,7 @@ export default {
   grid-template-columns: 42px minmax(0, 1fr);
   gap: 12px;
   align-items: flex-start;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-control-surface);
 }
 
 .flow-index {
@@ -1866,18 +1866,18 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--theme-text);
   font-weight: 700;
   background: linear-gradient(135deg, rgba(17, 132, 255, 0.82), rgba(73, 215, 255, 0.76));
 }
 
 .flow-card strong {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .flow-card p {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -1888,18 +1888,18 @@ export default {
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--theme-text-muted);
+  background: var(--theme-control-surface);
 }
 
 .note-row strong {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .guide-list {
   margin: 0;
   padding-left: 18px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
   line-height: 1.8;
 }
 
@@ -1938,9 +1938,9 @@ export default {
 
 .task-card {
   padding: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-control-surface);
 }
 
 .task-head {
@@ -1952,13 +1952,13 @@ export default {
 
 .task-head strong {
   display: block;
-  color: #fff;
+  color: var(--theme-text);
   font-size: 17px;
 }
 
 .task-head p {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 .status-tag {
@@ -1998,9 +1998,9 @@ export default {
 .task-meta span {
   padding: 5px 9px;
   border-radius: 999px;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--theme-text-soft);
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .task-foot {
@@ -2016,13 +2016,13 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
 .task-message {
   margin: 14px 0 0;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -2037,20 +2037,20 @@ export default {
 
 .action-btn {
   border: none;
-  color: #fff;
+  color: var(--theme-on-accent);
   background: linear-gradient(135deg, #1f8fff, #42c6ff);
   box-shadow: 0 12px 24px rgba(0, 119, 255, 0.22);
 }
 
 .ghost-btn {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  color: var(--theme-text);
+  background: var(--theme-control-surface);
 }
 
 .danger-btn {
   border-color: rgba(248, 113, 113, 0.28);
-  color: #fecaca;
+  color: var(--theme-danger);
   background: rgba(127, 29, 29, 0.18);
 }
 
@@ -2064,7 +2064,7 @@ export default {
 .empty-state {
   padding: 32px 16px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .small-empty {
@@ -2089,7 +2089,7 @@ export default {
 }
 
 .pager-left {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .pager-left select {
@@ -2097,8 +2097,8 @@ export default {
   padding: 0 10px;
   border: none;
   border-radius: 10px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
 }
 
 @media (max-width: 1180px) {

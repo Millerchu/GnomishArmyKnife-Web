@@ -189,7 +189,7 @@ function createSynthPluckedVoice(context, destination, event, startAt) {
   }
 }
 
-async function loadRequiredSampleBuffers(context, definition, events, fetchImpl) {
+async function loadRequiredSampleBuffers(context, definition, events, {fetchImpl, getCachedSampleBuffer}) {
   const selectedSamples = events
     .filter((event) => event.type === PERFORMANCE_EVENT_TYPES.NOTE)
     .map((event) => selectNearestSample(definition.sampleManifest, event.midi, event.velocity))
@@ -197,6 +197,9 @@ async function loadRequiredSampleBuffers(context, definition, events, fetchImpl)
   const uniqueSamples = [...new Map(selectedSamples.map((sample) => [sample.id || sample.url || sample.src, sample])).values()]
   const entries = await Promise.all(uniqueSamples.map(async (sample) => {
     const url = sample.url || sample.src
+    const cached = await Promise.resolve(getCachedSampleBuffer?.(url)).catch(() => null)
+    if (cached) return [sample.id || url, cached]
+    if (typeof fetchImpl !== 'function') throw new Error('当前浏览器无法读取乐器采样')
     const response = await fetchImpl(url)
     if (!response || response.ok === false) {
       throw new Error(`采样加载失败：${url}`)
@@ -254,16 +257,13 @@ function playRenderedEvent(context, destination, definition, sampleBuffers, acti
  * 将事件式录音离线渲染为单声道 WAV；不读麦克风，也不会把导出的音频上传到服务器。
  *
  * @param {import('../types.js').SessionTake} take
- * @param {{fetchImpl?: typeof fetch}} [options]
+ * @param {{fetchImpl?: typeof fetch, getCachedSampleBuffer?: (url: string) => (Promise<AudioBuffer> | undefined)}} [options]
  * @returns {Promise<Blob>}
  */
-export async function renderTakeToWav(take, {fetchImpl = globalThis.fetch} = {}) {
+export async function renderTakeToWav(take, {fetchImpl = globalThis.fetch, getCachedSampleBuffer} = {}) {
   const OfflineAudioContextConstructor = getOfflineAudioContextConstructor()
   if (!OfflineAudioContextConstructor) {
     throw new Error('当前浏览器不支持离线音频导出')
-  }
-  if (typeof fetchImpl !== 'function') {
-    throw new Error('当前浏览器无法读取乐器采样')
   }
 
   const durationMs = normalizeTakeDurationMs(take)
@@ -282,7 +282,7 @@ export async function renderTakeToWav(take, {fetchImpl = globalThis.fetch} = {})
     .filter((event) => Number(event.at) >= 0 && Number(event.at) <= durationMs)
   const sampleBuffers = definition.soundType?.startsWith('synth-')
     ? new Map()
-    : await loadRequiredSampleBuffers(context, definition, events, fetchImpl)
+    : await loadRequiredSampleBuffers(context, definition, events, {fetchImpl, getCachedSampleBuffer})
   const activeVoices = new Map()
   events.forEach((event) => {
     playRenderedEvent(context, masterGain, definition, sampleBuffers, activeVoices, event)

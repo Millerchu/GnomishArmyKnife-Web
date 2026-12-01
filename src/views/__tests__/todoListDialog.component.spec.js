@@ -5,7 +5,10 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import TodoList from '../TodoList.vue'
-import {createTodoTask, listTodoTasks} from '@/api/todoList'
+import {createTodoTask, deleteTodoTask, listTodoTasks, updateTodoTaskImportant, updateTodoTaskStatus} from '@/api/todoList'
+import {confirmDialog} from '@/components/systemDialog'
+
+vi.mock('@/components/systemDialog', () => ({alertDialog: vi.fn(), confirmDialog: vi.fn()}))
 
 const mountedWrappers = []
 const routerPush = vi.fn()
@@ -51,7 +54,6 @@ async function openCreateDialog() {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.stubGlobal('alert', vi.fn())
   listTodoTasks.mockResolvedValue(buildApiResponse({list: [], total: 0}))
 })
 
@@ -94,5 +96,48 @@ describe('TodoList MacDialog integration', () => {
 
     expect(createTodoTask).toHaveBeenCalledTimes(1)
     expect(document.body.querySelector('.mac-dialog-panel.todo-editor-dialog')).toBeNull()
+  })
+})
+
+describe('待办列表操作', () => {
+  it('删除末页唯一一条后加载上一页', async () => {
+    const pageSize = 10
+    const last = {id: '9007199254740999', title: '末页任务', status: 'TODO'}
+    confirmDialog.mockResolvedValue(true)
+    const wrapper = await openCreateDialog()
+    await wrapper.vm.closeDialog()
+    listTodoTasks.mockResolvedValueOnce(buildApiResponse({list: [last], total: pageSize + 1}))
+    wrapper.vm.query.pageSize = pageSize
+    wrapper.vm.handleSearch()
+    await flushPromises()
+    listTodoTasks.mockResolvedValueOnce(buildApiResponse({list: [last], total: pageSize + 1}))
+    wrapper.vm.changePage(1)
+    await flushPromises()
+    listTodoTasks.mockResolvedValueOnce(buildApiResponse({list: [], total: pageSize}))
+    listTodoTasks.mockResolvedValueOnce(buildApiResponse({list: [{id: '1', title: '上一页任务', status: 'TODO'}], total: pageSize}))
+
+    await wrapper.vm.removeTask(last)
+
+    expect(deleteTodoTask).toHaveBeenCalledWith(last.id)
+    expect(listTodoTasks).toHaveBeenLastCalledWith(expect.objectContaining({pageNo: 1}))
+    expect(wrapper.text()).toContain('上一页任务')
+  })
+
+  it('同一任务写入期间忽略重复的完成和重要操作', async () => {
+    const wrapper = await openCreateDialog()
+    const pending = createDeferred()
+    const task = {id: '1', status: 'TODO', important: false}
+    updateTodoTaskStatus.mockReturnValueOnce(pending.promise)
+
+    const first = wrapper.vm.toggleTaskStatus(task)
+    await wrapper.vm.toggleTaskStatus(task)
+    await wrapper.vm.toggleTaskImportant({...task, id: 1})
+    expect(updateTodoTaskStatus).toHaveBeenCalledOnce()
+    expect(updateTodoTaskImportant).not.toHaveBeenCalled()
+
+    pending.resolve(buildApiResponse(null))
+    await first
+    await wrapper.vm.toggleTaskImportant(task)
+    expect(updateTodoTaskImportant).toHaveBeenCalledOnce()
   })
 })

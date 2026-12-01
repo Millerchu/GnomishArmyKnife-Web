@@ -99,9 +99,13 @@ function parseHexColor(hexColor) {
 async function resolveProcessedIcon(src, chromaKey) {
   const cacheKey = `${src}::${chromaKey || 'auto'}`
   if (!PROCESSED_ICON_CACHE.has(cacheKey)) {
-    PROCESSED_ICON_CACHE.set(cacheKey, loadImage(src).then((image) => {
-      return removeChromaKey(image, parseHexColor(chromaKey))
-    }))
+    const processing = loadImage(src)
+      .then((image) => removeChromaKey(image, parseHexColor(chromaKey)))
+      .catch((error) => {
+        PROCESSED_ICON_CACHE.delete(cacheKey)
+        throw error
+      })
+    PROCESSED_ICON_CACHE.set(cacheKey, processing)
   }
   return PROCESSED_ICON_CACHE.get(cacheKey)
 }
@@ -129,7 +133,9 @@ export default {
   setup(props) {
     const resolvedSrc = ref('')
 
-    watch(() => [props.src, props.chromaKey], async ([nextSrc, nextChromaKey]) => {
+    watch(() => [props.src, props.chromaKey], async ([nextSrc, nextChromaKey], _previous, onCleanup) => {
+      let current = true
+      onCleanup(() => { current = false })
       if (!nextSrc) {
         resolvedSrc.value = ''
         return
@@ -141,9 +147,10 @@ export default {
       }
 
       try {
-        resolvedSrc.value = await resolveProcessedIcon(nextSrc, nextChromaKey)
-      } catch (error) {
-        resolvedSrc.value = nextSrc
+        const processed = await resolveProcessedIcon(nextSrc, nextChromaKey)
+        if (current) resolvedSrc.value = processed
+      } catch {
+        if (current) resolvedSrc.value = nextSrc
       }
     }, {immediate: true})
 

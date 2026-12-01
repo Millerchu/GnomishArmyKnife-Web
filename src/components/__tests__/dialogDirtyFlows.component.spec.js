@@ -34,7 +34,7 @@ vi.mock('@/api/fuelStats', () => ({
   getLatestFuelPrices: vi.fn(async () => ({data: {}}))
 }))
 
-vi.mock('../systemDialog', () => ({confirmDialog: vi.fn()}))
+vi.mock('../systemDialog', () => ({alertDialog: vi.fn(), confirmDialog: vi.fn()}))
 
 const wrappers = []
 const requirement = {

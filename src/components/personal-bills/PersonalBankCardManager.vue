@@ -48,8 +48,8 @@
         <label v-if="form.cardType === 'CREDIT'" class="wide">授信组（可选）
           <select v-model="form.creditAccountId">
             <option :value="null">暂不关联</option>
-            <option v-if="form.creditAccountId && !creditGroups.some(group => group.id === form.creditAccountId)" :value="form.creditAccountId">保留原授信组</option>
-            <option v-for="group in creditGroups" :key="group.id" :value="group.id">{{ group.accountName }} · {{ group.institution }}</option>
+            <option v-if="form.creditAccountId && !creditGroups.some(group => String(group.id) === form.creditAccountId)" :value="form.creditAccountId">保留原授信组</option>
+            <option v-for="group in creditGroups" :key="group.id" :value="String(group.id)">{{ group.accountName }} · {{ group.institution }}</option>
           </select>
         </label>
         <label class="wide">备注（可选）<input v-model.trim="form.note" maxlength="160" /></label>
@@ -87,14 +87,15 @@ const cardGroups = computed(() => bankCardTypes.map(({ type, label }) => ({
 const linkedCounts = computed(() => {
   const counts = new Map()
   for (const card of cards.value) {
-    if (card.creditAccountId) counts.set(card.creditAccountId, (counts.get(card.creditAccountId) || 0) + 1)
+    const id = String(card.creditAccountId ?? '')
+    if (id) counts.set(id, (counts.get(id) || 0) + 1)
   }
   return counts
 })
 
 function groupName(id) {
   if (!id) return '未关联授信组'
-  return creditGroups.value.find(group => group.id === id)?.accountName || '已关联授信组'
+  return creditGroups.value.find(group => String(group.id) === String(id))?.accountName || '已关联授信组'
 }
 
 async function loadCards() {
@@ -114,6 +115,7 @@ async function loadCards() {
 function openCard(card) {
   editingId.value = card?.id ?? null
   for (const [key, value] of Object.entries(defaults())) form[key] = card?.[key] ?? value
+  if (form.creditAccountId != null) form.creditAccountId = String(form.creditAccountId)
   saveError.value = ''
   actionError.value = ''
   showCardDialog.value = true

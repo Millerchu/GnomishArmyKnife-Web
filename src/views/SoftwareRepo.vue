@@ -395,11 +395,12 @@
 
 <script>
 import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createSoftwarePackage,
   createSoftwareVersion,
@@ -509,7 +510,7 @@ export default {
     const loading = ref(false)
     const submitting = ref(false)
     const total = ref(0)
-    const allPackages = ref([])
+    const categoryOptions = ref([])
     const pagedPackages = ref([])
     const expandedPackageIds = ref([])
     const categoryStats = ref([])
@@ -565,7 +566,6 @@ export default {
     const pageSizeOptions = PAGE_SIZE_OPTIONS
     const platformOptions = PLATFORM_OPTIONS
     const channelOptions = CHANNEL_OPTIONS
-    const categoryOptions = computed(() => Array.from(new Set(allPackages.value.map((item) => item.categoryName).filter(Boolean))))
     const displayCategoryStats = computed(() => isDesktopViewport.value ? categoryStats.value : categoryStats.value.slice(0, 4))
     const displayRecentVersions = computed(() => isDesktopViewport.value ? recentVersions.value : recentVersions.value.slice(0, 3))
 
@@ -604,8 +604,11 @@ export default {
       return text.includes(keyword)
     }
 
+    const packageListRequests = createLatestRequestGuard()
     const loadPackages = async () => {
+      const isCurrent = packageListRequests.start()
       loading.value = true
+      const unfiltered = !query.keyword && !query.categoryName && !query.platformCode
       try {
         const listRes = await listSoftwarePackages({
           pageNo: query.pageNo,
@@ -614,6 +617,7 @@ export default {
           categoryName: query.categoryName || undefined,
           platformCode: query.platformCode || undefined
         })
+        if (!isCurrent()) return
         const payload = unwrapResponse(listRes) || {}
         const rawList = Array.isArray(payload)
           ? payload
@@ -623,9 +627,15 @@ export default {
           nextPackage.versions = sortVersions(nextPackage.versions)
           return nextPackage
         }))
-        allPackages.value = normalized
+        if (unfiltered) {
+          categoryOptions.value = [...new Set([...categoryOptions.value, ...normalized.map(item => item.categoryName).filter(Boolean)])]
+        }
         pagedPackages.value = normalized
         total.value = Number(payload.total ?? payload.count ?? normalized.length)
+        if (query.pageNo > totalPages.value) {
+          query.pageNo = totalPages.value
+          return loadPackages()
+        }
 
         try {
           const summaryRes = await getSoftwareRepoSummary({
@@ -633,23 +643,27 @@ export default {
             categoryName: query.categoryName || undefined,
             platformCode: query.platformCode || undefined
           })
+          if (!isCurrent()) return
           const summaryPayload = unwrapResponse(summaryRes) || {}
           summary.totalPackages = Number(summaryPayload.totalPackages ?? normalized.length)
           summary.totalVersions = Number(summaryPayload.totalVersions ?? 0)
           summary.recommendedVersions = Number(summaryPayload.recommendedVersions ?? 0)
           categoryStats.value = Array.isArray(summaryPayload.categoryStats) ? summaryPayload.categoryStats : buildSummary(normalized).categoryStats
+          if (unfiltered && Array.isArray(summaryPayload.categoryStats)) {
+            categoryOptions.value = [...new Set(summaryPayload.categoryStats.map(item => item.categoryName).filter(Boolean))]
+          }
           recentVersions.value = Array.isArray(summaryPayload.recentVersions) ? summaryPayload.recentVersions : buildSummary(normalized).recentVersions
         } catch (error) {
-          applySummary(normalized)
+          if (isCurrent()) applySummary(normalized)
         }
       } catch (error) {
-        allPackages.value = []
+        if (!isCurrent()) return
         pagedPackages.value = []
         total.value = 0
         applySummary([])
-        alert('软件仓库列表加载失败，请检查后端服务后重试')
+        alertDialog('软件仓库列表加载失败，请检查后端服务后重试')
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
@@ -809,7 +823,7 @@ export default {
         // 上传失败时不能用临时 blob 地址顶替，否则会把页面卸载后失效的链接写入数据库。
         versionForm.localFileName = ''
         versionForm.localFileUrl = ''
-        alert(`安装包上传失败：${error?.response?.data?.message || error?.message || '请稍后重试'}`)
+        alertDialog(`安装包上传失败：${error?.response?.data?.message || error?.message || '请稍后重试'}`)
       } finally {
         clearUploadInput()
       }
@@ -817,11 +831,11 @@ export default {
 
     const submitSoftwareDialog = async () => {
       if (!softwareForm.softwareName) {
-        alert('请输入软件名')
+        alertDialog('请输入软件名')
         return
       }
       if (!softwareForm.categoryName) {
-        alert('请输入分类')
+        alertDialog('请输入分类')
         return
       }
       if (submitting.value) {
@@ -840,7 +854,7 @@ export default {
         resetSoftwareForm()
         await loadPackages()
       } catch (error) {
-        alert(softwareDialogMode.value === 'create' ? '新增软件失败，请稍后重试' : '更新软件失败，请稍后重试')
+        alertDialog(softwareDialogMode.value === 'create' ? '新增软件失败，请稍后重试' : '更新软件失败，请稍后重试')
       } finally {
         submitting.value = false
       }
@@ -848,7 +862,7 @@ export default {
 
     const submitVersionDialog = async () => {
       if (!versionForm.versionName) {
-        alert('请输入版本号')
+        alertDialog('请输入版本号')
         return
       }
       if (submitting.value) {
@@ -867,7 +881,7 @@ export default {
         resetVersionForm()
         await loadPackages()
       } catch (error) {
-        alert(versionDialogMode.value === 'create' ? '新增版本失败，请稍后重试' : '更新版本失败，请稍后重试')
+        alertDialog(versionDialogMode.value === 'create' ? '新增版本失败，请稍后重试' : '更新版本失败，请稍后重试')
       } finally {
         submitting.value = false
       }
@@ -884,7 +898,7 @@ export default {
         await deleteSoftwarePackage(item.id)
         await loadPackages()
       } catch (error) {
-        alert('删除软件失败，请稍后重试')
+        alertDialog('删除软件失败，请稍后重试')
       }
     }
 
@@ -899,18 +913,18 @@ export default {
         await deleteSoftwareVersion(version.id)
         await loadPackages()
       } catch (error) {
-        alert('删除版本失败，请稍后重试')
+        alertDialog('删除版本失败，请稍后重试')
       }
     }
 
     const downloadVersion = (version) => {
       if (!isDesktopViewport.value) {
-        alert('移动端仅提供版本信息查看，请在桌面端下载')
+        alertDialog('移动端仅提供版本信息查看，请在桌面端下载')
         return
       }
       const resolvedUrl = version.localFileUrl || version.downloadUrl
       if (!resolvedUrl) {
-        alert('当前版本暂未配置下载地址')
+        alertDialog('当前版本暂未配置下载地址')
         return
       }
       window.open(resolvedUrl, '_blank', 'noopener,noreferrer')

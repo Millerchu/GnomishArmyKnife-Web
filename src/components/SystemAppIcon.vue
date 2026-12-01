@@ -5,7 +5,7 @@
     class="system-app-image"
     :src="app.iconUrl" :alt="alt" :chroma-key="app.iconChromaKey"
   />
-  <span v-else-if="app.iconType === 'PRESET'" class="system-app-preset" v-html="getPresetIconSvg(app.iconPreset)" />
+  <AppPresetIcon v-else-if="app.iconType === 'PRESET'" class="system-app-preset" :preset="app.iconPreset" />
   <span v-else>{{ app.iconText || buildAppIconText(app.name) }}</span>
 </template>
 
@@ -13,7 +13,7 @@
 import {computed} from 'vue'
 import AppIconImage from '@/components/AppIconImage.vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
-import {getPresetIconSvg} from '@/constants/appIconLibrary'
+import AppPresetIcon from '@/components/AppPresetIcon.vue'
 import {buildAppIconText} from '@/utils/appCatalogDraft'
 
 const props = defineProps({app: {type: Object, required: true}})

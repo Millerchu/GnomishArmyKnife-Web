@@ -33,7 +33,7 @@
       ><label
         >出行分组<select v-model="filters.groupId">
           <option value="">全部分组</option>
-          <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+          <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
         </select></label
       ><label class="search">搜索<input v-model="filters.keyword" placeholder="站点、车次或备注" /></label
       ><button class="primary">查询</button><button type="button" @click="resetFilters">重置</button>
@@ -196,7 +196,7 @@
             ><label
               >出行分组<select v-model="form.groupId">
                 <option :value="null">不分组</option>
-                <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+                <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
               </select></label
             ><label
               >用途<select v-model="form.purpose">
@@ -258,7 +258,7 @@
             ><label v-if="candidates !== null"
               >选择已有支出<select v-model="form.existingBillId" @change="selectExistingBill">
                 <option :value="null">自动创建新账单</option>
-                <option v-for="bill in candidates" :key="bill.id" :value="bill.id">
+                <option v-for="bill in candidates" :key="bill.id" :value="String(bill.id)">
                   {{ bill.billDate }} · {{ bill.categoryName }} · {{ money(bill.amount, bill.currency) }} ·
                   {{ bill.note }}
                 </option>
@@ -492,7 +492,7 @@ function changePage(offset) {
   load()
 }
 function openGroupRecords(id) {
-  filters.groupId = id
+  filters.groupId = String(id)
   tab.value = 'records'
   filter()
 }
@@ -506,8 +506,12 @@ function resetFilters() {
   filter()
 }
 function showForm(data) {
-  form.value = data
-  initialForm.value = JSON.stringify(data)
+  form.value = {
+    ...data,
+    groupId: data.groupId == null ? null : String(data.groupId),
+    existingBillId: data.existingBillId == null ? null : String(data.existingBillId),
+  }
+  initialForm.value = JSON.stringify(form.value)
   formError.value = ''
   duplicate.value = false
   candidates.value = null

@@ -25,15 +25,12 @@
               <strong>{{ report.reportTitle }}</strong>
               <p>{{ report.examDate }} · {{ report.hospitalName || '未填写机构' }} · 当前版本 v{{ revision }}</p>
             </div>
-            <a
-              v-if="report.reportUrl && !report.attachments?.length"
-              class="mini-btn link-btn"
-              :href="report.reportUrl"
-              target="_blank"
-              rel="noopener"
-            >
-              查看原附件：{{ report.reportFileName || '报告文件' }}
-            </a>
+            <LegacyHealthReportFile
+              v-if="(report.reportUrl || report.reportFileName) && !report.attachments?.length"
+              :url="report.reportUrl"
+              :name="report.reportFileName"
+              :label="'查看原附件：' + (report.reportFileName || '报告文件')"
+            />
           </div>
           <AttachmentGallery v-if="report.attachments?.length" :attachments="report.attachments" />
         </section>
@@ -312,6 +309,7 @@
 </template>
 
 <script setup>
+import LegacyHealthReportFile from '@/components/LegacyHealthReportFile.vue'
 import {computed, ref, watch} from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
 import AttachmentGallery from '@/components/AttachmentGallery.vue'

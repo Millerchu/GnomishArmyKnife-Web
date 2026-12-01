@@ -10,10 +10,10 @@ vi.mock('@/api/personalBills', () => ({
   deleteAnnualBudget: vi.fn(), createPersonalBill: vi.fn(), updatePersonalBill: vi.fn(), createAnnualBudget: vi.fn(), updateAnnualBudget: vi.fn()
 }))
 vi.mock('@/api/dataDictionary', () => ({listDataDictionaryOptionsByUsage: vi.fn()}))
-vi.mock('@/components/systemDialog', () => ({confirmDialog: vi.fn()}))
+vi.mock('@/components/systemDialog', () => ({alertDialog: vi.fn(), confirmDialog: vi.fn()}))
 import * as api from '@/api/personalBills'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 
 const stubs = {AppPageHeader: true, MacDialog: {template: '<div><slot/><slot name="footer"/></div>'}, BillFundingAccount: true, PersonalBankCardManager: true}
 const mountPage = () => mount(PersonalBills, {global: {stubs}})
@@ -24,7 +24,6 @@ let bills
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
-  window.alert = vi.fn()
   bills = [aiBill('1', 'PAYMENT', 20), aiBill('2', 'REFUND', -20), {id: '3', billType: 'EXPENSE', categoryName: '其他', amount: -5, currency: 'CNY', billDate: '2026-11-12'}]
   listDataDictionaryOptionsByUsage.mockResolvedValue(ok([]))
   api.listPersonalBills.mockImplementation(() => Promise.resolve(ok({list: bills, total: bills.length})))
@@ -113,7 +112,7 @@ it('删除账单失败时提示并释放锁，可重试', async () => {
   await wrapper.findAll('.bill-row')[2].trigger('click')
   api.deletePersonalBill.mockRejectedValueOnce({response: {data: {message: '账单已被引用'}}})
   await wrapper.find('.danger-button').trigger('click'); await flushPromises()
-  expect(window.alert).toHaveBeenCalledWith('账单已被引用')
+  expect(alertDialog).toHaveBeenCalledWith('账单已被引用')
   api.deletePersonalBill.mockResolvedValueOnce(ok(null))
   await wrapper.find('.danger-button').trigger('click'); await flushPromises()
   expect(api.deletePersonalBill).toHaveBeenCalledTimes(2)
@@ -128,6 +127,6 @@ it('删除年度预算失败时提示，不再抛出未捕获异常', async () =
   api.deleteAnnualBudget.mockRejectedValueOnce(new Error('network'))
   const remove = wrapper.findAll('.budget-detail-row button').find(button => button.text() === '删除')
   await remove.trigger('click'); await flushPromises()
-  expect(window.alert).toHaveBeenCalledWith('删除预算失败')
+  expect(alertDialog).toHaveBeenCalledWith('删除预算失败')
   expect(remove.attributes('disabled')).toBeUndefined()
 })

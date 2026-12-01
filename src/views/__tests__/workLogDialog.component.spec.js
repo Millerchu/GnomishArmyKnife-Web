@@ -5,7 +5,7 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import WorkLog from '../WorkLog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {
   completeWorkLogItem,
@@ -67,7 +67,7 @@ vi.mock('@/api/workLog', () => ({
 }))
 
 vi.mock('@/components/systemDialog', () => ({
-  confirmDialog: vi.fn()
+  alertDialog: vi.fn(), confirmDialog: vi.fn()
 }))
 
 const dictionaryOptionsByField = {
@@ -542,7 +542,6 @@ describe('WorkLog MacDialog integration', () => {
   })
 
   it('submits leave without work content but still rejects an empty ordinary log', async () => {
-    vi.stubGlobal('alert', vi.fn())
     const wrapper = await mountWorkLogAndOpenCreateDialog()
     await flushPromises()
     await nextTick()
@@ -847,8 +846,7 @@ describe('WorkLog MacDialog integration', () => {
   it('unlocks and preserves the create form after a rejected request', async () => {
     const createRequest = createDeferred()
     const requestError = new Error('create request failed')
-    const alertSpy = vi.fn()
-    vi.stubGlobal('alert', alertSpy)
+    vi.mocked(alertDialog).mockClear()
     vi.spyOn(console, 'error').mockImplementation(() => {})
     createWorkLog.mockReturnValueOnce(createRequest.promise)
     const wrapper = await mountWorkLogAndOpenCreateDialog()
@@ -869,7 +867,7 @@ describe('WorkLog MacDialog integration', () => {
     createRequest.reject(requestError)
     await flushPromises()
 
-    expect(alertSpy).toHaveBeenCalledWith('新增日志失败')
+    expect(alertDialog).toHaveBeenCalledWith('新增日志失败')
     expect(wrapper.vm.submitting).toBe(false)
     expect(wrapper.vm.showDialog).toBe(true)
     expect(getDialogPanel()).toBe(panel)
@@ -979,8 +977,7 @@ describe('WorkLog MacDialog integration', () => {
   })
 
   it('shows remaining daily person-day and blocks values above it', async () => {
-    const alertSpy = vi.fn()
-    vi.stubGlobal('alert', alertSpy)
+    vi.mocked(alertDialog).mockClear()
     listWorkLogs.mockImplementation(({startDate}) => Promise.resolve(buildApiResponse(startDate === '2026-07-10' ? [{
       id: 901,
       userId: '1001',
@@ -1009,7 +1006,7 @@ describe('WorkLog MacDialog integration', () => {
     await wrapper.vm.submitDialog()
 
     expect(createWorkLog).not.toHaveBeenCalled()
-    expect(alertSpy).toHaveBeenCalledWith('当天剩余 0.4 人天，请调整人天投入')
+    expect(alertDialog).toHaveBeenCalledWith('当天剩余 0.4 人天，请调整人天投入')
   })
 
 

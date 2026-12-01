@@ -35,13 +35,14 @@
 <script setup>
 import {ref, watch} from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
-import {GROWTH_METRICS, hasGrowthMeasurement, localToday} from '@/utils/growthRecords'
+import {GROWTH_METRICS, hasGrowthMeasurement} from '@/utils/growthRecords'
+import {useLocalToday} from '@/composables/useLocalToday'
 const props = defineProps({open: Boolean, kind: String, title: String, birthday: String,
   saving: Boolean, error: String, baseline: Number})
 const form = defineModel('form', {type: Object, required: true})
 const emit = defineEmits(['update:open', 'save'])
 const dialog = ref(null), validationError = ref('')
-const today = localToday()
+const today = useLocalToday(() => props.open)
 watch(() => props.baseline, () => { validationError.value = '' })
 function submit() {
   validationError.value = ''

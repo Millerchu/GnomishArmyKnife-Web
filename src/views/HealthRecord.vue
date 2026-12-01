@@ -190,10 +190,12 @@
               <p v-if="!item.attachments?.length && (item.reportFileName || item.reportUrl)">
                 <span>文件</span>
                 <strong>
-                  <a v-if="item.reportUrl" class="legacy-file-link" :href="item.reportUrl" target="_blank" rel="noopener">
-                    {{ item.reportFileName || '查看报告附件' }}
-                  </a>
-                  <template v-else>{{ item.reportFileName }}</template>
+                  <LegacyHealthReportFile
+                    class="legacy-file-link"
+                    :url="item.reportUrl"
+                    :name="item.reportFileName"
+                    :label="item.reportFileName || '查看报告附件'"
+                  />
                 </strong>
               </p>
             </div>
@@ -527,9 +529,10 @@ import DentalCleaningPanel from '@/components/DentalCleaningPanel.vue'
 import HealthReportDetailsDialog from '@/components/HealthReportDetailsDialog.vue'
 import HealthTrendChart from '@/components/HealthTrendChart.vue'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import AttachmentManager from '@/components/AttachmentManager.vue'
 import AttachmentGallery from '@/components/AttachmentGallery.vue'
+import LegacyHealthReportFile from '@/components/LegacyHealthReportFile.vue'
 import {discardPendingAttachments} from '@/api/attachment'
 import {
   buildCoreMetricPayload,
@@ -593,7 +596,7 @@ function normalizeListPayload(payload) {
 
 export default {
   name: 'HealthRecord',
-  components: {AppPageHeader, MacDialog, AttachmentManager, AttachmentGallery, DentalCleaningPanel, HealthReportDetailsDialog, HealthTrendChart},
+  components: {LegacyHealthReportFile, AppPageHeader, MacDialog, AttachmentManager, AttachmentGallery, DentalCleaningPanel, HealthReportDetailsDialog, HealthTrendChart},
   setup() {
     const router = useRouter()
     const route = useRoute()
@@ -804,7 +807,7 @@ export default {
         await Promise.all([loadSummary(), loadRecords(), loadReports(), loadVisits(), loadTrend()])
       } catch (error) {
         console.error(error)
-        alert('健康数据加载失败，请稍后重试')
+        alertDialog('健康数据加载失败，请稍后重试')
       } finally {
         loading.value = false
       }
@@ -907,7 +910,7 @@ export default {
       }
       const validationError = validateCoreMetricForm(recordForm)
       if (validationError) {
-        alert(validationError)
+        alertDialog(validationError)
         return
       }
       const payload = buildCoreMetricPayload(recordForm)
@@ -922,7 +925,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert(error?.response?.data?.message || '保存健康指标记录失败')
+        alertDialog(error?.response?.data?.message || '保存健康指标记录失败')
       } finally {
         submitting.value = false
       }
@@ -940,7 +943,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert(error?.response?.data?.message || '删除健康指标记录失败')
+        alertDialog(error?.response?.data?.message || '删除健康指标记录失败')
       }
     }
 
@@ -995,7 +998,7 @@ export default {
       const amount = visitForm.amount === '' || visitForm.amount == null ? null : Number(visitForm.amount)
       if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 9999999999.99
         || !/^\d+(?:\.\d{1,2})?$/.test(String(visitForm.amount)))) {
-        alert('实际自付金额须在 0 至 9999999999.99 元之间，最多两位小数')
+        alertDialog('实际自付金额须在 0 至 9999999999.99 元之间，最多两位小数')
         return
       }
       const payload = {
@@ -1025,7 +1028,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert('保存医院就诊记录失败')
+        alertDialog('保存医院就诊记录失败')
       } finally {
         submitting.value = false
       }
@@ -1043,7 +1046,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert('删除医院就诊记录失败')
+        alertDialog('删除医院就诊记录失败')
       }
     }
 
@@ -1120,7 +1123,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert(error?.response?.data?.message || '保存健康报告失败')
+        alertDialog(error?.response?.data?.message || '保存健康报告失败')
       } finally {
         submitting.value = false
       }
@@ -1138,7 +1141,7 @@ export default {
         await loadPage()
       } catch (error) {
         console.error(error)
-        alert('删除健康报告失败')
+        alertDialog('删除健康报告失败')
       }
     }
 
@@ -1194,7 +1197,7 @@ export default {
         if (record) openEditRecordDialog(record)
       } catch (error) {
         if (seq === metricRecordRequestSeq) {
-          alert(error?.response?.data?.message || '打开核心指标记录失败')
+          alertDialog(error?.response?.data?.message || '打开核心指标记录失败')
         }
       }
     }
@@ -1224,7 +1227,7 @@ export default {
         const response = await getHealthVisit(String(recordId))
         if (active) openEditVisitDialog(unwrapResponse(response))
       } catch (error) {
-        if (active) alert(error?.response?.data?.message || '打开就诊记录失败')
+        if (active) alertDialog(error?.response?.data?.message || '打开就诊记录失败')
       }
     }, {immediate: true})
 
@@ -1239,7 +1242,7 @@ export default {
           if (record) openEditRecordDialog(record)
         }
       } catch (error) {
-        if (active) alert(error?.response?.data?.message || '打开核心指标记录失败')
+        if (active) alertDialog(error?.response?.data?.message || '打开核心指标记录失败')
       }
     }, {immediate: true})
 

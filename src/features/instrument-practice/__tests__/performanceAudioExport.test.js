@@ -3,8 +3,10 @@ import test from 'node:test'
 
 import {
   buildTakeAudioFileName,
-  encodeAudioBufferAsWav
+  encodeAudioBufferAsWav,
+  renderTakeToWav
 } from '../audio/performanceAudioExport.js'
+import {PERFORMANCE_EVENT_TYPES} from '../types.js'
 
 test('WAV 导出使用标准 PCM 头并保留采样数据', async () => {
   const audioBuffer = {
@@ -35,4 +37,53 @@ test('音频文件名包含乐器和稳定时间戳', () => {
   })
 
   assert.equal(fileName, 'portable-instrument-piano-20260725T123456.wav')
+})
+
+test('WAV 导出复用已解码采样，并按需读取未缓存的采样', async (t) => {
+  const buffer = {
+    numberOfChannels: 1,
+    sampleRate: 44100,
+    length: 1,
+    getChannelData: () => new Float32Array(1)
+  }
+  const renderedSources = []
+  let decodeCalls = 0
+  const previousContext = globalThis.OfflineAudioContext
+  globalThis.OfflineAudioContext = class {
+    createGain() { return {gain: {}, connect() {}} }
+    createBufferSource() {
+      const source = {playbackRate: {}, connect() {}, start() {}}
+      renderedSources.push(source)
+      return source
+    }
+    decodeAudioData() { decodeCalls++; return buffer }
+    startRendering() { return buffer }
+  }
+  t.after(() => {
+    if (previousContext) globalThis.OfflineAudioContext = previousContext
+    else delete globalThis.OfflineAudioContext
+  })
+  const requested = []
+  const take = {
+    instrumentId: 'guitar',
+    durationMs: 1000,
+    events: [{type: PERFORMANCE_EVENT_TYPES.NOTE, at: 0, midi: 60, velocity: 0.7, stringId: 's1'}]
+  }
+  const fetchImpl = async (url) => {
+    requested.push(url)
+    return {ok: true, arrayBuffer: async () => new ArrayBuffer(0)}
+  }
+
+  let cachedUrl
+  await renderTakeToWav(take, {fetchImpl, getCachedSampleBuffer: (url) => {
+    cachedUrl = url
+    return Promise.resolve(buffer)
+  }})
+  assert.equal(renderedSources[0].buffer, buffer)
+  assert.deepEqual(requested, [])
+  assert.equal(decodeCalls, 0)
+
+  await renderTakeToWav(take, {fetchImpl})
+  assert.deepEqual(requested, [cachedUrl])
+  assert.equal(decodeCalls, 1)
 })

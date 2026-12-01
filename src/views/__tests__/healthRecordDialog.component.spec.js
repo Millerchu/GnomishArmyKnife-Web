@@ -5,6 +5,12 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import HealthRecord from '../HealthRecord.vue'
+import {alertDialog} from '@/components/systemDialog'
+
+vi.mock('@/components/systemDialog', async (importOriginal) => ({
+  ...await importOriginal(),
+  alertDialog: vi.fn()
+}))
 import {getAttachmentBlob, uploadAttachment} from '@/api/attachment'
 import {
   createHealthRecord,
@@ -83,7 +89,7 @@ function mountPage() {
 beforeEach(() => {
   vi.resetAllMocks()
   route.query = {}
-  vi.stubGlobal('alert', vi.fn())
+  vi.mocked(alertDialog).mockClear()
   getHealthSummary.mockResolvedValue(buildApiResponse({}))
   getHealthTrends.mockResolvedValue(buildApiResponse({points: []}))
   listHealthRecords.mockResolvedValue(buildApiResponse({list: []}))
@@ -173,7 +179,7 @@ describe('就诊金额记录', () => {
     await wrapper.vm.submitVisitDialog()
     expect(createHealthVisit).not.toHaveBeenCalled()
     expect(updateHealthVisit).not.toHaveBeenCalled()
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining('最多两位小数'))
+    expect(alertDialog).toHaveBeenCalledWith(expect.stringContaining('最多两位小数'))
   })
 
   it('列表区分未填金额与零金额', async () => {
@@ -286,7 +292,7 @@ describe('HealthRecord MacDialog integration', () => {
     wrapper.vm.recordForm.systolicPressure = '120.5'
     await wrapper.vm.submitRecordDialog()
     expect(createHealthRecord).not.toHaveBeenCalled()
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining('非负整数'))
+    expect(alertDialog).toHaveBeenCalledWith(expect.stringContaining('非负整数'))
   })
 
   it('只填写日期和备注时提示至少填写一项核心指标', async () => {
@@ -298,7 +304,7 @@ describe('HealthRecord MacDialog integration', () => {
     await wrapper.vm.submitRecordDialog()
 
     expect(createHealthRecord).not.toHaveBeenCalled()
-    expect(alert).toHaveBeenCalledWith('至少填写一项健康指标')
+    expect(alertDialog).toHaveBeenCalledWith('至少填写一项健康指标')
   })
 
   it.each([

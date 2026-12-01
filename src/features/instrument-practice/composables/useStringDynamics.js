@@ -129,10 +129,10 @@ export function createStringDynamics(options = {}) {
   }
 
   function styleFor(stringId) {
-    const state = ensureState(stringId)
+    const state = states[stringId]
     return {
-      '--string-displacement': `${state.position.toFixed(3)}px`,
-      '--string-energy': state.energy.toFixed(3)
+      '--string-displacement': `${(state?.position ?? 0).toFixed(3)}px`,
+      '--string-energy': (state?.energy ?? 0).toFixed(3)
     }
   }
 

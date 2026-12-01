@@ -514,7 +514,7 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {getPasswordPublicKeyApi} from '@/api/auth'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {encryptPasswordByPublicKey} from '@/utils/rsaEncrypt'
@@ -757,7 +757,7 @@ export default {
         }
       } catch (error) {
         categoryOptions.value = []
-        alert(extractErrorMessage(error, '加载密码类别失败'))
+        alertDialog(extractErrorMessage(error, '加载密码类别失败'))
       } finally {
         categoryLoading.value = false
       }
@@ -806,11 +806,15 @@ export default {
           : (payload?.list || payload?.records || payload?.rows || [])
         pagedRecords.value = rawList.map((item) => normalizeMemo(item))
         total.value = Number(payload?.total ?? payload?.count ?? rawList.length ?? 0)
+        if (query.pageNo > totalPages.value) {
+          query.pageNo = totalPages.value
+          return loadMemos()
+        }
       } catch (error) {
         if (!isCurrent()) return
         pagedRecords.value = []
         total.value = 0
-        alert(extractErrorMessage(error, '加载密码备忘录列表失败'))
+        alertDialog(extractErrorMessage(error, '加载密码备忘录列表失败'))
       } finally {
         if (isCurrent()) loading.value = false
       }
@@ -871,7 +875,7 @@ export default {
         if (!isCurrent()) return
         console.error(error)
         fillForm(item)
-        alert(extractErrorMessage(error, '加载账号详情失败，请重新打开编辑弹窗'))
+        alertDialog(extractErrorMessage(error, '加载账号详情失败，请重新打开编辑弹窗'))
       } finally {
         if (isCurrent()) editDetailLoading.value = false
       }
@@ -890,19 +894,19 @@ export default {
     const submitEditDialog = async () => {
       if (submitting.value || !editFormReady.value) return
       if (!form.siteName) {
-        alert('请输入网站名')
+        alertDialog('请输入网站名')
         return
       }
       if (!form.siteUrl) {
-        alert('请输入地址')
+        alertDialog('请输入地址')
         return
       }
       if (!form.category) {
-        alert('请选择类别')
+        alertDialog('请选择类别')
         return
       }
       if (!form.username && !form.registeredPhone && !form.registeredEmail) {
-        alert('用户名、注册手机、注册邮箱至少填写一项')
+        alertDialog('用户名、注册手机、注册邮箱至少填写一项')
         return
       }
       const payload = {
@@ -928,9 +932,9 @@ export default {
         showEditDialog.value = false
         resetForm()
         await loadMemos()
-        alert(editMode.value === 'create' ? '账号备忘录新增成功' : '账号备忘录更新成功')
+        alertDialog(editMode.value === 'create' ? '账号备忘录新增成功' : '账号备忘录更新成功')
       } catch (error) {
-        alert(extractErrorMessage(error, editMode.value === 'create' ? '新增失败，请稍后重试' : '更新失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, editMode.value === 'create' ? '新增失败，请稍后重试' : '更新失败，请稍后重试'))
       } finally {
         submitting.value = false
       }
@@ -946,9 +950,9 @@ export default {
       try {
         await deletePasswordMemo(item.id)
         await loadMemos()
-        alert('删除成功')
+        alertDialog('删除成功')
       } catch (error) {
-        alert(extractErrorMessage(error, '删除失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '删除失败，请稍后重试'))
       }
     }
 
@@ -983,7 +987,7 @@ export default {
       } catch (error) {
         if (!isCurrent()) return
         showDetailDialog.value = false
-        alert(extractErrorMessage(error, '加载账号详情失败'))
+        alertDialog(extractErrorMessage(error, '加载账号详情失败'))
       } finally {
         if (isCurrent()) detailLoading.value = false
       }

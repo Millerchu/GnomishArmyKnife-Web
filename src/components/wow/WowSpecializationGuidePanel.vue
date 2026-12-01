@@ -136,7 +136,7 @@
             <strong>{{ activeGuide.sourceName }}</strong>
             <small>核对日期 {{ activeGuide.sourceUpdatedAt || '待维护' }}</small>
           </div>
-          <a :href="activeGuide.sourceUrl" target="_blank" rel="noopener noreferrer">打开原始指南 ↗</a>
+          <a v-if="activeGuideSourceUrl" :href="activeGuideSourceUrl" target="_blank" rel="noopener noreferrer">打开原始指南 ↗</a>
         </footer>
       </main>
       <div v-else class="guide-empty guide-filter-empty">没有符合当前筛选条件的专精</div>
@@ -223,6 +223,7 @@
 </template>
 
 <script>
+import {resolveHttpUrl} from '@/utils/httpUrl'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
@@ -440,6 +441,7 @@ export default {
     return {
       loading, submitting, guides, keyword, roleFilter, activeClassCode, activeGuideId, showEditDialog,
       editForm, availableClasses, activeClassGuides, activeGuide, activeClassColor, statSegments, roleOptions,
+      activeGuideSourceUrl: computed(() => resolveHttpUrl(activeGuide.value?.sourceUrl)),
       loadGuides, selectClass, formatRole, openEditDialog, closeEditDialog, saveGuide,
       copyTalentCode, copyButtonLabel, copyButtonClass
     }

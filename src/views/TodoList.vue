@@ -94,7 +94,7 @@
               class="task-card"
               :class="{done: item.status === 'COMPLETED'}"
             >
-              <button type="button" class="task-check-btn" :class="{checked: item.status === 'COMPLETED'}" @click="toggleTaskStatus(item)">
+              <button type="button" class="task-check-btn" :class="{checked: item.status === 'COMPLETED'}" :disabled="pendingTaskUpdates.has(String(item.id))" @click="toggleTaskStatus(item)">
                 {{ item.status === 'COMPLETED' ? '✓' : '' }}
               </button>
 
@@ -123,7 +123,7 @@
               </div>
 
               <div class="task-actions">
-                <button type="button" class="icon-btn" :class="{active: item.important}" @click="toggleTaskImportant(item)">
+                <button type="button" class="icon-btn" :class="{active: item.important}" :disabled="pendingTaskUpdates.has(String(item.id))" @click="toggleTaskImportant(item)">
                   {{ item.important ? '★' : '☆' }}
                 </button>
                 <button class="mini-btn" @click="openEditDialog(item)">编辑</button>
@@ -140,7 +140,7 @@
               :class="{done: item.status === 'COMPLETED'}"
             >
               <div class="mobile-task-head">
-                <button type="button" class="task-check-btn" :class="{checked: item.status === 'COMPLETED'}" @click="toggleTaskStatus(item)">
+                <button type="button" class="task-check-btn" :class="{checked: item.status === 'COMPLETED'}" :disabled="pendingTaskUpdates.has(String(item.id))" @click="toggleTaskStatus(item)">
                   {{ item.status === 'COMPLETED' ? '✓' : '' }}
                 </button>
                 <div class="mobile-task-main" @click="openEditDialog(item)">
@@ -150,7 +150,7 @@
                     <span class="importance-tag" :class="importanceClassMap[item.importance]">{{ formatImportanceText(item.importance) }}</span>
                   </div>
                 </div>
-                <button type="button" class="icon-btn" :class="{active: item.important}" @click="toggleTaskImportant(item)">
+                <button type="button" class="icon-btn" :class="{active: item.important}" :disabled="pendingTaskUpdates.has(String(item.id))" @click="toggleTaskImportant(item)">
                   {{ item.important ? '★' : '☆' }}
                 </button>
               </div>
@@ -355,11 +355,12 @@
 
 <script>
 import {unwrapResponse} from '@/utils/unwrapResponse'
+import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   clearCompletedTodoTasks,
   createTodoTask,
@@ -636,7 +637,9 @@ export default {
         : buildListDistribution(fallbackList)
     }
 
+    const taskListRequests = createLatestRequestGuard()
     const loadTasks = async () => {
+      const isCurrent = taskListRequests.start()
       loading.value = true
       try {
         const res = await listTodoTasks({
@@ -648,6 +651,7 @@ export default {
           importance: query.importance || undefined,
           viewCode: query.viewCode === 'ALL' ? undefined : query.viewCode
         })
+        if (!isCurrent()) return
         const payload = unwrapResponse(res) || {}
         const rawList = Array.isArray(payload)
           ? payload
@@ -655,16 +659,21 @@ export default {
         const normalizedList = sortTasks(rawList.map((item) => normalizeTask(item)))
         pagedTasks.value = normalizedList
         total.value = Number(payload.total ?? payload.count ?? normalizedList.length ?? 0)
+        if (query.pageNo > totalPages.value) {
+          query.pageNo = totalPages.value
+          return loadTasks()
+        }
         applyPageInsights(payload, normalizedList)
       } catch (error) {
+        if (!isCurrent()) return
         pagedTasks.value = []
         total.value = 0
         applySummary([])
         upcomingTasks.value = []
         listDistribution.value = []
-        alert(getErrorMessage(error, '待办任务加载失败'))
+        alertDialog(getErrorMessage(error, '待办任务加载失败'))
       } finally {
-        loading.value = false
+        if (isCurrent()) loading.value = false
       }
     }
 
@@ -746,7 +755,7 @@ export default {
 
     const submitDialog = async () => {
       if (!form.title) {
-        alert('请输入任务标题')
+        alertDialog('请输入任务标题')
         return
       }
       if (submitting.value) {
@@ -765,35 +774,38 @@ export default {
         resetForm()
         await loadTasks()
       } catch (error) {
-        alert(getErrorMessage(error, dialogMode.value === 'create' ? '新增任务失败' : '更新任务失败'))
+        alertDialog(getErrorMessage(error, dialogMode.value === 'create' ? '新增任务失败' : '更新任务失败'))
       } finally {
         submitting.value = false
       }
     }
 
-    const toggleTaskStatus = async (item) => {
-      const nextStatus = item.status === 'COMPLETED' ? 'TODO' : 'COMPLETED'
+    const pendingTaskUpdates = reactive(new Set())
+    const updateTask = async (item, update, fallback) => {
+      const id = String(item.id)
+      if (pendingTaskUpdates.has(id)) return
+      pendingTaskUpdates.add(id)
       try {
-        await updateTodoTaskStatus(item.id, {
-          status: nextStatus,
-          completed: nextStatus === 'COMPLETED'
-        })
+        await update()
         await loadTasks()
       } catch (error) {
-        alert(getErrorMessage(error, '更新任务状态失败'))
+        alertDialog(getErrorMessage(error, fallback))
+      } finally {
+        pendingTaskUpdates.delete(id)
       }
     }
 
-    const toggleTaskImportant = async (item) => {
-      try {
-        await updateTodoTaskImportant(item.id, {
-          important: !item.important
-        })
-        await loadTasks()
-      } catch (error) {
-        alert(getErrorMessage(error, '更新重要标记失败'))
-      }
+    const toggleTaskStatus = (item) => {
+      const nextStatus = item.status === 'COMPLETED' ? 'TODO' : 'COMPLETED'
+      return updateTask(item, () => updateTodoTaskStatus(item.id, {
+        status: nextStatus,
+        completed: nextStatus === 'COMPLETED'
+      }), '更新任务状态失败')
     }
+
+    const toggleTaskImportant = (item) => updateTask(item, () =>
+      updateTodoTaskImportant(item.id, {important: !item.important}), '更新重要标记失败'
+    )
 
     const removeTask = async (item) => {
       if (!await confirmDialog(`删除后，任务【${item.title}】将无法恢复。`, {
@@ -806,7 +818,7 @@ export default {
         await deleteTodoTask(item.id)
         await loadTasks()
       } catch (error) {
-        alert(getErrorMessage(error, '删除任务失败'))
+        alertDialog(getErrorMessage(error, '删除任务失败'))
       }
     }
 
@@ -821,7 +833,7 @@ export default {
         await clearCompletedTodoTasks()
         await loadTasks()
       } catch (error) {
-        alert(getErrorMessage(error, '清理已完成任务失败'))
+        alertDialog(getErrorMessage(error, '清理已完成任务失败'))
       }
     }
 
@@ -908,6 +920,7 @@ export default {
       appendStep,
       removeStep,
       submitDialog,
+      pendingTaskUpdates,
       toggleTaskStatus,
       toggleTaskImportant,
       removeTask,

@@ -314,6 +314,10 @@ export class InstrumentAudioEngine {
         return true
     }
 
+    getCachedSampleBuffer(url) {
+        return this.bufferPromises.get(url)
+    }
+
     async _loadSampleBuffer(url) {
         if (this.bufferPromises.has(url)) {
             return this.bufferPromises.get(url)

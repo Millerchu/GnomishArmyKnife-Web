@@ -170,6 +170,7 @@ export default {
     MacWindowControls
   },
   props: {
+    trapFocus: Boolean,
     modelValue: {
       type: Boolean,
       default: false
@@ -310,6 +311,7 @@ export default {
       if (isOpen) {
         this.activateDialog()
         this.addKeydownListener()
+        this.focusOnOpen()
         this.captureInitialEditableState()
         return
       }
@@ -324,6 +326,7 @@ export default {
     if (this.modelValue) {
       this.activateDialog()
       this.addKeydownListener()
+      this.focusOnOpen()
       this.captureInitialEditableState()
     }
   },
@@ -651,7 +654,36 @@ export default {
         this.requestClose()
       }
     },
+    focusOnOpen() {
+      if (this.trapFocus) {
+        this.$nextTick(() => {
+          if (this.modelValue && this.isTopmostDialog()) this.$refs.dialogPanel?.focus()
+        })
+      }
+    },
+    handleDialogTab(event) {
+      const panel = this.$refs.dialogPanel
+      if (!panel) return
+      const controls = [...panel.querySelectorAll(FOCUSABLE_ELEMENT_SELECTOR)]
+        .filter(element => !element.closest('[hidden], [inert]') && getComputedStyle(element).display !== 'none')
+      const first = controls[0] || panel
+      const last = controls.at(-1) || panel
+      const active = document.activeElement
+      const outside = !panel.contains(active) || active === panel
+      if (event.shiftKey && (outside || active === first)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (outside || active === last)) {
+        event.preventDefault()
+        first.focus()
+      }
+    },
     handleKeydown(event) {
+      if (!event.defaultPrevented && event.key === 'Tab' && this.trapFocus
+        && this.isTopmostDialog() && !this.dialogViewState.minimized && !this.isCloseConfirmationVisible) {
+        this.handleDialogTab(event)
+        return
+      }
       if (
         event.defaultPrevented
         || event.key !== 'Escape'

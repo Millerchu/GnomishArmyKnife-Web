@@ -1,5 +1,5 @@
 <template>
-  <MacDialog :model-value="true" title="系统日志详情" subtitle="发生时间均为北京时间" width="680px" panel-class="system-log-detail-drawer" mobile-presentation="fullScreen" :dirty="false" close-on-mask @update:model-value="emit('close')">
+  <MacDialog :model-value="true" title="系统日志详情" subtitle="发生时间均为北京时间" width="680px" panel-class="system-log-detail-drawer" mobile-presentation="fullScreen" :dirty="false" close-on-mask trap-focus @update:model-value="emit('close')">
     <div class="system-log-detail-content" :aria-busy="loading">
       <p v-if="loading" role="status">正在加载日志详情…</p>
       <MacEmptyState v-else-if="missing" title="该日志已不存在" description="可关闭详情并刷新列表。"><button type="button" @click="emit('refresh')">关闭并刷新列表</button></MacEmptyState>
@@ -50,7 +50,6 @@ const hasStack = computed(() => Boolean(detail.value?.stackTrace?.trim()))
 let sequence = 0
 let oldBodyOverflow = ''
 let oldRootOverflow = ''
-let mounted = false
 
 async function loadDetail() {
   const current = ++sequence
@@ -90,48 +89,21 @@ async function copyStack() {
   }
 }
 
-function panel() { return document.querySelector('.system-log-detail-drawer') }
-function trapFocus(event) {
-  const drawer = panel()
-  if (event.key !== 'Tab' || !drawer) return
-  // 仅抽屉中可见的关闭控件、内容和底栏参加焦点循环。
-  const controls = [...drawer.querySelectorAll('.close:not(:disabled), .system-log-detail-content button:not(:disabled), pre[tabindex], .mac-dialog-actions button')]
-  const first = controls[0] || drawer
-  const last = controls.at(-1) || drawer
-  if (event.shiftKey && (document.activeElement === first || document.activeElement === drawer || !drawer.contains(document.activeElement))) {
-    event.preventDefault(); last.focus()
-  } else if (!event.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
-    event.preventDefault(); first.focus()
-  }
-}
-function keepFocusInside(event) {
-  const drawer = panel()
-  if (drawer && !drawer.contains(event.target)) drawer.focus()
-}
-
 watch(() => props.id, loadDetail, {immediate: true})
-onMounted(async () => {
-  mounted = true
+onMounted(() => {
   oldBodyOverflow = document.body.style.overflow
   oldRootOverflow = document.documentElement.style.overflow
   document.body.style.overflow = 'hidden'
   document.documentElement.style.overflow = 'hidden'
-  document.addEventListener('keydown', trapFocus)
-  document.addEventListener('focusin', keepFocusInside)
-  await nextTick()
-  if (mounted) panel()?.focus()
 })
 onBeforeUnmount(() => {
-  mounted = false
   sequence++
-  document.removeEventListener('keydown', trapFocus)
-  document.removeEventListener('focusin', keepFocusInside)
   document.body.style.overflow = oldBodyOverflow
   document.documentElement.style.overflow = oldRootOverflow
   const trigger = props.returnFocus
   nextTick(() => {
     if (trigger?.isConnected && !trigger.disabled) trigger.focus()
-    else document.querySelector('.system-log-page nav a')?.focus()
+    else document.querySelector('.system-log-page .app-return')?.focus()
   })
 })
 </script>

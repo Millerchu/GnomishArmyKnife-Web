@@ -428,7 +428,7 @@ import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import GlassSelect from '@/components/GlassSelect.vue'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createDataDictionary,
   createDataDictionaryItem,
@@ -671,7 +671,7 @@ export default {
         if (!isCurrent()) return
         console.error(error)
         dictionaryItems.value = []
-        alert(extractErrorMessage(error, '加载字典项失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '加载字典项失败，请稍后重试'))
       } finally {
         if (isCurrent()) itemsLoading.value = false
       }
@@ -719,7 +719,7 @@ export default {
         dictionaryItems.value = []
         itemsLoading.value = false
         pagination.total = 0
-        alert(extractErrorMessage(error, '加载数据字典失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '加载数据字典失败，请稍后重试'))
       } finally {
         if (isCurrent()) loading.value = false
       }
@@ -801,11 +801,11 @@ export default {
 
     const submitDictionaryDialog = async () => {
       if (!dictionaryForm.dictCode) {
-        alert('字典编号不能为空')
+        alertDialog('字典编号不能为空')
         return
       }
       if (!dictionaryForm.dictName) {
-        alert('字典名称不能为空')
+        alertDialog('字典名称不能为空')
         return
       }
 
@@ -838,10 +838,10 @@ export default {
         selectedDictionaryId.value = nextSelectedId
         showDictionaryDialog.value = false
         await fetchDictionaries()
-        alert(dictionaryDialogMode.value === 'create' ? '数据字典新增成功' : '数据字典更新成功')
+        alertDialog(dictionaryDialogMode.value === 'create' ? '数据字典新增成功' : '数据字典更新成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '保存失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '保存失败，请稍后重试'))
       } finally {
         submitting.value = false
       }
@@ -859,7 +859,7 @@ export default {
         await fetchDictionaries()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '状态更新失败'))
+        alertDialog(extractErrorMessage(error, '状态更新失败'))
       } finally {
         submitting.value = false
       }
@@ -884,10 +884,10 @@ export default {
           selectedDictionaryId.value = null
         }
         await fetchDictionaries()
-        alert('删除成功')
+        alertDialog('删除成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '删除失败'))
+        alertDialog(extractErrorMessage(error, '删除失败'))
       } finally {
         submitting.value = false
       }
@@ -934,11 +934,11 @@ export default {
 
     const submitItemDialog = async () => {
       if (!selectedDictionary.value) {
-        alert('请先选择字典')
+        alertDialog('请先选择字典')
         return
       }
       if (!itemForm.itemCode || !itemForm.itemLabel || !itemForm.itemValue) {
-        alert('请完整填写字典项信息')
+        alertDialog('请完整填写字典项信息')
         return
       }
 
@@ -963,10 +963,10 @@ export default {
 
         showItemDialog.value = false
         await fetchDictionaries()
-        alert(itemDialogMode.value === 'create' ? '字典项新增成功' : '字典项更新成功')
+        alertDialog(itemDialogMode.value === 'create' ? '字典项新增成功' : '字典项更新成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '保存失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '保存失败，请稍后重试'))
       } finally {
         submitting.value = false
       }
@@ -987,7 +987,7 @@ export default {
         await fetchDictionaryItems()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '状态更新失败'))
+        alertDialog(extractErrorMessage(error, '状态更新失败'))
       } finally {
         submitting.value = false
       }
@@ -1009,10 +1009,10 @@ export default {
       try {
         await deleteDataDictionaryItem(selectedDictionary.value.id, item.id)
         await fetchDictionaries()
-        alert('删除成功')
+        alertDialog('删除成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '删除失败'))
+        alertDialog(extractErrorMessage(error, '删除失败'))
       } finally {
         submitting.value = false
       }
@@ -1076,7 +1076,7 @@ export default {
   width: 100%;
   height: 100%;
   padding: 18px 22px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
@@ -1092,11 +1092,11 @@ export default {
   gap: 10px;
   min-height: 42px;
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
+  background: var(--theme-surface);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
@@ -1104,8 +1104,8 @@ export default {
 
 .back-home-btn:hover {
   transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
 }
 
 .back-home-icon {
@@ -1117,7 +1117,7 @@ export default {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel {
@@ -1128,8 +1128,8 @@ export default {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-strong);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(16px);
 }
@@ -1141,7 +1141,7 @@ export default {
 
 .page-subtitle {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -1155,15 +1155,15 @@ export default {
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 12px;
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-accent);
 }
 
 .panel {
   border-radius: 14px;
   background:
     linear-gradient(135deg, rgba(10, 40, 60, 0.62), rgba(7, 25, 46, 0.68));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--theme-border);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
   backdrop-filter: blur(12px);
 }
@@ -1201,8 +1201,8 @@ export default {
   outline: none;
   border-radius: 8px;
   padding: 0 10px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
 }
 
 .field-item textarea {
@@ -1214,7 +1214,7 @@ export default {
 
 .field-item input::placeholder,
 .field-item textarea::placeholder {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--theme-text-muted);
 }
 
 .field-item option {
@@ -1253,7 +1253,7 @@ export default {
 
 .items-subtitle {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -1270,8 +1270,8 @@ export default {
 .mobile-dict-card {
   border-radius: 14px;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
 }
 
 .activeMobileCard {
@@ -1301,7 +1301,7 @@ export default {
 
 .mobile-card-code {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--theme-text-muted);
   word-break: break-all;
 }
 
@@ -1320,13 +1320,13 @@ export default {
 
 .mobile-card-grid span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--theme-text-muted);
 }
 
 .mobile-card-grid strong {
   font-size: 13px;
   font-weight: 500;
-  color: #fff;
+  color: var(--theme-text);
   word-break: break-word;
 }
 
@@ -1340,7 +1340,7 @@ export default {
 .mobile-empty {
   padding: 24px 12px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .dict-table {
@@ -1358,7 +1358,7 @@ export default {
 }
 
 .dict-table th {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--theme-text-soft);
   font-weight: 600;
 }
 
@@ -1374,7 +1374,7 @@ export default {
 .empty-cell {
   text-align: center !important;
   padding: 28px 8px !important;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .status-tag {
@@ -1411,8 +1411,8 @@ export default {
   border-radius: 8px;
   height: 32px;
   padding: 0 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
 }
 
 .pager-left option {
@@ -1430,7 +1430,7 @@ export default {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--theme-text-soft);
 }
 
 .ghost-btn,
@@ -1438,7 +1438,7 @@ export default {
 .mini-btn {
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1454,7 +1454,7 @@ export default {
   height: 28px;
   padding: 0 8px;
   margin-right: 6px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-control-surface);
 }
 
 .mini-btn:last-child {
@@ -1462,7 +1462,7 @@ export default {
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-control-surface);
 }
 
 .action-btn {

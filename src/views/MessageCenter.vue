@@ -43,11 +43,13 @@ async function load() {
 }
 function search() { page.value = 1; load() }
 async function read(id) {
+  if (busy.value) return
   busy.value = true
-  try { await markMessageRead(id); await Promise.all([load(), refreshMessages()]) }
+  try { await markMessageRead(id); await refreshMessages(); await load() }
   catch { error.value = '标记已读失败，请重试' } finally { busy.value = false }
 }
 async function readAll() {
+  if (busy.value) return
   busy.value = true
   try { await readAllMessages(); await load() } catch { error.value = '标记已读失败，请重试' } finally { busy.value = false }
 }
@@ -62,7 +64,9 @@ async function openMessage(id) {
 }
 function closeDetail() { detailVersion++; detail.value = null; if (route.query.message) router.replace({path: '/messages'}) }
 watch(() => route.query.message, id => { if (id) openMessage(id) }, {immediate: true})
-watch(() => state.revision, load)
+watch(() => state.revision, () => {
+  if (!busy.value) load()
+}, {flush: 'sync'})
 onBeforeUnmount(() => { disposed = true; requestVersion++; detailVersion++ })
 load()
 </script>

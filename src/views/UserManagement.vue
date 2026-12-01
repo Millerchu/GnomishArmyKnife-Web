@@ -342,7 +342,7 @@ import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
-import {confirmDialog} from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createSystemUser,
   deleteSystemUser,
@@ -526,7 +526,7 @@ export default {
         users.value = []
         pagination.total = 0
         selectedIds.value = []
-        alert(extractErrorMessage(error, '加载用户列表失败，请检查后端接口'))
+        alertDialog(extractErrorMessage(error, '加载用户列表失败，请检查后端接口'))
       } finally {
         loading.value = false
       }
@@ -656,11 +656,11 @@ export default {
 
     const submitEditDialog = async () => {
       if (!editForm.username) {
-        alert('用户名不能为空')
+        alertDialog('用户名不能为空')
         return
       }
       if (editMode.value === 'create' && (!editForm.initialPassword || editForm.initialPassword.length < 6)) {
-        alert('初始密码至少 6 位')
+        alertDialog('初始密码至少 6 位')
         return
       }
 
@@ -688,10 +688,10 @@ export default {
 
         showEditDialog.value = false
         await fetchUsers()
-        alert(editMode.value === 'create' ? '用户新增成功' : '用户更新成功')
+        alertDialog(editMode.value === 'create' ? '用户新增成功' : '用户更新成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '保存失败，请稍后重试'))
+        alertDialog(extractErrorMessage(error, '保存失败，请稍后重试'))
       } finally {
         submitting.value = false
       }
@@ -709,7 +709,7 @@ export default {
         await fetchUsers()
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '状态更新失败'))
+        alertDialog(extractErrorMessage(error, '状态更新失败'))
       } finally {
         submitting.value = false
       }
@@ -717,7 +717,7 @@ export default {
 
     const submitResetPassword = async () => {
       if (!resetForm.newPassword || resetForm.newPassword.length < 6) {
-        alert('新密码至少 6 位')
+        alertDialog('新密码至少 6 位')
         return
       }
 
@@ -728,10 +728,10 @@ export default {
           forceChange: resetForm.forceChange
         })
         showResetDialog.value = false
-        alert('密码重置成功')
+        alertDialog('密码重置成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '重置密码失败'))
+        alertDialog(extractErrorMessage(error, '重置密码失败'))
       } finally {
         submitting.value = false
       }
@@ -750,76 +750,90 @@ export default {
       try {
         await deleteSystemUser(item.id)
         await fetchUsers()
-        alert('删除成功')
+        alertDialog('删除成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '删除失败'))
+        alertDialog(extractErrorMessage(error, '删除失败'))
       } finally {
         submitting.value = false
       }
     }
 
     const batchUpdateStatus = async (targetStatus) => {
-      if (!selectedIds.value.length) {
-        alert('请先选择用户')
+      if (submitting.value) return
+      const ids = [...selectedIds.value]
+      if (!ids.length) {
+        alertDialog('请先选择用户')
         return
       }
 
       const actionText = targetStatus === 'ENABLED' ? '启用' : '禁用'
       const confirmed = await confirmDialog(
-        `将对已选的 ${selectedIds.value.length} 个用户执行“${actionText}”。`,
+        `将对已选的 ${ids.length} 个用户执行“${actionText}”。`,
         {
           title: `批量${actionText}用户？`,
           confirmText: `确认${actionText}`,
           tone: targetStatus === 'ENABLED' ? 'warning' : 'danger'
         }
       )
-      if (!confirmed) {
+      if (!confirmed || submitting.value) {
         return
       }
 
       submitting.value = true
       try {
-        await Promise.all(
-          selectedIds.value.map((id) => updateSystemUserStatus(id, {
+        const results = await Promise.allSettled(
+          ids.map((id) => updateSystemUserStatus(id, {
             status: targetStatus,
             enabled: targetStatus === 'ENABLED'
           }))
         )
         await fetchUsers()
-        alert(`批量${actionText}成功`)
+        const failures = results.filter(result => result.status === 'rejected')
+        if (failures.length) {
+          alertDialog(`有 ${failures.length} 个用户操作失败：${extractErrorMessage(failures[0].reason, '请稍后重试')}`)
+          return
+        }
+        alertDialog(`批量${actionText}成功`)
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, `批量${actionText}失败`))
+        alertDialog(extractErrorMessage(error, `批量${actionText}失败`))
       } finally {
         submitting.value = false
       }
     }
 
     const batchDelete = async () => {
-      if (!selectedIds.value.length) {
-        alert('请先选择用户')
+      if (submitting.value) return
+      const ids = [...selectedIds.value]
+      if (!ids.length) {
+        alertDialog('请先选择用户')
         return
       }
       const confirmed = await confirmDialog(
-        `选中的 ${selectedIds.value.length} 个用户及其关联信息将被永久删除。`,
+        `选中的 ${ids.length} 个用户及其关联信息将被永久删除。`,
         {
           title: '批量删除用户？',
           confirmText: '全部删除'
         }
       )
-      if (!confirmed) {
+      if (!confirmed || submitting.value) {
         return
       }
 
       submitting.value = true
       try {
-        await Promise.all(selectedIds.value.map((id) => deleteSystemUser(id)))
+        const results = await Promise.allSettled(ids.map((id) => deleteSystemUser(id)))
         await fetchUsers()
-        alert('批量删除成功')
+        const failures = results.filter(result => result.status === 'rejected')
+        if (failures.length) {
+          alertDialog(`有 ${failures.length} 个用户操作失败：${extractErrorMessage(failures[0].reason, '请稍后重试')}`)
+          return
+        }
+        alertDialog('批量删除成功')
       } catch (error) {
         console.error(error)
-        alert(extractErrorMessage(error, '批量删除失败'))
+        alertDialog(extractErrorMessage(error, '批量删除失败'))
       } finally {
         submitting.value = false
       }
@@ -873,7 +887,7 @@ export default {
   width: 100%;
   height: 100%;
   padding: 18px 22px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
@@ -889,11 +903,11 @@ export default {
   gap: 10px;
   min-height: 42px;
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
+  background: var(--theme-surface);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
@@ -901,8 +915,8 @@ export default {
 
 .back-home-btn:hover {
   transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
 }
 
 .back-home-icon {
@@ -914,7 +928,7 @@ export default {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel {
@@ -925,8 +939,8 @@ export default {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-strong);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(16px);
 }
@@ -938,7 +952,7 @@ export default {
 
 .page-subtitle {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -952,14 +966,14 @@ export default {
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 12px;
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-accent);
 }
 
 .panel {
   border-radius: 14px;
-  background: rgba(12, 28, 50, 0.54);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border-strong);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
   backdrop-filter: blur(10px);
 }
@@ -991,8 +1005,8 @@ export default {
   border-radius: 8px;
   height: 36px;
   padding: 0 10px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
 }
 
 .field-item textarea {
@@ -1004,11 +1018,11 @@ export default {
 
 .field-item input::placeholder,
 .field-item textarea::placeholder {
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--theme-text-muted);
 }
 
 .field-item option {
-  color: #222;
+  color: var(--theme-text);
 }
 
 .filter-actions {
@@ -1050,8 +1064,8 @@ export default {
 .mobile-user-card {
   border-radius: 14px;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
 }
 
 .mobile-card-head {
@@ -1090,13 +1104,13 @@ export default {
 
 .mobile-card-grid span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--theme-text-muted);
 }
 
 .mobile-card-grid strong {
   font-size: 13px;
   font-weight: 500;
-  color: #fff;
+  color: var(--theme-text);
   word-break: break-word;
 }
 
@@ -1110,7 +1124,7 @@ export default {
 .mobile-empty {
   padding: 24px 12px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .user-table {
@@ -1128,7 +1142,7 @@ export default {
 }
 
 .user-table th {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--theme-text-soft);
   font-weight: 600;
 }
 
@@ -1143,7 +1157,7 @@ export default {
 
 .empty-cell {
   text-align: center !important;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--theme-text-muted);
   padding: 28px 8px !important;
 }
 
@@ -1159,13 +1173,13 @@ export default {
 }
 
 .status-tag.on {
-  color: #bbf7d0;
-  background: rgba(34, 197, 94, 0.28);
+  color: var(--theme-success);
+  background: var(--theme-success-soft);
 }
 
 .status-tag.off {
-  color: #fecaca;
-  background: rgba(239, 68, 68, 0.26);
+  color: var(--theme-danger);
+  background: var(--theme-danger-soft);
 }
 
 .pager {
@@ -1190,12 +1204,12 @@ export default {
   border-radius: 8px;
   height: 32px;
   padding: 0 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
 }
 
 .pager-left option {
-  color: #222;
+  color: var(--theme-text);
 }
 
 .dialog-form {
@@ -1206,7 +1220,7 @@ export default {
 
 .hint-text {
   margin: 2px 0 0;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--theme-text-soft);
   font-size: 13px;
 }
 
@@ -1215,7 +1229,7 @@ export default {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--theme-text-soft);
 }
 
 .ghost-btn,
@@ -1224,7 +1238,7 @@ export default {
 .mini-btn {
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1241,11 +1255,11 @@ export default {
   min-width: 54px;
   padding: 0 8px;
   margin-right: 6px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--theme-control-surface);
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--theme-control-surface);
 }
 
 .action-btn {

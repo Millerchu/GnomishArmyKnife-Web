@@ -27,6 +27,8 @@ npm run dev
 ```dotenv
 VITE_API_BASE_URL=/api
 VITE_API_PROXY_TARGET=http://localhost:8080
+# 可选。构建时配置打印机管理的 HTTP(S) 地址，留空时首页隐藏入口。
+VITE_PRINTER_SERVICE_URL=
 ```
 
 前者控制浏览器请求前缀，后者只控制开发代理。默认 `/api/auth/login` 经 Vite 去掉 `/api` 后转到后端 `/auth/login`。更改环境文件后重启 Vite。生产变量在构建时固化，不能仅更改 Nginx 容器环境变量；不要在 VITE_* 中存放秘密。

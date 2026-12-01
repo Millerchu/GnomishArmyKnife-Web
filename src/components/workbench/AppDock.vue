@@ -39,7 +39,7 @@
                   :alt="tool.name"
                   :chroma-key="tool.iconChromaKey"
                 />
-                <span v-else-if="tool.iconType === 'PRESET'" class="icon-svg" v-html="getPresetIconSvg(tool.iconPreset)"></span>
+                <AppPresetIcon v-else-if="tool.iconType === 'PRESET'" class="icon-svg" :preset="tool.iconPreset" />
                 <span v-else class="icon-text">{{ tool.iconText }}</span>
               </div>
 
@@ -58,7 +58,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import AppIconImage from '@/components/AppIconImage.vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
-import {getPresetIconSvg} from '@/constants/appIconLibrary'
+import AppPresetIcon from '@/components/AppPresetIcon.vue'
 import {usesImageIcon} from '@/utils/workbenchApps'
 const MEDIUM_VIEWPORT_QUERY = '(min-width: 721px) and (max-width: 1180px)'
 const props = defineProps({tools: {type: Array, default: () => []}, source: String, isMobileViewport: Boolean})

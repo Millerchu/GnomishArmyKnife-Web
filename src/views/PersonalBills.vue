@@ -173,7 +173,7 @@ import { useRoute, useRouter } from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
 import BillFundingAccount from '@/components/personal-bills/BillFundingAccount.vue'
 import PersonalBankCardManager from '@/components/personal-bills/PersonalBankCardManager.vue'
-import { confirmDialog } from '@/components/systemDialog'
+import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import { createAnnualBudget, createPersonalBill, deleteAnnualBudget, deletePersonalBill, getPersonalBillSummary, listAnnualBudgets, listPersonalBills, updateAnnualBudget, updatePersonalBill } from '@/api/personalBills'
 import { listDataDictionaryOptionsByUsage } from '@/api/dataDictionary'
 import { calculateBillAmountCents, formatBillCents, toBillAmountCents } from '@/utils/billAmounts'
@@ -271,7 +271,7 @@ async function loadBills() {
     categoryDistribution.value = payload.categoryDistribution || []; currentYearBudgets.value = payload.budgetProgressList || []
     budgetDetails.value = budgets
   } catch (error) {
-    if (isCurrent()) window.alert(error?.response?.data?.message || '加载个人账单失败')
+    if (isCurrent()) alertDialog(error?.response?.data?.message || '加载个人账单失败')
   } finally {
     if (isCurrent()) loading.value = false
   }
@@ -325,24 +325,24 @@ function handleKeypad(key) {
 async function submitBillDialog(keepOpen) {
   if (submitting.value) return
   const amountCents = calculatedAmountCents.value
-  if (!Number.isFinite(amountCents)) return window.alert('请输入有效金额或完整的加减算式')
-  if (!billForm.categoryName) return window.alert('请选择分类')
-  if (amountCents <= 0) return window.alert('请输入大于 0 的金额')
-  if (!billForm.billDate) return window.alert('请选择日期')
+  if (!Number.isFinite(amountCents)) return void alertDialog('请输入有效金额或完整的加减算式')
+  if (!billForm.categoryName) return void alertDialog('请选择分类')
+  if (amountCents <= 0) return void alertDialog('请输入大于 0 的金额')
+  if (!billForm.billDate) return void alertDialog('请选择日期')
   submitting.value = true
   try {
     const payload = { ...billForm, amount: amountCents / 100, accountName: billForm.accountName.trim() }
     if (billDialogMode.value === 'create') await createPersonalBill(payload); else await updatePersonalBill(editingBill.value.id, payload)
     await loadBills()
     if (keepOpen && billDialogMode.value === 'create') { resetBillForm(); billBaselineKey.value += 1; nextTick(() => amountInput.value?.focus()) } else showBillDialog.value = false
-  } catch (error) { window.alert(error?.response?.data?.message || '保存账单失败') } finally { submitting.value = false }
+  } catch (error) { alertDialog(error?.response?.data?.message || '保存账单失败') } finally { submitting.value = false }
 }
-async function removeBill(item) { if (!item || submitting.value || !await confirmDialog('这笔账单将被永久删除。', { title: '删除账单？', confirmText: '删除账单' })) return; submitting.value = true; try { await deletePersonalBill(item.id); showBillDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '删除账单失败') } finally { submitting.value = false } }
+async function removeBill(item) { if (!item || submitting.value || !await confirmDialog('这笔账单将被永久删除。', { title: '删除账单？', confirmText: '删除账单' })) return; submitting.value = true; try { await deletePersonalBill(item.id); showBillDialog.value = false; await loadBills() } catch (error) { alertDialog(error?.response?.data?.message || '删除账单失败') } finally { submitting.value = false } }
 function openCreateBudgetDialog() { budgetDialogMode.value = 'create'; editingBudget.value = null; Object.assign(budgetForm, { year: selectedYear.value, categoryName: budgetCategoryOptions.value[0]?.value || '', budgetName: '', annualLimit: 0, alertThreshold: 0.8, note: '' }); showBudgetDialog.value = true }
 function showBudgetManager() { activeView.value = 'stats'; window.requestAnimationFrame(() => document.querySelector('.budget-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }
 function openEditBudgetDialog(item) { budgetDialogMode.value = 'edit'; editingBudget.value = item; Object.assign(budgetForm, { year: item.year || selectedYear.value, categoryName: item.categoryName, budgetName: item.budgetName || item.categoryName, annualLimit: item.annualLimit, alertThreshold: item.alertThreshold, note: item.note || '' }); showBudgetDialog.value = true }
-async function submitBudgetDialog() { budgetSubmitting.value = true; try { const payload = { ...budgetForm }; if (budgetDialogMode.value === 'create') await createAnnualBudget(payload); else await updateAnnualBudget(editingBudget.value.id, payload); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '保存预算失败') } finally { budgetSubmitting.value = false } }
-async function removeBudget(item) { if (!item || budgetSubmitting.value || !await confirmDialog('这项年度预算将被永久删除。', { title: '删除预算？', confirmText: '删除预算' })) return; budgetSubmitting.value = true; try { await deleteAnnualBudget(item.id); showBudgetDialog.value = false; await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '删除预算失败') } finally { budgetSubmitting.value = false } }
+async function submitBudgetDialog() { budgetSubmitting.value = true; try { const payload = { ...budgetForm }; if (budgetDialogMode.value === 'create') await createAnnualBudget(payload); else await updateAnnualBudget(editingBudget.value.id, payload); showBudgetDialog.value = false; await loadBills() } catch (error) { alertDialog(error?.response?.data?.message || '保存预算失败') } finally { budgetSubmitting.value = false } }
+async function removeBudget(item) { if (!item || budgetSubmitting.value || !await confirmDialog('这项年度预算将被永久删除。', { title: '删除预算？', confirmText: '删除预算' })) return; budgetSubmitting.value = true; try { await deleteAnnualBudget(item.id); showBudgetDialog.value = false; await loadBills() } catch (error) { alertDialog(error?.response?.data?.message || '删除预算失败') } finally { budgetSubmitting.value = false } }
 
 const formatCurrency = value => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: query.currency }).format(Number(value || 0))
 const formatBillAmount = item => {
@@ -358,7 +358,7 @@ const changeClass = (value, inverse) => Number(value) === 0 ? '' : ((Number(valu
 const categoryIcon = name => ({ 餐饮:'餐', 交通:'行', 购物:'购', 数码:'数', 住房:'住', 工资:'薪', 医疗:'医', 娱乐:'乐', 人情社交:'友', 退款:'退' }[name] || String(name || '账').slice(0, 1))
 const categoryStyle = name => { const hue = [...String(name)].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 280 + 20; return { '--category-hue': hue } }
 
-onMounted(async () => { try { await loadDictionaries(); resetBillForm(); await loadBills() } catch (error) { window.alert(error?.response?.data?.message || '初始化个人账单失败') } })
+onMounted(async () => { try { await loadDictionaries(); resetBillForm(); await loadBills() } catch (error) { alertDialog(error?.response?.data?.message || '初始化个人账单失败') } })
 </script>
 
 <style scoped>

@@ -13,8 +13,9 @@
             <span class="easter-egg-mark">侏</span>
           </button>
           <a
+            v-if="printerServiceUrl"
             class="printer-service-link"
-            href="http://192.168.31.138:1180/"
+            :href="printerServiceUrl"
             target="_blank"
             rel="noopener noreferrer"
             title="打印机管理"
@@ -273,10 +274,15 @@ import RequirementBoard from '@/components/RequirementBoard.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import WorkbenchPanel from '@/components/workbench/WorkbenchPanel.vue'
 import useHomeShell from '@/composables/useHomeShell'
+import {resolveHttpUrl} from '@/utils/httpUrl'
+
+const printerServiceUrl = resolveHttpUrl(import.meta.env.VITE_PRINTER_SERVICE_URL)
 
 export default {
   components: {AuthenticatedImage, AttachmentManager, MacDialog, MessageHost, RequirementBoard, ThemeToggle, WorkbenchPanel},
-  setup: useHomeShell
+  setup() {
+    return {...useHomeShell(), printerServiceUrl}
+  }
 }
 </script>
 

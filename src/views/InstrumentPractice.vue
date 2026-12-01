@@ -938,7 +938,9 @@ async function exportTakeAudio(take) {
   showNotice('正在生成音频文件…')
   try {
     const fullTake = await loadTakeEvents(take)
-    const audioBlob = await renderTakeToWav(fullTake)
+    const audioBlob = await renderTakeToWav(fullTake, {
+      getCachedSampleBuffer: (url) => audio.engine.getCachedSampleBuffer(url)
+    })
     const result = await saveAudioBlobToDevice(audioBlob, buildTakeAudioFileName(take))
     if (result === 'cancelled') {
       showNotice('已取消导出音频')

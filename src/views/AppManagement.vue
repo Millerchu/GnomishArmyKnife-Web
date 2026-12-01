@@ -274,7 +274,7 @@
               :class="{active: form.iconPreset === item.key}"
               @click="setPresetIcon(item.key)"
             >
-              <span class="preset-preview" v-html="item.svg"></span>
+              <AppPresetIcon class="preset-preview" :preset="item.key" />
               <span>{{ item.name }}</span>
             </button>
           </div>
@@ -330,6 +330,7 @@
 </template>
 
 <script>
+import {alertDialog} from '@/components/systemDialog'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
@@ -344,6 +345,7 @@ import {
 } from '@/api/appManagement'
 import {uploadAttachment} from '@/api/attachment'
 import {resolveGenericAppIcon} from '@/constants/appIconAssets'
+import AppPresetIcon from '@/components/AppPresetIcon.vue'
 import {APP_PRESET_ICONS} from '@/constants/appIconLibrary'
 import {
   APP_DATA_SOURCE_OPTIONS,
@@ -454,6 +456,7 @@ function normalizeFormPayload(form) {
 export default {
   name: 'AppManagement',
   components: {
+    AppPresetIcon,
     AppPageHeader,
     SystemAppIcon,
     MacDialog
@@ -577,7 +580,7 @@ export default {
       } catch (error) {
         apps.value = []
         pagination.total = 0
-        alert(extractErrorMessage(error, '加载应用目录失败'))
+        alertDialog(extractErrorMessage(error, '加载应用目录失败'))
       } finally {
         loading.value = false
       }
@@ -635,7 +638,7 @@ export default {
         return
       }
       if (!file.type.startsWith('image/')) {
-        alert('请选择图片文件')
+        alertDialog('请选择图片文件')
         event.target.value = ''
         return
       }
@@ -653,10 +656,10 @@ export default {
       } catch (error) {
         const backendMessage = error?.response?.data?.message || error?.response?.data?.msg || ''
         if (backendMessage) {
-          alert(backendMessage)
+          alertDialog(backendMessage)
           return
         }
-        alert(extractErrorMessage(error, '图标上传失败'))
+        alertDialog(extractErrorMessage(error, '图标上传失败'))
       } finally {
         uploadLoading.value = false
         event.target.value = ''
@@ -691,7 +694,7 @@ export default {
     const submitApp = async () => {
       const errorMessage = validateForm()
       if (errorMessage) {
-        alert(errorMessage)
+        alertDialog(errorMessage)
         return
       }
 
@@ -700,15 +703,15 @@ export default {
       try {
         if (payload.id) {
           await updateSystemApp(payload.id, payload)
-          alert('应用信息已更新')
+          alertDialog('应用信息已更新')
         } else {
           await createSystemApp(payload)
-          alert('应用已创建')
+          alertDialog('应用已创建')
         }
         showEditorDialog.value = false
         await loadApps()
       } catch (error) {
-        alert(extractErrorMessage(error, '保存应用失败'))
+        alertDialog(extractErrorMessage(error, '保存应用失败'))
       } finally {
         saving.value = false
       }
@@ -728,7 +731,7 @@ export default {
         })
         await loadApps()
       } catch (error) {
-        alert(extractErrorMessage(error, '更新应用状态失败'))
+        alertDialog(extractErrorMessage(error, '更新应用状态失败'))
       } finally {
         saving.value = false
       }
@@ -825,7 +828,7 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 18px 22px 26px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
@@ -841,11 +844,11 @@ export default {
   gap: 10px;
   min-height: 42px;
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
+  background: var(--theme-surface);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
 }
@@ -859,7 +862,7 @@ export default {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel,
@@ -868,7 +871,7 @@ export default {
 .insight-card {
   border-radius: 18px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(16px);
@@ -913,7 +916,7 @@ export default {
 .panel-tip,
 .note-box p {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-muted);
   line-height: 1.6;
 }
 
@@ -935,7 +938,7 @@ export default {
   padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .tag.security,
@@ -990,12 +993,12 @@ export default {
 .textarea,
 .pager-select {
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
   padding: 11px 12px;
-  color: #fff;
+  color: var(--theme-text);
   font-size: 14px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--theme-field-surface);
   outline: none;
 }
 
@@ -1017,7 +1020,7 @@ export default {
   padding: 0 14px;
   border-radius: 10px;
   border: none;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1026,7 +1029,7 @@ export default {
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .small-btn {
@@ -1045,8 +1048,8 @@ export default {
   margin-top: 18px;
   border-radius: 18px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
 }
 
 .table-head,
@@ -1061,8 +1064,8 @@ export default {
 .table-head {
   font-size: 12px;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.68);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--theme-text-muted);
+  background: var(--theme-control-surface);
 }
 
 .table-row + .table-row {
@@ -1106,13 +1109,13 @@ export default {
 
 .app-icon.is-image,
 .preview-icon.is-image {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .app-icon.is-preset,
 .preview-icon.is-preset,
 .preset-preview {
-  color: #fff;
+  color: var(--theme-on-accent);
 }
 
 .app-main,
@@ -1135,7 +1138,7 @@ export default {
 .source-cell span,
 .preview-main span,
 .grant-count {
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
   font-size: 12px;
 }
 
@@ -1169,8 +1172,8 @@ export default {
   margin-top: 18px;
   padding: 16px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .preview-main {
@@ -1181,8 +1184,8 @@ export default {
   margin-top: 18px;
   padding: 16px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .icon-type-select {
@@ -1197,16 +1200,16 @@ export default {
 }
 
 .preset-card {
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 14px;
   padding: 12px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-control-surface);
 }
 
 .preset-card.active {
@@ -1214,8 +1217,9 @@ export default {
   box-shadow: 0 0 0 2px rgba(96, 204, 255, 0.16);
 }
 
-.preset-preview {
-  color: #fff;
+.preset-preview :deep(svg) {
+  width: 28px;
+  height: 28px;
 }
 
 .upload-panel {
@@ -1230,14 +1234,14 @@ export default {
   justify-content: center;
   min-height: 150px;
   padding: 16px;
-  border: 1px dashed rgba(255, 255, 255, 0.26);
+  border: 1px dashed var(--theme-border-strong);
   border-radius: 16px;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--theme-control-surface);
 }
 
 .upload-box small {
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 .file-input {
@@ -1257,7 +1261,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 @media (max-width: 1200px) {
@@ -1309,7 +1313,7 @@ export default {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid var(--theme-border) !important;
     border-radius: 14px;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.025)),

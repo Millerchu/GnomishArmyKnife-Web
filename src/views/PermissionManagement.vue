@@ -752,7 +752,7 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 18px 22px 26px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
@@ -768,11 +768,11 @@ export default {
   gap: 10px;
   min-height: 42px;
   padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
+  background: var(--theme-surface);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
 }
@@ -786,7 +786,7 @@ export default {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel,
@@ -796,7 +796,7 @@ export default {
 .insight-panel {
   border-radius: 18px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(16px);
@@ -817,7 +817,7 @@ export default {
 .status-card,
 .page-notice {
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   background: linear-gradient(135deg, rgba(13, 27, 42, 0.88), rgba(17, 43, 62, 0.82));
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
 }
@@ -831,7 +831,7 @@ export default {
 
 .status-card span,
 .page-notice p {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .status-card strong {
@@ -882,9 +882,9 @@ export default {
   padding: 0 12px;
   border: none;
   border-radius: 999px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .hero-panel,
@@ -929,7 +929,7 @@ export default {
 .app-desc,
 .reserve-card p {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
 .hero-tags,
@@ -959,8 +959,8 @@ export default {
 .hero-tag,
 .summary-chip,
 .granted-chip {
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-accent);
 }
 
 .filter-panel {
@@ -988,7 +988,7 @@ export default {
 .reserve-head span,
 .user-meta span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .permission-layout {
@@ -1002,10 +1002,10 @@ export default {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--theme-field-surface);
+  color: var(--theme-text);
   outline: none;
 }
 
@@ -1017,7 +1017,7 @@ export default {
 }
 
 .pager-select option {
-  color: #222;
+  color: var(--theme-text);
 }
 
 .action-btn,
@@ -1026,7 +1026,7 @@ export default {
   padding: 0 14px;
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1035,7 +1035,7 @@ export default {
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .empty-state {
@@ -1044,7 +1044,7 @@ export default {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 .grant-empty {
@@ -1059,13 +1059,13 @@ export default {
 }
 
 .user-card {
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
   padding: 14px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
   text-align: left;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-control-surface);
 }
 
 .user-card.active {
@@ -1088,19 +1088,19 @@ export default {
 
 .status-chip.enabled {
   background: rgba(34, 197, 94, 0.24);
-  color: #bbf7d0;
+  color: var(--theme-success);
 }
 
 .status-chip.disabled {
   background: rgba(239, 68, 68, 0.22);
-  color: #fecaca;
+  color: var(--theme-danger);
 }
 
 .selected-user-bar {
   margin: 14px 0;
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-control-surface);
 }
 
 .app-grid,
@@ -1118,8 +1118,8 @@ export default {
 .reserve-card,
 .note-box {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
 }
 
 .app-card {
@@ -1144,11 +1144,11 @@ export default {
 }
 
 .app-icon.is-image {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .app-icon.is-preset {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .app-head-main {
@@ -1172,7 +1172,7 @@ export default {
 }
 
 .tag {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--theme-control-surface);
 }
 
 .tag.security {
@@ -1219,7 +1219,7 @@ export default {
 
 .note-box p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--theme-text-soft);
 }
 
 .inline-note {
@@ -1237,9 +1237,9 @@ export default {
   min-height: 38px;
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 @media (max-width: 1200px) {
