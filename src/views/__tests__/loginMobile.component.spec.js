@@ -137,4 +137,27 @@ describe('Login mobile accessibility', () => {
     expect(toggleButton.attributes('aria-label')).toBe('隐藏密码')
     expect(toggleButton.attributes('aria-pressed')).toBe('true')
   })
+
+  it('提供深浅主题切换入口并支持今日经验切换与无障碍指示', async () => {
+    getPublicKnowledgeHighlights.mockResolvedValue(buildApiResponse([
+      {id: '1', title: '缓存策略', summary: '先读本地缓存，再后台静默刷新'},
+      {id: '2', title: '表单反馈', summary: '在按下瞬间给出触感与状态反馈'}
+    ]))
+
+    const wrapper = await mountLogin()
+
+    expect(wrapper.find('.login-theme-toggle').exists()).toBe(true)
+    const dots = wrapper.findAll('.ticker-dot')
+    expect(dots).toHaveLength(2)
+    expect(dots[0].attributes('aria-current')).toBe('true')
+    expect(dots[1].attributes('aria-current')).toBeUndefined()
+
+    await dots[1].trigger('click')
+    expect(wrapper.findAll('.ticker-dot')[1].attributes('aria-current')).toBe('true')
+    expect(wrapper.get('.ticker-counter').text()).toBe('2 / 2')
+
+    await wrapper.get('.ticker-switch').trigger('click')
+    expect(wrapper.findAll('.ticker-dot')[0].attributes('aria-current')).toBe('true')
+    expect(wrapper.get('.ticker-counter').text()).toBe('1 / 2')
+  })
 })
