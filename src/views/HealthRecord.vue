@@ -173,7 +173,7 @@
         </div>
 
         <div v-if="reports.length" class="report-grid">
-          <article v-for="item in visibleReports" :key="String(item.id)" class="app-card report-card">
+          <article v-for="item in visibleReports" :key="String(item.id)" class="app-card report-card" @dblclick="openRowDetail($event, () => openReportDetailsById(item.id))">
             <div class="visit-card-head">
               <div class="record-info">
                 <strong>{{ item.reportTitle }}</strong>
@@ -236,7 +236,7 @@
       <!-- Tab 2: 指标历史 -->
       <div v-else-if="activeArchiveTab === 'records'">
         <div v-if="records.length" class="record-list">
-          <article v-for="item in visibleRecords" :key="String(item.id)" class="app-card record-card">
+          <article v-for="item in visibleRecords" :key="String(item.id)" class="app-card record-card" @dblclick="openRowDetail($event, () => openEditRecordDialog(item))">
             <div class="record-head">
               <div class="record-info">
                 <div class="record-title-line">
@@ -277,7 +277,7 @@
       <!-- Tab 3: 医院就诊 -->
       <div v-else-if="activeArchiveTab === 'visits'">
         <div v-if="visits.length" class="visit-list">
-          <article v-for="item in visits" :key="String(item.id)" class="app-card visit-card">
+          <article v-for="item in visits" :key="String(item.id)" class="app-card visit-card" @dblclick="openRowDetail($event, () => openEditVisitDialog(item))">
             <div class="visit-card-head">
               <div class="record-info">
                 <strong>{{ item.visitDate }} · {{ item.hospitalName }}</strong>
@@ -521,6 +521,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -1263,6 +1264,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       DEFAULT_VISIBLE_COUNT,
       loading,
       formatNumber,

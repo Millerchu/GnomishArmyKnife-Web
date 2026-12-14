@@ -83,7 +83,7 @@
         <div v-if="loading && !apps.length" class="empty-state">加载中...</div>
         <template v-else>
           <div v-if="apps.length" class="table-body" role="rowgroup">
-            <article v-for="item in apps" :key="item.id" class="table-row" role="row">
+            <article v-for="item in apps" :key="item.id" class="table-row" role="row" @dblclick="openRowDetail($event, () => openEditor(item))">
               <div class="cell app-cell" role="cell" data-label="应用">
                 <div class="app-icon" :class="previewClassName(item.iconType)">
                   <SystemAppIcon :app="item" />
@@ -330,6 +330,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {alertDialog} from '@/components/systemDialog'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
@@ -778,6 +779,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       APP_DATA_SOURCE_OPTIONS,
       APP_ENCRYPTION_MODE_OPTIONS,
       APP_ICON_TYPE_OPTIONS,

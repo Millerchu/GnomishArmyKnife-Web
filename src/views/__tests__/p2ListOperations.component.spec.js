@@ -74,3 +74,50 @@ it('批量用户操作等待所有写请求结束，再回读并提示部分失�
   expect(listSystemUsers).toHaveBeenCalledTimes(2)
   expect(alertDialog).toHaveBeenLastCalledWith('有 1 个用户操作失败：用户状态已变更，请刷新')
 })
+
+it('用户列表行与移动卡片双击打开对应用户，行内复选框和按钮双击不打开表单', async () => {
+  listSystemUsers.mockResolvedValue(ok({list: [
+    {id: '9223372036854775806', username: 'first', displayName: '第一位'},
+    {id: '9223372036854775807', username: 'second', displayName: '第二位'}
+  ], total: 2}))
+  const wrapper = mountPage(UserManagement)
+  await flushPromises()
+
+  const row = wrapper.get('tbody tr')
+  await row.get('input').trigger('dblclick')
+  await row.get('button').trigger('dblclick')
+  await wrapper.get('.mobile-user-card .mobile-check span').trigger('dblclick')
+  expect(wrapper.vm.showEditDialog).toBe(false)
+
+  await row.get('td:nth-child(2)').trigger('dblclick')
+  expect(wrapper.vm.showEditDialog).toBe(true)
+  expect(wrapper.vm.editForm.id).toBe('9223372036854775806')
+  wrapper.vm.closeEditDialog()
+
+  await wrapper.findAll('.mobile-user-card')[1].get('.mobile-card-grid strong').trigger('dblclick')
+  expect(wrapper.vm.showEditDialog).toBe(true)
+  expect(wrapper.vm.editForm.id).toBe('9223372036854775807')
+})
+
+it('软件版本行双击只打开版本详情，软件行仍可单独打开软件资料', async () => {
+  listSoftwarePackages.mockResolvedValue(ok({list: [
+    {id: '1', softwareName: '示例软件', categoryName: '开发工具', versions: [
+      {id: '2', versionName: '2.0', changelog: '版本更新说明'}
+    ]}
+  ], total: 1}))
+  getSoftwareRepoSummary.mockResolvedValue(ok({}))
+  const wrapper = mountPage(SoftwareRepo)
+  await flushPromises()
+
+  await wrapper.get('.software-actions button').trigger('click')
+  await wrapper.get('.version-table tbody button').trigger('dblclick')
+  expect(wrapper.vm.versionDetails).toBeNull()
+  expect(wrapper.vm.showSoftwareDialog).toBe(false)
+
+  await wrapper.get('.version-table tbody td').trigger('dblclick')
+  expect(wrapper.vm.versionDetails.fields).toContainEqual(['版本', '2.0'])
+  expect(wrapper.vm.showSoftwareDialog).toBe(false)
+
+  await wrapper.get('.software-title').trigger('dblclick')
+  expect(wrapper.vm.showSoftwareDialog).toBe(true)
+})

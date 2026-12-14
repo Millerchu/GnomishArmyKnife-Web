@@ -65,7 +65,7 @@
         <div v-else-if="!pagedPackages.length" class="empty-state">当前条件下暂无软件记录</div>
 
         <div v-else class="software-list">
-          <article v-for="item in pagedPackages" :key="item.id" class="app-card software-card">
+          <article v-for="item in pagedPackages" :key="item.id" class="app-card software-card" @dblclick="openRowDetail($event, () => openEditSoftwareDialog(item))">
             <div class="software-head">
               <div class="software-main">
                 <div class="software-icon" :style="buildSoftwareIconStyle(item)">
@@ -97,7 +97,7 @@
               </div>
             </div>
 
-            <div v-if="expandedPackageIds.includes(item.id)" class="version-section">
+            <div v-if="expandedPackageIds.includes(item.id)" class="version-section" data-row-action>
               <div v-if="item.versions.length" class="table-wrap desktop-table">
                 <table class="version-table">
                   <thead>
@@ -113,7 +113,7 @@
                   </tr>
                   </thead>
                   <tbody>
-                  <tr v-for="version in item.versions" :key="version.id">
+                  <tr v-for="version in item.versions" :key="version.id" @dblclick.stop="openRowDetail($event, () => openVersionDetails(item.softwareName, version))">
                     <td>
                       <div class="version-name-wrap">
                         <strong>{{ version.versionName }}</strong>
@@ -139,7 +139,8 @@
               </div>
 
               <div class="mobile-version-list">
-                <article v-for="version in item.versions" :key="version.id" class="app-card mobile-version-card">
+                <article v-for="version in item.versions" :key="version.id" class="app-card mobile-version-card"
+                  @dblclick.stop="openRowDetail($event, () => openVersionDetails(item.softwareName, version))">
                   <div class="mobile-version-head">
                     <div>
                       <strong>{{ version.versionName }}</strong>
@@ -229,7 +230,8 @@
             <span>{{ displayRecentVersions.length }} 条</span>
           </div>
           <div v-if="recentVersions.length" class="recent-list">
-            <article v-for="item in displayRecentVersions" :key="item.id" class="recent-item">
+            <article v-for="item in displayRecentVersions" :key="item.id" class="recent-item"
+              @dblclick="openRowDetail($event, () => openVersionDetails(item.softwareName, item))">
               <strong>{{ item.softwareName }} · {{ item.versionName }}</strong>
               <span>{{ item.releaseDate || '-' }}</span>
             </article>
@@ -390,16 +392,19 @@
         </button>
       </template>
     </MacDialog>
+    <RecordDetailsDialog v-model="versionDetails" />
   </div>
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import {alertDialog, confirmDialog} from '@/components/systemDialog'
 import {
   createSoftwarePackage,
@@ -501,7 +506,8 @@ export default {
   name: 'SoftwareRepo',
   components: {
     AppPageHeader,
-    MacDialog
+    MacDialog,
+    RecordDetailsDialog
   },
   setup() {
     const router = useRouter()
@@ -515,6 +521,7 @@ export default {
     const expandedPackageIds = ref([])
     const categoryStats = ref([])
     const recentVersions = ref([])
+    const versionDetails = ref(null)
     const isDesktopViewport = ref(window.innerWidth > 900)
     const showSoftwareDialog = ref(false)
     const showVersionDialog = ref(false)
@@ -964,6 +971,22 @@ export default {
 
     const formatPlatformText = (value) => platformOptions.find((item) => item.value === value)?.label || value || '-'
     const formatChannelText = (value) => channelOptions.find((item) => item.value === value)?.label || value || '-'
+
+    function openVersionDetails(softwareName, version) {
+      versionDetails.value = {
+        title: '软件版本详情',
+        fields: [
+          ['软件', softwareName],
+          ['版本', version.versionName],
+          ['发行通道', formatChannelText(version.releaseChannel)],
+          ['包类型', version.packageType],
+          ['大小', version.packageSize],
+          ['发布日期', version.releaseDate],
+          ['系统要求', version.systemRequirement],
+          ['更新说明', version.changelog]
+        ]
+      }
+    }
     const formatVersionAvailability = (version) => {
       if (version.localFileUrl) {
         return '本地文件'
@@ -998,6 +1021,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       loading,
       submitting,
       total,
@@ -1005,6 +1029,8 @@ export default {
       expandedPackageIds,
       categoryStats,
       recentVersions,
+      versionDetails,
+      openVersionDetails,
       displayCategoryStats,
       displayRecentVersions,
       isDesktopViewport,

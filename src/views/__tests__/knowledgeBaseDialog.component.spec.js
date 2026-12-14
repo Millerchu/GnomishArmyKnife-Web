@@ -15,6 +15,7 @@ import {
 } from '@/api/knowledgeBase'
 
 const mountedWrappers = []
+const navigation = vi.hoisted(() => ({currentRoute: {value: {query: {}}}}))
 const pendingEntry = {
   id: 18,
   ownerUserId: 7,
@@ -37,7 +38,7 @@ function createMemoryStorage() {
 }
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({push: vi.fn()})
+  useRouter: () => ({...navigation, push: vi.fn()})
 }))
 
 vi.mock('@/api/attachment', () => ({
@@ -75,6 +76,7 @@ async function openPendingDetail() {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  navigation.currentRoute.value.query = {}
   vi.stubGlobal('localStorage', createMemoryStorage())
   localStorage.setItem('user', JSON.stringify({id: 1, username: 'admin', roleCode: 'ADMIN'}))
   listKnowledgeEntries.mockResolvedValue(buildApiResponse({list: [], total: 0}))
@@ -92,6 +94,21 @@ afterEach(() => {
 })
 
 describe('KnowledgeBase MacDialog review flow', () => {
+  it('首页条目带记录 ID 进入时直接读取对应详情，无需出现在当前列表中', async () => {
+    const id = '9223372036854775806'
+    navigation.currentRoute.value.query = {recordId: id}
+    getKnowledgeEntryDetail.mockResolvedValue(buildApiResponse({...pendingEntry, id, title: '首页经验'}))
+    const wrapper = mount(KnowledgeBase, {
+      attachTo: document.body,
+      global: {stubs: {transition: true}}
+    })
+    mountedWrappers.push(wrapper)
+    await flushPromises()
+
+    expect(getKnowledgeEntryDetail).toHaveBeenCalledWith(id)
+    expect(document.querySelector('.knowledge-entry-detail-dialog').textContent).toContain('首页经验')
+  })
+
   it('异步载入待审核详情后未修改可直接关闭', async () => {
     const wrapper = await openPendingDetail()
     document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.close').click()

@@ -77,7 +77,8 @@
             v-else
             :key="item.id"
             :class="{activeRow: selectedDictionaryId === item.id}"
-            @click="selectDictionary(item)"
+            @click="$event.detail <= 1 && selectDictionary(item)"
+            @dblclick="openRowDetail($event, () => openEditDictionaryDialog(item))"
           >
             <td>{{ item.dictCode }}</td>
             <td>{{ item.dictName }}</td>
@@ -113,7 +114,8 @@
           :key="item.id"
           class="app-card mobile-dict-card"
           :class="{activeMobileCard: selectedDictionaryId === item.id}"
-          @click="selectDictionary(item)"
+          @click="$event.detail <= 1 && selectDictionary(item)"
+          @dblclick="openRowDetail($event, () => openEditDictionaryDialog(item))"
         >
           <div class="mobile-card-head">
             <div class="mobile-card-title-wrap">
@@ -206,7 +208,7 @@
           <tr v-else-if="!dictionaryItems.length">
             <td colspan="8" class="empty-cell">该字典暂无字典项</td>
           </tr>
-          <tr v-for="item in dictionaryItems" v-else :key="item.id">
+          <tr v-for="item in dictionaryItems" v-else :key="item.id" @dblclick="openRowDetail($event, () => openEditItemDialog(item))">
             <td>{{ item.itemCode }}</td>
             <td>{{ item.itemLabel }}</td>
             <td>{{ item.itemValue }}</td>
@@ -233,7 +235,7 @@
       <div v-if="selectedDictionary" class="mobile-item-list">
         <div v-if="itemsLoading && !dictionaryItems.length" class="mobile-empty">加载中...</div>
         <div v-else-if="!dictionaryItems.length" class="mobile-empty">该字典暂无字典项</div>
-        <article v-for="item in dictionaryItems" v-else :key="item.id" class="app-card mobile-dict-card">
+        <article v-for="item in dictionaryItems" v-else :key="item.id" class="app-card mobile-dict-card" @dblclick="openRowDetail($event, () => openEditItemDialog(item))">
           <div class="mobile-card-head">
             <div class="mobile-card-title-wrap">
               <strong class="mobile-card-title">{{ item.itemLabel }}</strong>
@@ -421,6 +423,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
@@ -1023,6 +1026,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       loading,
       itemsLoading,
       submitting,

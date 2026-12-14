@@ -25,12 +25,12 @@
             <tr v-if="loading"><td colspan="8" class="system-log-loading" role="status">正在加载系统日志…</td></tr>
             <tr v-else-if="listError"><td colspan="8"><MacEmptyState title="日志加载失败，请重试" :description="listError"><button type="button" @click="loadLogs">重试</button></MacEmptyState></td></tr>
             <tr v-else-if="!logs.length"><td colspan="8"><MacEmptyState :title="hasAppliedFilters ? '没有符合条件的日志' : '暂无系统日志'" :description="hasAppliedFilters ? '可调整查询条件或重置筛选。' : '可稍后手动刷新。'"><button v-if="hasAppliedFilters" type="button" @click="reset">重置筛选</button></MacEmptyState></td></tr>
-            <tr v-for="log in logs" v-else :key="log.id">
+            <tr v-for="log in logs" v-else :key="log.id" @dblclick="openRowDetail($event, () => openDetail(log.id, $event.currentTarget.querySelector('button')))">
               <td class="system-log-time">{{ formatSystemLogTime(log.occurredAt) }}</td><td>{{ systemLogSourceLabel(log.source) }}</td>
               <td><span class="system-log-ellipsis" :title="log.exceptionType">{{ log.exceptionType || '—' }}</span></td>
               <td><span class="system-log-ellipsis" :title="log.summary">{{ log.summary || '—' }}</span></td><td>{{ log.httpMethod || '—' }}</td>
               <td><span class="system-log-ellipsis" :title="log.requestPath">{{ log.requestPath || '—' }}</span></td><td class="system-log-trace">{{ log.traceId || '—' }}</td>
-              <td><button type="button" :aria-label="`查看 ${formatSystemLogTime(log.occurredAt)} 的日志详情`" @click="openDetail(log.id, $event)">详情</button></td>
+              <td><button type="button" :aria-label="`查看 ${formatSystemLogTime(log.occurredAt)} 的日志详情`" @click="openDetail(log.id, $event.currentTarget)">详情</button></td>
             </tr>
           </tbody>
         </MacTable>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue'
 import MacTable from '@/components/MacTable.vue'
@@ -131,8 +132,8 @@ function changePageSize() {
   pageNo.value = 1
   loadLogs()
 }
-function openDetail(id, event) {
-  detailTrigger.value = event.currentTarget
+function openDetail(id, trigger) {
+  detailTrigger.value = trigger
   selectedId.value = String(id)
 }
 function closeDetail() { selectedId.value = null }

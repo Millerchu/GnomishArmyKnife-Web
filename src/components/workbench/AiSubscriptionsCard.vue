@@ -3,7 +3,8 @@
     empty-text="到智订的「套餐额度」记录一次用量，首页就会显示图表。"
     route="/ai-subscriptions?view=quota" app-name="套餐额度" @retry="load">
     <ul class="quota-accounts">
-      <li v-for="account in data" :key="account.accountId" class="quota-account">
+      <li v-for="account in data" :key="account.accountId" class="quota-account"
+        @dblclick="openQuota(account.accountId)">
         <header>
           <strong>{{ accountName(account) }}</strong>
           <time :datetime="account.observedAt">记录于 {{ quotaDateLabel(account.observedAt) }}</time>
@@ -27,6 +28,7 @@
 
 <script setup>
 import {computed} from 'vue'
+import {useRouter} from 'vue-router'
 import {listLatestAiQuotas} from '@/api/aiSubscriptions'
 import {useWorkbenchResource, workbenchPayload} from '@/composables/useWorkbenchResource'
 import {quotaDateLabel} from '@/utils/aiQuotaSnapshots'
@@ -34,6 +36,7 @@ import CardState from './CardState.vue'
 
 const props = defineProps({refreshKey: Number})
 const emit = defineEmits(['state'])
+const router = useRouter()
 const {loading, error, data, load} = useWorkbenchResource(async () => {
   const accounts = await workbenchPayload(listLatestAiQuotas())
   if (!Array.isArray(accounts)) throw new Error('额度列表格式不正确')
@@ -47,6 +50,9 @@ function accountName({toolCode, alias}) {
   return alias === name ? name : `${name} · ${alias}`
 }
 function quantity(value) { return numberFormat.format(BigInt(value)) }
+function openQuota(id) {
+  if (id != null) router.push({path: '/ai-subscriptions', query: {view: 'quota', accountId: String(id)}})
+}
 </script>
 
 <style scoped>

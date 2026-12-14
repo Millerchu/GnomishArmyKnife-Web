@@ -53,7 +53,9 @@
         <div v-else class="day-groups">
           <section v-for="group in groupedBills" :key="group.date" class="day-group">
             <header><div><strong>{{ formatDay(group.date) }}</strong><span>{{ formatWeekday(group.date) }}</span></div><p>支 {{ formatCurrency(group.expenseCents / 100) }} · 收 {{ formatCurrency(group.incomeCents / 100) }}</p></header>
-            <button v-for="item in group.items" :key="item.id" class="bill-row" type="button" @click="openEditBillDialog(item)">
+            <button v-for="item in group.items" :key="item.id" class="bill-row" type="button"
+              @click="$event.detail <= 1 && openEditBillDialog(item)"
+              @dblclick="!showBillDialog && openEditBillDialog(item)">
               <span class="category-icon" :style="categoryStyle(item.categoryName)">{{ categoryIcon(item.categoryName) }}</span>
               <span class="bill-copy"><b>{{ item.categoryName }}<small v-if="item.sourceType === 'TRAVEL_RECORD'"> · 行程{{ item.sourceEntry === 'REFUND' ? '退款' : '支出' }} ↗</small><small v-else-if="item.sourceType === 'FUEL_RECORD'"> · 油耗支出 ↗</small><small v-else-if="item.sourceType === 'HEALTH_VISIT'"> · 就诊支出 ↗</small><small v-else-if="item.sourceType === 'AI_SUBSCRIPTION'"> · 智订支付{{ item.sourceEntry === 'REFUND' ? '退款' : '' }} ↗</small><small v-else-if="item.amountCents < 0"> · 退款冲减</small></b><small>{{ item.merchantName || item.note || '未填写说明' }}</small></span>
               <span class="bill-meta"><b :class="item.billType === 'EXPENSE' ? 'expense' : 'income'">{{ formatBillAmount(item) }}</b><small>{{ [item.paymentMethod, item.accountName].filter(Boolean).join(' · ') || '未选账户' }}</small></span>
@@ -102,7 +104,7 @@
             <article v-for="item in currentYearBudgets" :key="item.categoryName">
               <div class="budget-item-head"><span><b>{{ item.categoryName }}</b><small> · {{ item.statusText }}</small></span><strong>{{ formatCurrency(item.usedAmount) }} / {{ formatCurrency(item.annualLimit) }}</strong></div>
               <div><i :class="item.statusClass" :style="{ width: `${Math.max(0, Math.min(item.usageRate, 100))}%` }"></i></div>
-              <section v-for="detail in budgetDetails.filter(detail => detail.categoryName === item.categoryName)" :key="detail.id" class="budget-detail-row">
+              <section v-for="detail in budgetDetails.filter(detail => detail.categoryName === item.categoryName)" :key="detail.id" class="budget-detail-row" @dblclick="openRowDetail($event, () => openEditBudgetDialog(detail))">
                 <span>{{ detail.budgetName || detail.categoryName }}<small v-if="detail.note"> · {{ detail.note }}</small></span>
                 <strong>{{ formatCurrency(detail.annualLimit) }}</strong>
                 <button class="text-button" @click="openEditBudgetDialog(detail)">编辑</button>
@@ -165,6 +167,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'

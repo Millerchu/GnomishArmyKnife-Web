@@ -167,13 +167,21 @@ describe('系统日志列表与查询', () => {
     expect(second.text()).toContain('无权限查看系统日志')
   })
 
-  it('按字符串 id 独立请求详情，Escape 关闭后回到原详情按钮并恢复背景滚动', async () => {
+  it.each(['click', 'dblclick'])('通过 %s 请求字符串 ID 的日志详情并在关闭后回到详情按钮', async gesture => {
     document.body.style.overflow = 'auto'
     const wrapper = create(); await flushPromises()
     const trigger = button(wrapper, '详情')
-    trigger.element.focus()
-    await trigger.trigger('click'); await flushPromises()
+    if (gesture === 'click') {
+      trigger.element.focus()
+      await trigger.trigger('click')
+    } else {
+      await trigger.trigger('dblclick')
+      expect(getSystemLog).not.toHaveBeenCalled()
+      await wrapper.get('tbody td').trigger('dblclick')
+    }
+    await flushPromises()
     expect(getSystemLog).toHaveBeenCalledWith(id)
+    expect(getSystemLog).toHaveBeenCalledTimes(1)
     expect(drawer().contains(document.activeElement)).toBe(true)
     expect(document.body.style.overflow).toBe('hidden')
     expect(wrapper.find('main').attributes('inert')).toBeDefined()

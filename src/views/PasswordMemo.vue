@@ -81,7 +81,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr v-for="item in pagedRecords" :key="item.id">
+            <tr v-for="item in pagedRecords" :key="item.id" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
               <td>
                 <div class="memo-site-identity">
                   <span class="memo-site-avatar" aria-hidden="true">{{ item.siteName?.slice(0, 1) || '?' }}</span>
@@ -119,7 +119,7 @@
         </div>
 
         <div v-if="pagedRecords.length" class="memo-mobile-list">
-          <article v-for="item in pagedRecords" :key="item.id" class="memo-mobile-card">
+          <article v-for="item in pagedRecords" :key="item.id" class="memo-mobile-card" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
             <div class="memo-mobile-card-head">
               <div class="memo-site-identity">
                 <span class="memo-site-avatar" aria-hidden="true">{{ item.siteName?.slice(0, 1) || '?' }}</span>
@@ -477,7 +477,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="history in activeDetail.passwordHistory" :key="history.id">
+                  <tr v-for="history in activeDetail.passwordHistory" :key="history.id" @dblclick="openRowDetail($event, () => openEditHistoryDialog(history))">
                     <td><code>{{ history.maskedPassword }}</code></td>
                     <td>{{ history.usageStartedAt || '-' }}</td>
                     <td>{{ history.usageEndedAt || '-' }}</td>
@@ -508,6 +508,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
@@ -1193,6 +1194,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       EMPTY_PASSWORD_LABEL,
       loading,
       categoryLoading,

@@ -7,7 +7,7 @@
     <template v-else-if="!error">
       <div class="metrics"><article v-for="metric in metrics" :key="metric.label"><span>{{ metric.label }}</span><strong>{{ money(credit[metric.key]) }}</strong></article><article><span>额度使用率</span><strong>{{ (Number(credit.usageRate) * 100).toFixed(1) }}%</strong></article></div>
       <p v-if="!credit.accounts.length" class="hint">暂无授信组</p>
-      <article v-for="account in credit.accounts" :key="account.id" class="account">
+      <article v-for="account in credit.accounts" :key="account.id" class="account" @dblclick="openRowDetail($event, () => openAccount(account))">
         <div><b>{{ account.accountName }}</b><small>{{ account.institution }} · 更新于 {{ account.updatedAt?.replace('T', ' ').slice(0, 16) }}</small><small>账单日 {{ account.billingDay || '未设置' }} / 还款日 {{ account.repaymentDay || '未设置' }}</small><small>关联银行卡 {{ linkedCounts.get(String(account.id)) || 0 }} 张</small><small v-if="account.note">{{ account.note }}</small></div>
         <div><b>{{ money(account.creditLimit) }}</b><small>已用 {{ money(account.usedAmount) }} · 可用 {{ money(account.availableAmount) }}</small></div>
         <div class="actions"><button @click="openAccount(account)">编辑</button><button type="button" :disabled="saving || linkedCounts.has(String(account.id))"
@@ -32,6 +32,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import { onMounted, reactive, ref } from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
 import { confirmDialog } from '@/components/systemDialog'

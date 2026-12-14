@@ -4,6 +4,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {ref} from 'vue'
 import {routeLocationKey} from 'vue-router'
 import AiSubscriptions from '../AiSubscriptions.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import * as api from '@/api/aiSubscriptions'
 const access = vi.hoisted(() => ({value: null}))
 vi.mock('@/composables/useWorkbenchAccess', () => ({useWorkbenchAccess: () => access.value}))
@@ -66,4 +67,20 @@ it('非法 recordId 不影响默认视图', async () => {
   const wrapper = mount(AiSubscriptions, {global: {stubs: {RouterLink: {template: '<a><slot/></a>'}, MacDialog: true, AiIntegrationsPanel: true}, provide: {[routeLocationKey]: {query: {recordId: 'abc'}}}}})
   await flushPromises()
   expect(wrapper.find('nav button[aria-current="page"]').text()).toBe('总览')
+})
+
+it('用量和支付行双击显示只读详情，行内核对按钮保持独立', async () => {
+  api.listAiPayments.mockResolvedValue(ok([{id: '77', accountId: '9007199254740993', type: 'TOPUP', amount: '4', currency: 'USD', paymentDate: '2026-11-12'}]))
+  const wrapper = mountPage(); await flushPromises()
+  await wrapper.findAll('nav button').find(button => button.text() === '用量与费用').trigger('click')
+  const details = wrapper.getComponent(RecordDetailsDialog)
+  const [usage, payment] = wrapper.findAll('.record-list li')
+
+  await usage.get('button').trigger('dblclick')
+  expect(details.props('modelValue')).toBeNull()
+  await usage.get('strong').trigger('dblclick')
+  expect(details.props('modelValue').fields).toContainEqual(['核对说明', '部分重叠'])
+  await payment.get('strong').trigger('dblclick')
+  expect(details.props('modelValue').fields).toContainEqual(['金额', 'USD 4.00'])
+  wrapper.unmount()
 })

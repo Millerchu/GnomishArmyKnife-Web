@@ -9,7 +9,7 @@
       <div class="messages-toolbar"><button class="msg-button" :disabled="busy || !state.unreadCount" @click="readAll">全部标记已读</button><select v-model="filters.category" aria-label="消息分类" @change="search"><option value="">全部分类</option><option v-for="(label, value) in categoryLabels" :key="value" :value="value">{{ label }}</option></select><select v-model="filters.unread" aria-label="阅读状态" @change="search"><option value="">全部消息</option><option value="true">未读</option><option value="false">已读</option></select><button class="msg-button" :disabled="loading" @click="load">刷新</button></div>
       <p v-if="loading && !inbox.list.length" class="messages-empty">正在加载消息…</p>
       <p v-else-if="!inbox.list.length && !error" class="messages-empty">这里暂时没有消息<br>有新的通知时，我们会在右上角提醒你。</p>
-      <ul class="messages-list"><li v-for="item in inbox.list" :key="item.id" class="messages-row" :class="{unread: !item.readAt}">
+      <ul class="messages-list"><li v-for="item in inbox.list" :key="item.id" class="messages-row" :class="{unread: !item.readAt}" @dblclick="openRowDetail($event, () => openMessage(item.id))">
         <span v-if="!item.readAt" class="messages-unread-dot" aria-label="未读"></span><button class="messages-row-main" @click="openMessage(item.id)"><div class="messages-meta"><span>{{ categoryLabels[item.category] }}</span><span v-if="item.priority === 'IMPORTANT'" class="messages-important">重要</span></div><strong>{{ item.title }}</strong><p>{{ item.body }}</p><div class="messages-meta"><span>{{ sourceLabel(item.source) }}</span><time>{{ formatMessageTime(item.receivedAt) }}</time></div></button><button v-if="!item.readAt" class="msg-button" :disabled="busy" @click="read(item.id)">标记已读</button><span v-else class="messages-meta">已读</span>
       </li></ul>
       <footer class="messages-pagination"><span>共 {{ inbox.total }} 条 · 第 {{ page }} 页</span><button class="msg-button" :disabled="page === 1 || loading" @click="page--; load()">上一页</button><button class="msg-button" :disabled="page * 20 >= inbox.total || loading" @click="page++; load()">下一页</button></footer>
@@ -18,6 +18,7 @@
   </main>
 </template>
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {computed, ref, reactive, watch, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'

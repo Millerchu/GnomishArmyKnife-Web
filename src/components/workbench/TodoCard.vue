@@ -6,19 +6,22 @@
     </div>
     <p v-if="mutationError" class="wb-inline-error" role="alert">{{ mutationError }}</p>
     <ul class="wb-list">
-      <li v-for="task in tasks" :key="task.id" :class="{done: task.status === 'COMPLETED' || completedOverrides.has(task.id)}">
+      <li v-for="task in tasks" :key="task.id" :class="{done: task.status === 'COMPLETED' || completedOverrides.has(task.id)}" @dblclick="openRowDetail($event, () => openTaskDetails(task))">
         <input type="checkbox" :checked="task.status === 'COMPLETED' || completedOverrides.has(task.id)" :disabled="pendingIds.size > 0" :aria-label="`完成待办：${task.title}`" @change="complete(task)" />
         <span class="wb-truncate" :title="task.title">{{ task.title }}</span><span v-if="task.important" class="wb-star" aria-label="重要">★</span>
         <small>{{ task.listCode === 'MY_DAY' ? '我的一天' : formatTodoDueDate(task.dueDate) }}</small>
       </li>
     </ul>
     <template v-if="upcoming.length"><div class="wb-section-label">即将到期 <small>最多 5 条</small></div>
-      <ul class="wb-list"><li v-for="task in upcoming" :key="task.id"><span aria-hidden="true">◷</span><span class="wb-truncate">{{ task.title }}</span><small>{{ task.listCode === 'MY_DAY' ? '我的一天' : formatTodoDueDate(task.dueDate) }}</small></li></ul>
+      <ul class="wb-list"><li v-for="task in upcoming" :key="task.id" @dblclick="openRowDetail($event, () => openTaskDetails(task))"><span aria-hidden="true">◷</span><span class="wb-truncate">{{ task.title }}</span><small>{{ task.listCode === 'MY_DAY' ? '我的一天' : formatTodoDueDate(task.dueDate) }}</small></li></ul>
     </template>
+    <RecordDetailsDialog v-model="taskDetails" />
   </CardState>
 </template>
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import {computed, ref, watch} from 'vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import {listTodoTasks, updateTodoTaskStatus} from '@/api/todoList'
 import {useWorkbenchResource, workbenchPayload} from '@/composables/useWorkbenchResource'
 import {formatTodoDueDate, localDate} from '@/utils/workbenchData'
@@ -36,9 +39,23 @@ const upcoming = computed(() => {
 })
 const counters = [['today', '今日未完成'], ['important', '重要'], ['completed', '已完成'], ['total', '全部任务']]
 const mutationError = ref('')
+const taskDetails = ref(null)
 const pendingIds = ref(new Set())
 const completedOverrides = ref(new Set())
 watch(data, () => completedOverrides.value.clear())
+function openTaskDetails(task) {
+  taskDetails.value = {
+    title: '待办详情',
+    fields: [
+      ['任务', task.title],
+      ['截止日期', task.dueDate],
+      ['提醒时间', task.reminderAt?.replace('T', ' ')],
+      ['重要任务', task.important ? '是' : '否'],
+      ['备注', task.note],
+      ['子任务', task.steps?.map(step => step.title).filter(Boolean).join('\n')]
+    ]
+  }
+}
 async function complete(task) {
   if (pendingIds.value.size) return
   completedOverrides.value.add(task.id)

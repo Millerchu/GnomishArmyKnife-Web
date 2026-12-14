@@ -48,15 +48,17 @@ export function workbenchFuelSummary(summary) {
       || [summary.totalAmount, summary.totalFuelVolume, summary.currentMonthAmount].some(value => Number(value) > 0),
     currentMonthAmount: summary.currentMonthAmount,
     averageConsumption: summary.averageConsumption,
-    recentRecords: records.slice(0, 4).map(({fuelDate, vehicleName, discountedAmount, fuelConsumption}) => ({fuelDate, vehicleName, discountedAmount, fuelConsumption})),
+    recentRecords: records.slice(0, 4).map(({id, fuelDate, vehicleName, discountedAmount, fuelConsumption}) => ({
+      id, fuelDate, vehicleName, discountedAmount, fuelConsumption
+    })),
     vehicleStats: vehicles.slice(0, 3).map(({vehicleName, averageConsumption}) => ({vehicleName, averageConsumption}))
   }
 }
 
 export function workbenchKnowledgeEntries(page) {
   // 在进入响应式状态和向面板发出 state 之前丢弃正文、附件、审核及属主信息。
-  return {list: (Array.isArray(page.list) ? page.list : []).slice(0, 5).map(({title, category, summary, updatedAt}) => ({
-    title, category, summary: truncateWorkbenchText(summary, 90), updatedAt: String(updatedAt || '').slice(0, 10)
+  return {list: (Array.isArray(page.list) ? page.list : []).slice(0, 5).map(({id, title, category, summary, updatedAt}) => ({
+    id, title, category, summary: truncateWorkbenchText(summary, 90), updatedAt: String(updatedAt || '').slice(0, 10)
   }))}
 }
 

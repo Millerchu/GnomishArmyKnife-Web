@@ -333,6 +333,7 @@
           v-for="(take, index) in currentInstrumentTakes"
           :key="take.id"
           class="take-card"
+          @dblclick="openRowDetail($event, () => openTakeDetails(take))"
           :class="{playing: recorder.activePlaybackId.value === take.id}"
         >
           <div class="take-index" aria-hidden="true">{{ currentInstrumentTakes.length - index }}</div>
@@ -398,6 +399,8 @@
         <p>点击底部录制键，演奏动作会同步保存到 NAS，无需麦克风权限。</p>
       </div>
     </MacDialog>
+
+    <RecordDetailsDialog v-model="takeDetails" />
 
     <MacDialog
       v-model="settingsDialogVisible"
@@ -503,6 +506,8 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 
@@ -552,6 +557,7 @@ const currentInstrumentId = ref('guzheng')
 const instrumentSwitcherRef = ref(null)
 const tremoloActive = ref(false)
 const takesDialogVisible = ref(false)
+const takeDetails = ref(null)
 const settingsDialogVisible = ref(false)
 const scoreDialogVisible = ref(false)
 const scoreDraft = ref(createDefaultNumberedScoreDraft())
@@ -1003,6 +1009,22 @@ function instrumentLabel(instrumentId) {
 function tuningLabel(take) {
   const definition = getInstrumentDefinition(take.instrumentId)
   return getTuning(definition, take.tuningId).label
+}
+
+function openTakeDetails(take) {
+  takeDetails.value = {
+    title: '练习片段详情',
+    fields: [
+      ['乐器', instrumentLabel(take.instrumentId)],
+      ['调音', tuningLabel(take)],
+      ['速度', `${take.bpm} BPM`],
+      ['拍号', take.meter],
+      ['时长', formatDuration(take.durationMs)],
+      ['动作数', take.eventCount ?? take.events?.length ?? 0],
+      ['完成时间', formatTakeCompletedAt(take.createdAt)],
+      ['保存状态', unsavedTakeIds.value.has(String(take.id)) ? '尚未保存到 NAS' : '已保存']
+    ]
+  }
 }
 
 function formatDuration(durationMs) {

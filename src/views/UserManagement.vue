@@ -100,7 +100,7 @@
           <tr v-else-if="!users.length">
             <td colspan="10" class="empty-cell">暂无用户数据</td>
           </tr>
-          <tr v-for="item in users" v-else :key="item.id">
+          <tr v-for="item in users" v-else :key="item.id" @dblclick="openRowDetail($event, () => openEditDialog(item))">
             <td class="check-col">
               <input
                 type="checkbox"
@@ -137,7 +137,8 @@
       <div class="mobile-user-list">
         <div v-if="loading && !users.length" class="mobile-empty">加载中...</div>
         <div v-else-if="!users.length" class="mobile-empty">暂无用户数据</div>
-        <article v-for="item in users" v-else :key="item.id" class="app-card mobile-user-card">
+        <article v-for="item in users" v-else :key="item.id" class="app-card mobile-user-card"
+          @dblclick="openRowDetail($event, () => openEditDialog(item))">
           <div class="mobile-card-head">
             <label class="mobile-check">
               <input
@@ -337,6 +338,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onMounted, reactive, ref} from 'vue'
@@ -844,6 +846,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       loading,
       submitting,
       users,

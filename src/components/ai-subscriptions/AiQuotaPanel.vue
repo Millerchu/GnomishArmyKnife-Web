@@ -21,7 +21,7 @@
       <div v-if="snapshots.length > 1" class="quota-history">
         <h3>历史快照</h3>
         <details v-for="snapshot in snapshots.slice(1)" :key="snapshot.id">
-          <summary>{{ quotaDateLabel(snapshot.observedAt) }}</summary>
+          <summary @dblclick.prevent="openSnapshot">{{ quotaDateLabel(snapshot.observedAt) }}</summary>
           <AiQuotaReadings :snapshot="snapshot" />
         </details>
       </div>
@@ -38,7 +38,11 @@ import AiQuotaTrend from './AiQuotaTrend.vue'
 import {aiPayload, listAiQuotaSnapshots} from '@/api/aiSubscriptions'
 import {quotaDateLabel} from '@/utils/aiQuotaSnapshots'
 
-const props = defineProps({accounts: {type: Array, required: true}, tools: {type: Array, required: true}})
+const props = defineProps({
+  accounts: {type: Array, required: true},
+  tools: {type: Array, required: true},
+  focusAccountId: {type: String, default: ''}
+})
 defineEmits(['create-account'])
 const accountId = ref('')
 const account = computed(() => props.accounts.find(item => String(item.id) === accountId.value))
@@ -47,6 +51,9 @@ const loading = ref(false), editing = ref(false), error = ref('')
 let generation = 0
 
 function toolName(code) { return props.tools.find(tool => tool.code === code)?.name || code }
+function openSnapshot(event) {
+  event.currentTarget.parentElement.open = true
+}
 async function load() {
   const current = ++generation
   error.value = ''
@@ -69,10 +76,17 @@ function afterSave() {
 watch(() => props.accounts, accounts => {
   if (!accounts.some(item => String(item.id) === accountId.value)) {
     editing.value = false
-    const selected = accounts.find(item => !item.archived) ?? accounts[0]
+    const selected = accounts.find(item => String(item.id) === props.focusAccountId)
+      ?? accounts.find(item => !item.archived) ?? accounts[0]
     accountId.value = selected ? String(selected.id) : ''
   }
 }, {immediate:true})
+watch(() => props.focusAccountId, id => {
+  if (props.accounts.some(item => String(item.id) === id)) {
+    editing.value = false
+    accountId.value = id
+  }
+})
 watch(accountId, load, {immediate:true})
 onBeforeUnmount(() => { generation++ })
 </script>

@@ -57,12 +57,12 @@
         >
           {{ record.departureDate?.slice(0, 7) }}
         </h2>
-        <article class="ticket app-card">
+        <article class="ticket app-card" @dblclick="openRowDetail($event, () => openDetail(record.id))">
           <div class="ticket-date">
             <strong>{{ record.departureDate?.slice(8) }}</strong
             ><span>{{ TRANSPORT_TYPES[record.transportType] }}</span>
           </div>
-          <button class="ticket-main" @click="openDetail(record.id)">
+          <button class="ticket-main" @click="$event.detail <= 1 && openDetail(record.id)">
             <div class="route">
               <strong>{{ record.departure }}</strong
               ><span class="route-line">→</span><strong>{{ record.arrival }}</strong>
@@ -86,7 +86,7 @@
                 record.currency,
               )
             }}</strong
-            ><button @click="openDetail(record.id)">查看详情 ↗</button>
+            ><button @click="$event.detail <= 1 && openDetail(record.id)">查看详情 ↗</button>
           </div>
         </article></template
       >
@@ -113,7 +113,7 @@
       </div>
       <p class="muted">分组独立于上方筛选。删除分组会保留其中的行程。</p>
       <div class="group-grid">
-        <article v-for="g in groups" :key="g.id" class="group-card app-card">
+        <article v-for="g in groups" :key="g.id" class="group-card app-card" @dblclick="openRowDetail($event, () => openGroupRecords(g.id))">
           <span class="eyebrow">JOURNEY</span>
           <h2>{{ g.name }}</h2>
           <p>{{ g.note || '暂无备注' }}</p>
@@ -384,6 +384,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import { computed, onMounted, reactive, ref, toRaw } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
