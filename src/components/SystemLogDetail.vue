@@ -115,8 +115,7 @@ onBeforeUnmount(() => {
 .system-log-detail-drawer .mac-dialog-head { cursor: default; }
 .system-log-detail-drawer .mac-window-dot.minimize, .system-log-detail-drawer .mac-window-dot.zoom { display: none; }
 .system-log-detail-drawer .mac-dialog-body { overscroll-behavior: contain; }
-.system-log-detail-drawer button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--theme-border-strong); border-radius: 12px; color: var(--theme-text); background: var(--theme-surface-raised); cursor: pointer; font: inherit; }
-.system-log-detail-drawer .mac-window-dot { padding: 0; border: 0; background: transparent; }
+.system-log-detail-drawer button:where(:not(.mac-window-dot)) { min-height: 40px; padding: 8px 14px; border: 1px solid var(--theme-border-strong); border-radius: 12px; color: var(--theme-text); background: var(--theme-surface-raised); cursor: pointer; font: inherit; }
 .system-log-detail-drawer button:disabled { opacity: .5; cursor: not-allowed; }
 .system-log-detail-drawer:focus-visible, .system-log-detail-drawer button:focus-visible, .system-log-detail-drawer pre:focus-visible { outline: 3px solid var(--theme-focus-ring); outline-offset: -3px; }
 .system-log-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; margin: 0 0 28px; }

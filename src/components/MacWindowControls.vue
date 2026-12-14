@@ -51,9 +51,11 @@ export default {
 
 <style scoped>
 .mac-window-controls {
+  --mac-window-target: clamp(2.25rem, calc(2rem + 0.55vw), 2.75rem);
+  --mac-window-indicator: clamp(1rem, calc(0.875rem + 0.4vw), 1.375rem);
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.25rem;
 }
 
 .mac-window-dot {
@@ -62,10 +64,9 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
+  flex: none;
+  inline-size: var(--mac-window-target);
+  block-size: var(--mac-window-target);
   border: 0;
   padding: 0;
   border-radius: 999px;
@@ -78,8 +79,8 @@ export default {
   top: 50%;
   left: 50%;
   z-index: -1;
-  width: 12px;
-  height: 12px;
+  inline-size: var(--mac-window-indicator);
+  block-size: var(--mac-window-indicator);
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
   content: '';
@@ -92,32 +93,21 @@ export default {
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: 8px;
-  height: 8px;
+  inline-size: var(--mac-window-indicator);
+  block-size: var(--mac-window-indicator);
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -50%);
   transition: opacity 120ms ease;
 }
 
-.mac-window-glyph::before {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 1.5px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  content: '';
-  transform: translate(-50%, -50%);
-}
-
+.mac-window-glyph::before,
 .mac-window-glyph::after {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 7px;
-  height: 1.5px;
+  inline-size: 55%;
+  block-size: 0.125rem;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.72);
   content: '';
@@ -173,5 +163,17 @@ export default {
 
 .zoom-glyph::after {
   transform: translate(-50%, -50%) rotate(90deg);
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .mac-window-controls {
+    --mac-window-target: 2.75rem;
+  }
+}
+
+@media (hover: none) {
+  .mac-window-glyph {
+    opacity: 1;
+  }
 }
 </style>

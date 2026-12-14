@@ -781,11 +781,12 @@ export default {
 .mac-dialog-head {
   position: relative;
   flex: 0 0 auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
+  column-gap: 0.75rem;
   min-height: 64px;
-  padding: 12px 104px 11px;
+  padding: 12px 16px 11px;
   border-bottom: 1px solid var(--theme-divider);
   background:
     linear-gradient(180deg, var(--theme-highlight-soft), transparent),
@@ -794,10 +795,8 @@ export default {
 }
 
 .mac-dialog-window-controls {
-  position: absolute;
-  top: 50%;
-  left: 15px;
-  transform: translateY(-50%);
+  display: flex;
+  justify-self: start;
 }
 
 .mac-dialog-title-block {
@@ -826,6 +825,7 @@ export default {
   font-weight: 650;
   line-height: 1.3;
   letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
 }
 
 .mac-dialog-subtitle {
@@ -1191,7 +1191,15 @@ export default {
 
   .mac-dialog-head {
     min-height: 60px;
-    padding: 11px 76px 10px;
+    padding: 11px 12px 10px;
+  }
+
+  .mobile-presentation-window .mac-dialog-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .mobile-presentation-window .mac-dialog-title-block {
+    text-align: start;
   }
 
   .mac-dialog-body {
@@ -1288,7 +1296,7 @@ export default {
     top: 0;
     z-index: 3;
     min-height: 64px;
-    padding: 10px 64px;
+    padding: 10px 12px;
     background: color-mix(in srgb, var(--theme-surface-raised) 88%, transparent);
     box-shadow:
       inset 0 -1px 0 var(--theme-divider),
@@ -1317,20 +1325,6 @@ export default {
   .mac-dialog-panel:is(
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
-  ) .mac-dialog-window-controls {
-    left: 8px;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-controls) {
-    gap: 0;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
   ) :deep(.mac-window-dot.minimize),
   .mac-dialog-panel:is(
     .mobile-presentation-sheet,
@@ -1343,10 +1337,6 @@ export default {
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
   ) :deep(.mac-window-dot.close) {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
     border: 1px solid var(--theme-border);
     background: var(--theme-control-surface);
     box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
@@ -1377,8 +1367,8 @@ export default {
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
   ) :deep(.close-glyph) {
-    width: 14px;
-    height: 14px;
+    inline-size: 1rem;
+    block-size: 1rem;
     opacity: 1;
   }
 
@@ -1390,8 +1380,7 @@ export default {
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
   ) :deep(.close-glyph)::after {
-    width: 14px;
-    height: 1.75px;
+    inline-size: 100%;
     background: var(--theme-text-soft);
   }
 
@@ -1427,10 +1416,6 @@ export default {
     transform: translate3d(0, 12px, 0) scale(0.985);
     backdrop-filter: blur(18px) saturate(110%);
     -webkit-backdrop-filter: blur(18px) saturate(110%);
-  }
-
-  .mac-dialog-window-controls {
-    left: 11px;
   }
 
   .mac-dialog-minimized {
