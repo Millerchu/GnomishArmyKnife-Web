@@ -9,8 +9,7 @@
     <div v-if="source === 'admin-fallback' && !loading" class="wb-warning" role="status">管理员兜底目录 · 当前账号尚未写入正式授权，建议尽快在权限管理中补齐授权。</div>
     <div v-if="loading" class="wb-glass wb-page-state" role="status">正在读取当前账号的应用权限…</div>
     <div v-else-if="source === 'unavailable'" class="wb-glass wb-page-state" role="alert"><h2>权限不可用</h2><p>应用权限接口当前不可用，请先恢复后端权限服务。</p><button type="button" @click="$emit('retry-permissions')">重新读取权限</button></div>
-    <div v-else-if="!tools.length" class="wb-glass wb-page-state"><h2>当前账号暂无可见应用</h2><p>请先在权限管理中完成授权。</p></div>
-    <template v-else>
+    <template v-if="authorizedCards.length">
       <div v-if="editing" class="wb-organize">
         <div>
           <strong>整理工作台</strong>
@@ -56,7 +55,10 @@
         </template>
       </WorkbenchGrid>
       <p v-else-if="authorizedCards.length" class="wb-glass wb-page-state">{{ editing ? '工作台还没有组件。' : '工作台还没有组件，可在「整理工作台」中添加。' }}</p>
-      <AppDock :tools="tools" :source="source" :is-mobile-viewport="mobile" @order="$emit('order', $event)" @notice="(...args) => $emit('notice', ...args)" />
+    </template>
+    <template v-if="!loading && source !== 'unavailable'">
+      <AppDock v-if="tools.length" :tools="tools" :source="source" :is-mobile-viewport="mobile" @order="$emit('order', $event)" @notice="(...args) => $emit('notice', ...args)" />
+      <div v-else class="wb-glass wb-page-state"><h2>当前账号暂无可见应用</h2><p>请先在权限管理中完成授权。</p></div>
     </template>
   </section>
 </template>
@@ -77,13 +79,14 @@ import HealthCard from './HealthCard.vue'
 import FuelCard from './FuelCard.vue'
 import AiSubscriptionsCard from './AiSubscriptionsCard.vue'
 import KnowledgeCard from './KnowledgeCard.vue'
+import MessagesCard from './MessagesCard.vue'
 import {WORKBENCH_CARDS} from '@/utils/workbenchLayout'
 import {GRID_SIZES, gridAnnouncement, packGridCards, settleGridCards, sortGridCard, updateGridCard, visualGridOrder} from '@/utils/workbenchGrid'
 import {useWorkbenchLayout} from '@/composables/useWorkbenchLayout'
 import {consumption, money, percent} from '@/utils/workbenchData'
 const props = defineProps({loading: Boolean, source: String, featureCodes: {type: Array, default: () => []}, tools: {type: Array, default: () => []}, types: {type: Array, default: () => []}, displayName: String, dateText: String, now: Date, mobile: Boolean, refreshKey: Number})
 defineEmits(['create', 'retry-permissions', 'order', 'notice'])
-const components = {aiSubscriptions: AiSubscriptionsCard, todo: TodoCard, workLog: WorkLogCard, bills: BillsCard, health: HealthCard, fuel: FuelCard, knowledge: KnowledgeCard}
+const components = {aiSubscriptions: AiSubscriptionsCard, todo: TodoCard, workLog: WorkLogCard, bills: BillsCard, health: HealthCard, fuel: FuelCard, knowledge: KnowledgeCard, messages: MessagesCard}
 const {draft, current, editing, dirty, busy: saving, waitingForSync, error: storageError, notice: syncNotice, conflict, useCloud, overwriteCloud, begin, cancel, reset, finish} = useWorkbenchLayout()
 onBeforeRouteLeave(() => !dirty.value || confirmDialog('放弃未保存的整理？', {confirmText: '放弃整理', cancelText: '继续整理'}))
 const announcement = ref('')
@@ -93,14 +96,17 @@ const folded = reactive(Object.fromEntries(WORKBENCH_CARDS.map(card => [card.key
 const states = reactive({})
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const greeting = computed(() => { const hour = (props.now || new Date()).getHours(); return hour < 6 ? '夜深了' : hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好' })
-const authorizedCards = computed(() => current.value.cards.map(item => ({...item, ...WORKBENCH_CARDS.find(card => card.key === item.id)})).filter(card => props.featureCodes.includes(card.featureCode)))
+function canShowCard({featureCode}) {
+  return !featureCode || (!props.loading && props.source !== 'unavailable' && props.featureCodes.includes(featureCode))
+}
+const authorizedCards = computed(() => current.value.cards.map(item => ({...item, ...WORKBENCH_CARDS.find(card => card.key === item.id)})).filter(canShowCard))
 const availableCards = computed(() => authorizedCards.value.filter(card => card.hidden))
 const displayCards = computed(() => {
   const cards = authorizedCards.value.filter(card => !card.hidden)
   return props.mobile ? visualGridOrder(cards) : cards
 })
 function compactAuthorized(target) {
-  const allowed = target.cards.filter(item => !item.hidden && props.featureCodes.includes(WORKBENCH_CARDS.find(card => card.key === item.id)?.featureCode))
+  const allowed = target.cards.filter(item => !item.hidden && canShowCard(WORKBENCH_CARDS.find(card => card.key === item.id)))
   if (allowed.length === WORKBENCH_CARDS.length) return
   const packed = packGridCards(allowed)
   const settled = settleGridCards([...packed, ...target.cards.filter(card => !packed.some(item => item.id === card.id))])

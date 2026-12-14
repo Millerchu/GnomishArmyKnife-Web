@@ -24,7 +24,7 @@ vi.mock('grid-layout-plus', async () => {
 vi.mock('vue-router', () => ({onBeforeRouteLeave: vi.fn(), useRouter: () => ({push: vi.fn()})}))
 const content = {template: '<div class="card-test-content"><button>业务操作</button></div>'}
 const wrappers = []
-const codes = WORKBENCH_CARDS.map(card => card.featureCode)
+const codes = WORKBENCH_CARDS.map(card => card.featureCode).filter(Boolean)
 const cacheKey = `${WORKBENCH_GRID_KEY}:9223372036854775807`
 function panel(props = {}) {
   const wrapper = mount(WorkbenchPanel, {attachTo: document.body, props: {source: 'backend', featureCodes: codes, tools: codes.map(featureCode => ({key: featureCode, name: featureCode, featureCode})), ...props}, global: {stubs: {TodoCard: content, WorkLogCard: content, BillsCard: content, HealthCard: content, FuelCard: content, KnowledgeCard: content, AppIconImage: true, AuthenticatedImage: true}}})
@@ -59,8 +59,8 @@ it('阅读和整理共用 12 列坐标，阅读禁拖拽缩放无手柄；整理
   await toggleEdit(wrapper)
   expect(positions(wrapper)).toEqual(saved)
   expect(grid.props()).toMatchObject({isDraggable: true, isResizable: true})
-  expect(wrapper.findAll('[data-card][tabindex="0"]')).toHaveLength(7)
-  expect(wrapper.findAll('.wb-drag-handle')).toHaveLength(7)
+  expect(wrapper.findAll('[data-card][tabindex="0"]')).toHaveLength(8)
+  expect(wrapper.findAll('.wb-drag-handle')).toHaveLength(8)
   expect(wrapper.get('.wb-drag-handle').attributes('tabindex')).toBeUndefined()
   expect(wrapper.get('[data-card=todo] .wb-card-content').attributes()).toHaveProperty('inert')
   expect(wrapper.get('[data-card=todo]').attributes('aria-describedby')).toBe('wb-edit-help')
@@ -166,7 +166,7 @@ it('移动端不用网格库、没有档位和手柄，支持排序和删除；�
   await wrapper.get('[data-card=todo]').trigger('keydown', {key: 'ArrowRight'})
   await wrapper.get('[data-card=todo]').trigger('keydown', {key: 'ArrowDown', shiftKey: true})
   expect(positions(wrapper)).toEqual(before)
-  expect(before.map(card => card.id)).toEqual(['todo', 'bills', 'health', 'workLog', 'fuel', 'knowledge', 'aiSubscriptions'])
+  expect(before.map(card => card.id)).toEqual(['todo', 'bills', 'health', 'workLog', 'fuel', 'knowledge', 'aiSubscriptions', 'messages'])
   const focused = wrapper.get('[data-card=bills]').element
   focused.focus()
   await wrapper.get('[data-card=bills]').trigger('keydown', {key: 'ArrowDown'}); await flushPromises()
@@ -285,7 +285,7 @@ it('默认卡片坐标固定，原有三列仍保持等宽、14px 间距和首�
   const wrapper = panel(); await flushPromises()
   expect(positions(wrapper).map(({id, x, y, w, h}) => [id, x, y, w, h])).toEqual([
     ['todo', 0, 0, 8, 4], ['workLog', 0, 4, 4, 2], ['bills', 8, 0, 4, 2],
-    ['health', 8, 2, 4, 2], ['fuel', 4, 4, 4, 2], ['knowledge', 8, 4, 4, 2], ['aiSubscriptions', 0, 6, 6, 3]
+    ['health', 8, 2, 4, 2], ['fuel', 4, 4, 4, 2], ['knowledge', 8, 4, 4, 2], ['aiSubscriptions', 0, 6, 6, 3], ['messages', 6, 6, 6, 3]
   ])
   const bounds = width => wrapper.findAllComponents(GridItem).map(item => {
     const {i: id, x, w, y} = item.props()
@@ -366,7 +366,7 @@ it('缓存布局中的未授权卡不参与阅读投影，剩余卡补到左上�
   const initial = applyWorkbenchPayload(null)
   localStorage.setItem(cacheKey, JSON.stringify(initial))
   const wrapper = panel({featureCodes: ['APP_KNOWLEDGE_BASE']}); await flushPromises()
-  expect(wrapper.findComponent(GridLayout).props('layout')).toEqual([expect.objectContaining({i: 'knowledge', x: 0, y: 0})])
-  expect(positions(wrapper)).toEqual([initial.cards.find(card => card.id === 'knowledge')])
+  expect(wrapper.findComponent(GridLayout).props('layout')).toEqual([expect.objectContaining({i: 'knowledge', x: 0, y: 0}), expect.objectContaining({i: 'messages', x: 4, y: 0})])
+  expect(positions(wrapper)).toEqual(initial.cards.filter(card => ['knowledge', 'messages'].includes(card.id)))
   expect(JSON.parse(localStorage.getItem(cacheKey)).cards).toEqual(initial.cards)
 })

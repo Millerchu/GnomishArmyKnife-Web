@@ -54,7 +54,7 @@ test('全局排序首次读取时把同一套旧布局迁移到当前账号，�
 })
 
 test('布局迁移忽略未知与重复键，并补充新增卡片', () => {
-  assert.deepEqual(normalizeWorkbenchLayout({order: ['health', 'old', 'health'], hidden: ['health', 'old', 'health']}), {version: 1, order: ['health', 'todo', 'workLog', 'bills', 'fuel', 'knowledge', 'aiSubscriptions'], hidden: ['health']})
+  assert.deepEqual(normalizeWorkbenchLayout({order: ['health', 'old', 'health'], hidden: ['health', 'old', 'health']}), {version: 1, order: ['health', 'todo', 'workLog', 'bills', 'fuel', 'knowledge', 'aiSubscriptions', 'messages'], hidden: ['health']})
 })
 test('损坏存储恢复默认布局', () => {
   assert.deepEqual(readWorkbenchLayout({getItem: () => '{bad'}), normalizeWorkbenchLayout())
@@ -62,7 +62,7 @@ test('损坏存储恢复默认布局', () => {
 })
 test('卡片移动跳过未授权键，越界与未知键保持原布局', () => {
   const initial = normalizeWorkbenchLayout()
-  assert.deepEqual(moveWorkbenchCard(initial, 'todo', 1, ['todo', 'health']).order, ['health', 'workLog', 'bills', 'todo', 'fuel', 'knowledge', 'aiSubscriptions'])
+  assert.deepEqual(moveWorkbenchCard(initial, 'todo', 1, ['todo', 'health']).order, ['health', 'workLog', 'bills', 'todo', 'fuel', 'knowledge', 'aiSubscriptions', 'messages'])
   assert.deepEqual(moveWorkbenchCard(initial, 'todo', -1), initial)
   assert.deepEqual(moveWorkbenchCard(initial, 'unknown', 1), initial)
 })
@@ -71,13 +71,13 @@ test('一期用户布局补油耗和经验库到末尾并默认可见，迁移�
   const values = new Map([[WORKBENCH_LAYOUT_KEY, legacy]])
   const storage = memoryStorage(values)
   const layout = readWorkbenchLayout(storage, '9223372036854775807')
-  assert.deepEqual(layout.order, ['health', 'bills', 'todo', 'workLog', 'fuel', 'knowledge', 'aiSubscriptions'])
+  assert.deepEqual(layout.order, ['health', 'bills', 'todo', 'workLog', 'fuel', 'knowledge', 'aiSubscriptions', 'messages'])
   assert.deepEqual(layout.hidden, ['bills'])
   assert.equal(values.get(WORKBENCH_LAYOUT_KEY), undefined)
   assert.equal(values.get(`${WORKBENCH_LAYOUT_KEY}:9223372036854775807`), legacy)
   assert.deepEqual(normalizeWorkbenchLayout(layout), layout)
   const moved = moveWorkbenchCard(layout, 'knowledge', -1, ['fuel', 'knowledge'])
-  assert.deepEqual(moved.order.slice(-3), ['knowledge', 'fuel', 'aiSubscriptions'])
+  assert.deepEqual(moved.order.slice(-4), ['knowledge', 'fuel', 'aiSubscriptions', 'messages'])
 })
 test('油耗仅保留展示字段，限制记录和车辆数量，零元历史与本月零不当空态', () => {
   const record = {id: '9223372036854775807', fuelDate: '2026-10-01', vehicleName: '车', discountedAmount: '0', fuelConsumption: null, note: '不可展示', attachments: [{name: '不可展示'}]}

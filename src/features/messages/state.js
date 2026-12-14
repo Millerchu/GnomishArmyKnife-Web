@@ -67,8 +67,8 @@ export async function refreshMessages() {
       const summary = await getMessageSummary(current.summaryController.signal)
       if (session !== current) return
       const unreadCount = Math.max(0, Number(summary.unreadCount) || 0)
-      const recent = (summary.recent || []).filter(item => !item.readAt)
-      const arrivals = recent.filter(item => !current.known.has(String(item.messageId)) && !item.readAt)
+      const recent = summary.recent || []
+      const arrivals = recent.filter(item => !item.readAt && !current.known.has(String(item.messageId)))
       if (!current.initialized) {
         if (unreadCount) showNotice({kind: 'login', title: `你有 ${unreadCount} 条未读消息`, source: '打开消息中心查看', count: unreadCount})
       } else {
