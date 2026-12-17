@@ -83,7 +83,12 @@
               <span v-if="!loadingDependencies && !dictionaryOptions[field.key]?.length" class="dictionary-empty">暂无可用字典项</span>
             </div>
             <div v-else-if="field.type === 'work-items'" class="work-item-editor">
-              <div v-for="(workItem, index) in form[field.key]" :key="index" class="work-item-row">
+              <div
+                v-for="(workItem, index) in form[field.key]"
+                :key="index"
+                class="work-item-row"
+                :class="{'without-person-day': isWorkLogLeave}"
+              >
                 <span class="work-item-index">{{ index + 1 }}</span>
                 <input
                   v-model="workItem.content"
@@ -965,6 +970,10 @@ watch(() => props.modelValue, async (visible) => {
   gap: 8px;
 }
 
+.work-item-row.without-person-day {
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+}
+
 .work-item-index {
   width: 28px;
   height: 28px;
@@ -1156,7 +1165,8 @@ watch(() => props.modelValue, async (visible) => {
     min-height: 160px;
   }
 
-  .work-item-row {
+  .work-item-row,
+  .work-item-row.without-person-day {
     grid-template-columns: 26px minmax(0, 1fr);
   }
 

@@ -1239,4 +1239,20 @@ describe('WorkLog MacDialog integration', () => {
 
     expect(wrapper.find('.weekly-report-panel').exists()).toBe(false)
   })
+
+  it('toggles without-person-day class on work item rows when switching leave type', async () => {
+    const wrapper = await mountWorkLogAndOpenCreateDialog()
+    await flushPromises()
+
+    const panel = getDialogPanel()
+    expect(panel).not.toBeNull()
+    expect(panel.querySelector('.work-item-input-row').classList.contains('without-person-day')).toBe(false)
+    expect(panel.querySelector('.work-item-person-day')).not.toBeNull()
+
+    wrapper.vm.form.typeCodes = ['LEAVE']
+    await nextTick()
+
+    expect(panel.querySelector('.work-item-input-row').classList.contains('without-person-day')).toBe(true)
+    expect(panel.querySelector('.work-item-person-day')).toBeNull()
+  })
 })

@@ -727,7 +727,12 @@
             @complete="completeUnfinishedWorkItem"
           />
           <div class="work-item-editor">
-            <div v-for="(workItem, index) in form.workItems" :key="index" class="work-item-input-row">
+            <div
+              v-for="(workItem, index) in form.workItems"
+              :key="index"
+              class="work-item-input-row"
+              :class="{'without-person-day': isLeaveTypeSelected}"
+            >
               <span class="work-item-index">{{ index + 1 }}</span>
               <input
                 class="work-item-content-input"
@@ -3604,6 +3609,7 @@ export default {
   justify-content: center;
   gap: 7px;
   min-width: 0;
+  white-space: nowrap;
   border: 0;
   border-radius: 9px;
   color: var(--theme-text-muted);
@@ -3678,6 +3684,10 @@ export default {
   gap: 8px;
 }
 
+.work-item-input-row.without-person-day {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(120px, 0.25fr) auto auto;
+}
+
 .work-item-zentao-input {
   min-width: 0;
 }
@@ -3710,6 +3720,7 @@ export default {
   border-radius: 8px;
   color: rgba(255, 255, 255, 0.82);
   background: rgba(255, 255, 255, 0.07);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -5235,14 +5246,17 @@ export default {
     font-size: 16px !important;
   }
 
-  .work-item-input-row {
+  .work-item-input-row,
+  .work-item-input-row.without-person-day {
     grid-template-columns: 28px minmax(0, 1fr) auto;
     align-items: start;
   }
 
   .work-item-content-input,
-  .work-item-zentao-input {
+  .work-item-zentao-input,
+  .work-item-person-day {
     grid-column: 2 / -1;
+    width: 100%;
   }
 
   .work-item-status-segment {
@@ -5368,7 +5382,6 @@ export default {
 }
 
 .work-item-person-day { width: 80px; min-width: 0; }
-@media (max-width: 768px) { .work-item-person-day { grid-column: 2; width: 100%; } }
 
 /* 为页面右上角的全局消息按钮留出空间。 */
 .app-page-header :deep(.theme-toggle) { margin-inline-end: 48px; }

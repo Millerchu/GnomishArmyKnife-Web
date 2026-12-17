@@ -43,6 +43,7 @@ it('allows leave with no content and supplies the leave affiliation', async () =
   const checks = wrapper.findAll('.dictionary-checks input')
   await checks[0].setValue(false)
   await checks[1].setValue(true)
+  expect(wrapper.find('.work-item-row').classes()).toContain('without-person-day')
   await wrapper.find('.field-personDay input').setValue('0.5')
   await wrapper.find('#quick-create-form').trigger('submit')
   await flushPromises()
