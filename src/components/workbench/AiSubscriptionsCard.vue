@@ -341,7 +341,6 @@ function meterAriaLabel(window) {
 function openQuota(id) {
   if (id != null) router.push({path: '/ai-subscriptions', query: {view: 'quota', accountId: String(id)}})
 }
-}
 </script>
 
 <style scoped>
