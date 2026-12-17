@@ -25,7 +25,7 @@
       </svg>
 
       <section v-for="account in data" :key="account.accountId" class="quota-pod"
-        :style="{'--tool-color': toolColor(account.toolCode)}">
+        :style="{'--tool-color': toolColor(account.toolCode)}" @dblclick="openQuota(account.accountId)">
         <header class="quota-pod-head">
           <div class="quota-brand">
             <span class="quota-brand-dot" aria-hidden="true" />
@@ -177,6 +177,7 @@
 
 <script setup>
 import {computed} from 'vue'
+import {useRouter} from 'vue-router'
 import {listLatestAiQuotas} from '@/api/aiSubscriptions'
 import {useWorkbenchResource, workbenchPayload} from '@/composables/useWorkbenchResource'
 import {quotaDateLabel} from '@/utils/aiQuotaSnapshots'
@@ -237,6 +238,7 @@ const WEEKLY_PATTERN = /(?:每?周|7\s*[天日d]\b|weekly)/i
 const uid = `qgauge-${++uidCounter}`
 const props = defineProps({refreshKey: Number})
 const emit = defineEmits(['state'])
+const router = useRouter()
 const {loading, error, data, load} = useWorkbenchResource(async () => {
   const accounts = await workbenchPayload(listLatestAiQuotas())
   if (!Array.isArray(accounts)) throw new Error('额度列表格式不正确')
@@ -334,6 +336,11 @@ function resetSummary(window) {
 function meterAriaLabel(window) {
   const base = `${window.label} · ${readingLabel(window)} ${window.percent}%`
   return window.resetAt || window.resetHint ? `${base} · 下次重置 ${resetSummary(window)}` : base
+}
+
+function openQuota(id) {
+  if (id != null) router.push({path: '/ai-subscriptions', query: {view: 'quota', accountId: String(id)}})
+}
 }
 </script>
 

@@ -85,7 +85,7 @@ test('油耗仅保留展示字段，限制记录和车辆数量，零元历史�
   assert.equal(result.hasRecords, true)
   assert.equal(result.currentMonthAmount, '0.00')
   assert.equal(result.recentRecords.length, 4)
-  assert.deepEqual(result.recentRecords[0], {fuelDate: '2026-10-01', vehicleName: '车', discountedAmount: '0', fuelConsumption: null})
+  assert.deepEqual(result.recentRecords[0], {id: record.id, fuelDate: '2026-10-01', vehicleName: '车', discountedAmount: '0', fuelConsumption: null})
   assert.equal(result.vehicleStats.length, 3)
   assert.deepEqual(result.vehicleStats[0], {vehicleName: '车', averageConsumption: 8})
   assert.equal(consumption(null), '暂无')
@@ -97,12 +97,12 @@ test('油耗无记录才为空，累计金额、油量及车辆历史都可证�
     assert.equal(workbenchFuelSummary(summary).hasRecords, true)
   }
 })
-test('经验库只保留四个白名单字段，按字符截断摘要并限制五条，不读取正文', () => {
-  const entry = {title: '标题', category: '开发', summary: '😀'.repeat(100), updatedAt: '2026-11-11T10:20:30', ownerUserId: '9223372036854775807', attachments: [], reviewRemark: '不可展示'}
+test('经验库保留条目 ID 和展示字段，按字符截断摘要并限制五条，不读取正文', () => {
+  const entry = {id: '9223372036854775806', title: '标题', category: '开发', summary: '😀'.repeat(100), updatedAt: '2026-11-11T10:20:30', ownerUserId: '9223372036854775807', attachments: [], reviewRemark: '不可展示'}
   Object.defineProperty(entry, 'content', {get() { throw new Error('不应读取正文') }})
   const result = workbenchKnowledgeEntries({list: Array(7).fill(entry), total: 70})
   assert.equal(result.list.length, 5)
-  assert.deepEqual(result.list[0], {title: '标题', category: '开发', summary: `${'😀'.repeat(90)}…`, updatedAt: '2026-11-11'})
+  assert.deepEqual(result.list[0], {id: entry.id, title: '标题', category: '开发', summary: `${'😀'.repeat(90)}…`, updatedAt: '2026-11-11'})
   assert.deepEqual(workbenchKnowledgeEntries({list: null}), {list: []})
 })
 test('命令默认取六个应用四个新增，输入后搜索全量并排除系统路由', () => {

@@ -258,7 +258,7 @@
               </tr>
               </thead>
               <tbody>
-              <tr v-for="item in pagedRecords" :key="item.id">
+              <tr v-for="item in pagedRecords" :key="item.id" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
                 <td>{{ item.fuelDate }}</td>
                 <td>{{ item.vehicleName }}</td>
                 <td><FuelMetric :value="item.fuelVolume" :unit="getFuelDisplay(item.fuelType).unit" /></td>
@@ -283,6 +283,7 @@
               v-for="item in pagedRecords"
               :key="item.id"
               class="mobile-record-card"
+              @dblclick="openRowDetail($event, () => openDetailDialog(item))"
             >
               <div class="mobile-record-head">
                 <div>
@@ -385,7 +386,8 @@
             <span>{{ recentRecords.length }} 条</span>
           </div>
           <div v-if="recentRecords.length" class="recent-list">
-            <article v-for="item in recentRecords" :key="item.id" class="recent-item" @click="openEditDialog(item)">
+            <article v-for="item in recentRecords" :key="item.id" class="recent-item"
+              @click="openEditDialog(item)" @dblclick="openRowDetail($event, () => !showDialog && openEditDialog(item))">
               <strong>{{ item.vehicleName }} · {{ item.fuelDate }}</strong>
               <span><FuelMetric :value="item.discountedAmount" prefix="¥" /> / <FuelMetric :value="item.fuelVolume" :unit="getFuelDisplay(item.fuelType).unit" /></span>
             </article>
@@ -635,7 +637,7 @@
           <span>{{ fuelVehicles.length }} 台</span>
         </div>
         <div v-if="fuelVehicles.length" class="vehicle-list">
-          <article v-for="item in fuelVehicles" :key="item.id" class="vehicle-item">
+          <article v-for="item in fuelVehicles" :key="item.id" class="vehicle-item" @dblclick="openRowDetail($event, () => openVehicleEdit(item))">
             <div class="vehicle-item-main">
               <strong>{{ item.vehicleName }}</strong>
               <span>{{ formatVehicleEnergyText(item.energyType) }} · 默认{{ formatFuelTypeText(item.defaultFuelType) }}</span>
@@ -660,6 +662,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
@@ -1598,6 +1601,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       vehicleBaselineKey,
       loading,
       submitting,

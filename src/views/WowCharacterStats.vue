@@ -98,6 +98,7 @@
           :key="item.id"
           class="character-card"
           :style="buildCardStyle(item)"
+          @dblclick="openRowDetail($event, () => openEditDialog(item))"
         >
           <div class="character-card-inner">
             <div class="character-watermark">{{ item.faction === 'HORDE' ? 'H' : 'A' }}</div>
@@ -121,7 +122,7 @@
                 <span>装等</span>
                 <strong>{{ formatDecimal(item.itemLevel) }}</strong>
               </div>
-              <div class="card-stat score-stat" title="点击查看大秘境赛季记录" @click="showFeaturedScorePopover($event, item)">
+              <div class="card-stat score-stat" title="点击查看大秘境赛季记录" data-row-action @click="showFeaturedScorePopover($event, item)">
                 <span>M+ 总分</span>
                 <strong>{{ formatScore(item.mythicScore) }}</strong>
               </div>
@@ -257,6 +258,7 @@
                 v-for="item in pagedRecords"
                 :key="item.id"
                 class="character-row"
+                @dblclick="openRowDetail($event, () => openEditDialog(item))"
                 :class="buildFactionRowClass(item)"
               >
                 <td class="faction-column">
@@ -283,7 +285,7 @@
                 <td>{{ item.realmName || '-' }}</td>
                 <td>{{ formatDecimal(item.itemLevel) }}</td>
                 <td>{{ formatCurrentKey(item) }}</td>
-                <td class="score-cell" @click="showFeaturedScorePopover($event, item)">{{ formatScore(item.mythicScore) }}</td>
+                <td class="score-cell" data-row-action @click="showFeaturedScorePopover($event, item)">{{ formatScore(item.mythicScore) }}</td>
                 <td>
                   <div class="row-actions">
                     <button
@@ -326,6 +328,7 @@
               class="mobile-card"
               :class="buildFactionRowClass(item)"
               :style="buildMobileCardStyle(item)"
+              @dblclick="openRowDetail($event, () => openEditDialog(item))"
             >
               <div class="mobile-card-head">
                 <div class="mobile-card-identity">
@@ -344,7 +347,7 @@
               <div class="mobile-card-grid">
                 <p><span>等级</span><strong>{{ item.level }}</strong></p>
                 <p><span>装等</span><strong>{{ formatDecimal(item.itemLevel) }}</strong></p>
-                <p class="score-mobile-cell" @click="showFeaturedScorePopover($event, item)"><span>评分</span><strong>{{ formatScore(item.mythicScore) }}</strong></p>
+                <p class="score-mobile-cell" data-row-action @click="showFeaturedScorePopover($event, item)"><span>评分</span><strong>{{ formatScore(item.mythicScore) }}</strong></p>
                 <p class="wide"><span>当前钥匙</span><strong>{{ formatCurrentKey(item) }}</strong></p>
               </div>
 
@@ -872,7 +875,8 @@
     >
       <div v-if="mythicHistoryLoading" class="empty-state">历史加载中...</div>
       <div v-else-if="mythicSeasonHistory.length" class="mythic-history-list">
-        <article v-for="history in mythicSeasonHistory" :key="history.id" class="mythic-history-card">
+        <article v-for="history in mythicSeasonHistory" :key="history.id" class="mythic-history-card"
+          @dblclick="openMythicSeasonDetails(history)">
           <div class="mythic-history-head">
             <div><span>{{ history.seasonCode }}</span><strong>{{ history.seasonName }}</strong></div>
             <b>{{ formatScore(history.mythicScore) }} 分</b>
@@ -887,6 +891,7 @@
       </div>
       <div v-else class="empty-state">暂无赛季历史；完成一次“赛季结算”后会显示在这里。</div>
     </MacDialog>
+    <RecordDetailsDialog v-model="mythicSeasonDetails" />
 
     <MacDialog
       v-model="showMacroDialog"
@@ -988,12 +993,14 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import WowSpecializationGuidePanel from '@/components/wow/WowSpecializationGuidePanel.vue'
 import WowVaultAttachments from '@/components/wow/WowVaultAttachments.vue'
 import {confirmDialog} from '@/components/systemDialog'
@@ -1303,7 +1310,7 @@ function normalizeOverview(payload = {}, dungeonOptions = []) {
 
 export default {
   name: 'WowCharacterStats',
-  components: {AppPageHeader, MacDialog, WowSpecializationGuidePanel, WowVaultAttachments},
+  components: {AppPageHeader, MacDialog, RecordDetailsDialog, WowSpecializationGuidePanel, WowVaultAttachments},
   setup() {
     const router = useRouter()
 
@@ -1333,6 +1340,7 @@ export default {
     const characterRequests = createLatestRequestGuard()
     const mythicHistoryRequests = createLatestRequestGuard()
     const mythicSeasonHistory = ref([])
+    const mythicSeasonDetails = ref(null)
     const activeHistoryCharacter = ref(null)
     const weeklyVaultSubmitting = ref(false)
     const weeklyVaultEditLocked = computed(() => weeklyVaultSubmitting.value || vaultAttachmentUploading.value)
@@ -1990,6 +1998,21 @@ export default {
       }
     }
 
+    function openMythicSeasonDetails(history) {
+      mythicSeasonDetails.value = {
+        title: '大秘境赛季详情',
+        fields: [
+          ['赛季', history.seasonName || history.seasonCode],
+          ['总分', formatScore(history.mythicScore)],
+          ['归档时间', history.archivedAt],
+          ...(history.mythicRuns || []).map(run => [
+            formatDungeonShortLabel(run.dungeonName),
+            `${formatScore(run.score)} 分 · +${run.bestTimedLevel || 0}`
+          ])
+        ]
+      }
+    }
+
     const closeMythicHistoryDialog = () => {
       mythicHistoryRequests.invalidate()
       mythicHistoryLoading.value = false
@@ -2561,6 +2584,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       loading,
       submitting,
       weeklyVaultResetting,
@@ -2594,6 +2618,8 @@ export default {
       showMythicHistoryDialog,
       mythicHistoryLoading,
       mythicSeasonHistory,
+      mythicSeasonDetails,
+      openMythicSeasonDetails,
       activeHistoryCharacter,
       weeklyVaultSubmitting,
       activeWeeklyVaultCharacter,

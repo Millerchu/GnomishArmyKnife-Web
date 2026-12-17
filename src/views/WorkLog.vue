@@ -341,6 +341,7 @@
             v-for="item in yearLogs"
             :key="item.id"
             :class="{selectedRow: selectedLog && selectedLog.id === item.id}"
+            @dblclick="openRowDetail($event, () => openEditDialog(item))"
             @click="selectLog(item)"
           >
             <td>{{ item.logDate }}</td>
@@ -390,7 +391,7 @@
             class="mobile-log-card"
             :class="{selectedMobileCard: selectedLog && selectedLog.id === item.id}"
             @click="selectLog(item)"
-            @dblclick="openEditDialog(item)"
+            @dblclick="openRowDetail($event, () => openEditDialog(item))"
           >
             <div class="mobile-log-head">
               <strong class="mobile-log-date">{{ item.logDate }}</strong>
@@ -812,10 +813,11 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '../components/AppPageHeader.vue'
-import {computed, onMounted, reactive, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {listDataDictionaryOptionsByUsage} from '@/api/dataDictionary'
 import {WORK_LOG_STATUS_LABELS} from '@/constants/workLogStatus'
@@ -2400,11 +2402,20 @@ export default {
     })
 
     onMounted(async () => {
+      const route = router.currentRoute?.value
       await loadDictionaryOptions()
       await fetchWeeklyLogs()
+      const id = route?.query.recordId
+      if (typeof id === 'string' && id && router.currentRoute.value === route) await openEditDialog({id})
+    })
+
+    onBeforeUnmount(() => {
+      editDetailRequests.invalidate()
+      formDayRequests.invalidate()
     })
 
     return {
+      openRowDetail,
       formInitializing,
       formReady,
       formBaselineKey,

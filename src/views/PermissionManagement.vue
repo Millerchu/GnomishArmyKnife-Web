@@ -90,7 +90,8 @@
               type="button"
               class="user-card"
               :class="{active: `${selectedUserId}` === `${item.id}`}"
-              @click="selectUser(item)"
+              @click="$event.detail <= 1 && selectUser(item)"
+              @dblclick="selectedUserId !== String(item.id) && selectUser(item)"
             >
               <div class="user-main">
                 <div>
@@ -178,6 +179,7 @@
               :key="app.featureCode"
               class="app-card"
               :class="{granted: isGranted(app.featureCode)}"
+              @dblclick="openRowDetail($event, () => openAppDetails(app))"
             >
               <div class="app-card-head">
                 <div class="app-icon" :class="{ 'is-image': usesImageIcon(app.iconType), 'is-preset': app.iconType === 'PRESET' }">
@@ -289,6 +291,7 @@
         </div>
       </aside>
     </div>
+    <RecordDetailsDialog v-model="appDetails" />
   </div>
 </template>
 
@@ -296,6 +299,8 @@
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
+import {openRowDetail} from '@/utils/rowDetail'
 import {computed, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import SystemAppIcon from '@/components/SystemAppIcon.vue'
@@ -369,6 +374,7 @@ export default {
   name: 'PermissionManagement',
   components: {
     AppPageHeader,
+    RecordDetailsDialog,
     SystemAppIcon
   },
   setup() {
@@ -383,6 +389,7 @@ export default {
 
     const users = ref([])
     const appCatalog = ref([])
+    const appDetails = ref(null)
     const selectedUserId = ref('')
     const selectedFeatureCodes = ref([])
     const permissionSource = ref('unavailable')
@@ -690,12 +697,31 @@ export default {
       router.push('/system/apps')
     }
 
+    function openAppDetails(app) {
+      appDetails.value = {
+        title: '应用授权详情',
+        fields: [
+          ['应用', app.name],
+          ['用户', selectedUser.value?.displayName || selectedUser.value?.username],
+          ['授权', isGranted(app.featureCode) ? '已授权' : '未授权'],
+          ['功能编码', app.featureCode],
+          ['密级', formatSecurityLevel(app.securityLevel)],
+          ['加密模式', formatEncryptionMode(app.encryptionMode)],
+          ['分类', app.category],
+          ['说明', app.description]
+        ]
+      }
+    }
+
     onMounted(async () => {
       await loadAppCatalog()
       await loadUsers()
     })
 
     return {
+      appDetails,
+      openAppDetails,
+      openRowDetail,
       userLoading,
       catalogLoading,
       permissionLoading,

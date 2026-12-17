@@ -14,7 +14,7 @@
       <section v-for="group in cardGroups" :key="group.type" class="card-group">
         <h3>{{ group.label }}</h3>
         <ul class="card-rows">
-          <li v-for="card in group.cards" :key="card.id" class="card-row">
+          <li v-for="card in group.cards" :key="card.id" class="card-row" @dblclick="openRowDetail($event, () => busyCardId !== card.id && openCard(card))">
             <div class="card-copy">
               <div class="card-name">
                 <strong>{{ cardSnapshot(card) }}</strong>
@@ -63,6 +63,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import { computed, onMounted, reactive, ref } from 'vue'
 import MacDialog from '@/components/MacDialog.vue'
 import PersonalCreditPanel from './PersonalCreditPanel.vue'

@@ -118,6 +118,7 @@
         :key="item.id"
         class="notice-card"
         :aria-busy="quickSubmittingId === item.id"
+        @dblclick="openRowDetail($event, () => quickSubmittingId === null && openDetailDialog(item))"
       >
         <button type="button" class="requirement-card" :disabled="quickSubmittingId !== null" @click="openDetailDialog(item)">
         <span class="notice-card-topline">
@@ -391,6 +392,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
@@ -888,6 +890,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       requirements,
       panelOpen,
       applicationOptions,

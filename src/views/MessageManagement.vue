@@ -25,7 +25,7 @@
     <section v-else class="messages-panel app-card" :aria-busy="historyLoading">
       <div class="messages-toolbar"><select v-model="historyQuery.category" aria-label="发送记录分类" @change="historyQuery.pageNo = 1; loadHistory()"><option value="">全部分类</option><option v-for="(label, value) in categoryLabels" :key="value" :value="value">{{ label }}</option></select><button class="msg-button" :disabled="historyLoading" @click="loadHistory">刷新记录</button></div>
       <p v-if="!history.list.length" class="messages-empty">{{ historyLoading ? '正在加载发送记录…' : '还没有发送记录' }}</p>
-      <ul class="messages-list"><li v-for="item in history.list" :key="item.id" class="messages-row"><button class="messages-row-main" @click="detail = item"><div class="messages-meta"><span>{{ categoryLabels[item.category] }}</span><span>{{ sourceLabel(item.source) }}</span><span v-if="item.priority === 'IMPORTANT'" class="messages-important">重要</span></div><strong>{{ item.title }}</strong><p>{{ item.body }}</p><div class="messages-meta"><span>{{ formatMessageTime(item.createdAt) }}</span><span>{{ item.audience === 'ALL' ? '全体用户' : '指定用户' }}</span></div></button><button class="msg-button" @click="showRecipients(item)">已读 {{ item.readCount }} / {{ item.recipientCount }} 人</button></li></ul>
+      <ul class="messages-list"><li v-for="item in history.list" :key="item.id" class="messages-row" @dblclick="openRowDetail($event, () => detail = item)"><button class="messages-row-main" @click="detail = item"><div class="messages-meta"><span>{{ categoryLabels[item.category] }}</span><span>{{ sourceLabel(item.source) }}</span><span v-if="item.priority === 'IMPORTANT'" class="messages-important">重要</span></div><strong>{{ item.title }}</strong><p>{{ item.body }}</p><div class="messages-meta"><span>{{ formatMessageTime(item.createdAt) }}</span><span>{{ item.audience === 'ALL' ? '全体用户' : '指定用户' }}</span></div></button><button class="msg-button" @click="showRecipients(item)">已读 {{ item.readCount }} / {{ item.recipientCount }} 人</button></li></ul>
       <footer class="messages-pagination"><span>共 {{ history.total }} 条 · 第 {{ historyQuery.pageNo }} 页</span><button class="msg-button" :disabled="historyQuery.pageNo === 1 || historyLoading" @click="historyQuery.pageNo--; loadHistory()">上一页</button><button class="msg-button" :disabled="historyQuery.pageNo * 20 >= history.total || historyLoading" @click="historyQuery.pageNo++; loadHistory()">下一页</button></footer>
     </section>
     <MacDialog v-model="previewOpen" :confirm-on-dirty="false" title="确认发送消息" subtitle="请核对内容和接收范围，发送后无法修改或撤回。" width="640px" :close-disabled="sending">
@@ -34,17 +34,31 @@
       <template #footer><button class="msg-button" :disabled="sending" @click="previewOpen = false">返回编辑</button><button class="msg-button primary" :disabled="sending" @click="confirmSend">{{ sending ? '正在发送…' : '确认发送' }}</button></template>
     </MacDialog>
     <MacDialog :confirm-on-dirty="false" :model-value="Boolean(recipientMessage)" :title="`阅读情况 · ${recipientMessage?.title || ''}`" width="700px" @update:model-value="value => {if (!value) recipientMessage = null}">
-      <p v-if="recipientError" class="messages-error" role="alert">{{ recipientError }}</p><table class="messages-table"><thead><tr><th>接收用户</th><th>状态</th><th>阅读时间</th></tr></thead><tbody><tr v-for="user in recipients.list" :key="user.userId"><td>{{ user.displayName || user.username }}</td><td>{{ user.readAt ? '已读' : '未读' }}</td><td>{{ formatMessageTime(user.readAt) }}</td></tr></tbody></table><p v-if="!recipients.list.length" class="messages-meta">{{ recipientsLoading ? '正在加载…' : '暂无收件记录' }}</p>
+      <p v-if="recipientError" class="messages-error" role="alert">{{ recipientError }}</p>
+      <table class="messages-table">
+        <thead><tr><th>接收用户</th><th>状态</th><th>阅读时间</th></tr></thead>
+        <tbody>
+          <tr v-for="user in recipients.list" :key="user.userId" @dblclick="openRecipientDetails(user)">
+            <td>{{ user.displayName || user.username }}</td>
+            <td>{{ user.readAt ? '已读' : '未读' }}</td>
+            <td>{{ formatMessageTime(user.readAt) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-if="!recipients.list.length" class="messages-meta">{{ recipientsLoading ? '正在加载…' : '暂无收件记录' }}</p>
       <template #footer><span class="messages-meta">共 {{ recipients.total }} 人 · 第 {{ recipientsPage }} 页</span><button class="msg-button" :disabled="recipientsPage === 1 || recipientsLoading" @click="recipientsPage--; loadRecipients()">上一页</button><button class="msg-button" :disabled="recipientsPage * 20 >= recipients.total || recipientsLoading" @click="recipientsPage++; loadRecipients()">下一页</button><button class="msg-button" :disabled="recipientsLoading" @click="loadRecipients">刷新</button></template>
     </MacDialog>
+    <RecordDetailsDialog v-model="recipientDetails" />
     <MessageDetail :message="detail" @close="detail = null"/>
   </main>
 </template>
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import {reactive, ref, onBeforeUnmount} from 'vue'
 import {createMessageSendKey} from '../utils/messageStream'
 import MacDialog from '../components/MacDialog.vue'
+import RecordDetailsDialog from '../components/RecordDetailsDialog.vue'
 import MessageDetail from '../components/MessageDetail.vue'
 import {sendMessage, listSentMessages, listRecipientOptions, listMessageRecipients} from '../api/messages'
 import {categoryLabels, sourceLabel, formatMessageTime, refreshMessages} from '../features/messages/state'
@@ -56,6 +70,7 @@ const pending = ref(null), pendingNames = ref(''), detail = ref(null)
 const options = reactive({list: [], total: 0}), recipientSearch = reactive({keyword: '', pageNo: 1}), usersLoading = ref(false)
 const history = reactive({list: [], total: 0}), historyQuery = reactive({pageNo: 1, category: ''}), historyLoading = ref(false)
 const recipientMessage = ref(null), recipients = reactive({list: [], total: 0}), recipientsPage = ref(1), recipientsLoading = ref(false), recipientError = ref('')
+const recipientDetails = ref(null)
 let usersVersion = 0, historyVersion = 0, recipientVersion = 0, disposed = false, previousPayload = '', previousKey = ''
 function toggleUser(user, checked) {
   selectedUsers.value = checked ? [...selectedUsers.value.filter(item => item.id !== user.id), user] : selectedUsers.value.filter(item => item.id !== user.id)
@@ -98,6 +113,18 @@ async function loadHistory() {
   finally { if (version === historyVersion && !disposed) historyLoading.value = false }
 }
 function showRecipients(message) { recipientMessage.value = message; recipientsPage.value = 1; recipients.list = []; loadRecipients() }
+function openRecipientDetails(user) {
+  recipientDetails.value = {
+    title: '消息阅读详情',
+    fields: [
+      ['消息', recipientMessage.value?.title],
+      ['用户名', user.username],
+      ['昵称', user.displayName],
+      ['状态', user.readAt ? '已读' : '未读'],
+      ['阅读时间', formatMessageTime(user.readAt)]
+    ]
+  }
+}
 async function loadRecipients() {
   const version = ++recipientVersion; recipientsLoading.value = true; recipientError.value = ''
   try { const result = await listMessageRecipients(recipientMessage.value.id, {pageNo: recipientsPage.value, pageSize: 20}); if (!disposed && version === recipientVersion) Object.assign(recipients, result) }

@@ -94,7 +94,7 @@ describe.each([
 
 it('油耗本月零仍展示历史、平均油耗、最近四条及前三辆车，不渲染备注和附件', async () => {
   getFuelSummary.mockResolvedValue(response({...fuel,
-    recentRecords: Array.from({length: 6}, (_, i) => ({...fuel.recentRecords[0], vehicleName: `记录车辆${i}`, fuelConsumption: i === 0 ? null : i === 1 ? '0' : '7.12', note: '隐藏备注', attachments: [{name: '隐藏附件'}]})),
+    recentRecords: Array.from({length: 6}, (_, i) => ({...fuel.recentRecords[0], id: `922337203685477580${i}`, vehicleName: `记录车辆${i}`, fuelConsumption: i === 0 ? null : i === 1 ? '0' : '7.12', note: '隐藏备注', attachments: [{name: '隐藏附件'}]})),
     vehicleStats: Array.from({length: 4}, (_, i) => ({vehicleName: `汇总车辆${i}`, averageConsumption: '8.25', recordCount: '2'}))
   }))
   const wrapper = render(FuelCard); await flushPromises()
@@ -110,13 +110,15 @@ it('油耗本月零仍展示历史、平均油耗、最近四条及前三辆车�
     expect(wrapper.html()).not.toContain(hidden)
     expect(JSON.stringify(wrapper.emitted('state'))).not.toContain(hidden)
   }
+  await wrapper.get('.wb-fuel-list li time').trigger('dblclick')
+  expect(push).toHaveBeenLastCalledWith({path: '/fuel-stats', query: {recordId: '9223372036854775800'}})
   await wrapper.get('.wb-card-footer button').trigger('click')
-  expect(push).toHaveBeenCalledWith('/fuel-stats')
+  expect(push).toHaveBeenLastCalledWith('/fuel-stats')
   expect(wrapper.text()).toContain('打开油耗统计 →')
 })
 
-it('经验库使用已发布分页，仅展示四个白名单字段、最多五条和截断摘要，单条与页脚进入应用', async () => {
-  listKnowledgeEntries.mockResolvedValue(response({list: Array.from({length: 6}, (_, i) => ({...knowledge.list[0], title: `经验${i}`, summary: `${'摘'.repeat(100)}摘要尾部`, content: '<img src=x onerror="alert(1)">正文秘密', ownerUserId: '9223372036854775807', reviewRemark: '评审秘密', reviewedBy: '审核人秘密', attachments: [{name: '附件秘密'}]})), total: 60}))
+it('经验库展示五条已发布摘要，单击或双击条目打开对应详情', async () => {
+  listKnowledgeEntries.mockResolvedValue(response({list: Array.from({length: 6}, (_, i) => ({...knowledge.list[0], id: `922337203685477580${i}`, title: `经验${i}`, summary: `${'摘'.repeat(100)}摘要尾部`, content: '<img src=x onerror="alert(1)">正文秘密', ownerUserId: '9223372036854775807', reviewRemark: '评审秘密', reviewedBy: '审核人秘密', attachments: [{name: '附件秘密'}]})), total: 60}))
   const wrapper = render(KnowledgeCard); await flushPromises()
   expect(listKnowledgeEntries).toHaveBeenCalledWith({view: 'published', pageNo: 1, pageSize: 5})
   expect(getKnowledgeHighlights).not.toHaveBeenCalled()
@@ -130,8 +132,13 @@ it('经验库使用已发布分页，仅展示四个白名单字段、最多五�
   }
   expect(wrapper.find('img').exists()).toBe(false)
   await wrapper.get('.wb-knowledge-entry').trigger('click')
+  await wrapper.findAll('.wb-knowledge-list li')[1].trigger('dblclick')
   await wrapper.get('.wb-card-footer button').trigger('click')
-  expect(push.mock.calls).toEqual([['/knowledge-base'], ['/knowledge-base']])
+  expect(push.mock.calls).toEqual([
+    [{path: '/knowledge-base', query: {recordId: '9223372036854775800'}}],
+    [{path: '/knowledge-base', query: {recordId: '9223372036854775801'}}],
+    ['/knowledge-base']
+  ])
   expect(wrapper.text()).toContain('打开经验库 →')
 })
 

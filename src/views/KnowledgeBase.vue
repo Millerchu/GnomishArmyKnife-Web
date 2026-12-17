@@ -56,7 +56,7 @@
       <div v-if="publishedPage.loading && !publishedPage.entries.length" class="empty-state">公共经验加载中...</div>
       <template v-else>
         <div v-if="publishedPage.entries.length" class="entry-list">
-          <article v-for="item in publishedPage.entries" :key="item.id" class="entry-row">
+          <article v-for="item in publishedPage.entries" :key="item.id" class="entry-row" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
             <div class="entry-row-main">
               <div class="entry-row-title">
                 <h3 class="entry-title">{{ item.title }}</h3>
@@ -98,7 +98,7 @@
 
       <div v-if="submissionPage.loading && !submissionPage.entries.length" class="empty-state">投稿记录加载中...</div>
       <div v-else-if="submissionPage.entries.length" class="entry-list">
-        <article v-for="item in submissionPage.entries" :key="item.id" class="entry-row">
+        <article v-for="item in submissionPage.entries" :key="item.id" class="entry-row" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
           <div class="entry-row-main">
             <div class="entry-row-title">
               <h3 class="entry-title">{{ item.title }}</h3>
@@ -138,7 +138,7 @@
 
       <div v-if="pendingPage.loading && !pendingPage.entries.length" class="empty-state">待审核列表加载中...</div>
       <div v-else-if="pendingPage.entries.length" class="entry-list">
-        <article v-for="item in pendingPage.entries" :key="item.id" class="entry-row">
+        <article v-for="item in pendingPage.entries" :key="item.id" class="entry-row" @dblclick="openRowDetail($event, () => openDetailDialog(item))">
           <div class="entry-row-main">
             <div class="entry-row-title">
               <h3 class="entry-title">{{ item.title }}</h3>
@@ -304,9 +304,10 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MacDialog from '@/components/MacDialog.vue'
 import {confirmDialog} from '@/components/systemDialog'
@@ -584,18 +585,20 @@ export default {
 
     const openDetailDialog = async (item) => {
       const isCurrent = detailRequests.start()
+      activeDetail.value = null
       showDetailDialog.value = true
       detailLoading.value = true
       reviewForm.reviewRemark = item.reviewRemark || ''
       try {
         const res = await getKnowledgeEntryDetail(item.id)
         if (!isCurrent()) return
-        activeDetail.value = normalizeKnowledgeEntry(unwrapResponse(res) || item)
-        reviewForm.reviewRemark = activeDetail.value.reviewRemark || ''
+        const detail = unwrapResponse(res) || (item.title ? item : null)
+        activeDetail.value = detail ? normalizeKnowledgeEntry(detail) : null
+        reviewForm.reviewRemark = activeDetail.value?.reviewRemark || ''
       } catch (error) {
         if (!isCurrent()) return
         console.error(error)
-        activeDetail.value = normalizeKnowledgeEntry(item)
+        activeDetail.value = item.title ? normalizeKnowledgeEntry(item) : null
       } finally {
         if (isCurrent()) detailLoading.value = false
       }
@@ -644,6 +647,10 @@ export default {
     const statusMeta = (status) => getKnowledgeStatusMeta(status)
     const goBack = () => router.push('/home')
 
+    watch(() => router.currentRoute?.value.query.recordId, id => {
+      if (typeof id === 'string' && id) openDetailDialog({id})
+    }, {immediate: true})
+
     onMounted(() => {
       reloadAll()
     })
@@ -655,6 +662,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       isAdmin,
       pageMessage,
       highlightLoading,

@@ -438,7 +438,8 @@
 
         <div v-if="tasksLoading && !tasks.length" class="empty-state">加载中...</div>
         <div v-else-if="tasks.length" class="task-list">
-          <article v-for="task in tasks" :key="task.id" class="task-card">
+          <article v-for="task in tasks" :key="task.id" class="task-card"
+            @dblclick="openRowDetail($event, () => openTaskDetails(task))">
             <div class="task-head">
               <div>
                 <strong>{{ task.packageName || task.fileName || task.taskNo }}</strong>
@@ -462,6 +463,7 @@
                 <span>完成：{{ formatDateTime(task.finishedAt) }}</span>
               </div>
               <div class="task-actions">
+                <button class="ghost-btn" type="button" @click="openTaskDetails(task)">详情</button>
                 <button
                   v-if="task.taskType === 'EXPORT'"
                   class="ghost-btn"
@@ -513,12 +515,15 @@
         </div>
       </section>
     </template>
+    <RecordDetailsDialog v-model="taskDetails" />
   </div>
 </template>
 
 <script>
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import AppPageHeader from '@/components/AppPageHeader.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
+import {openRowDetail} from '@/utils/rowDetail'
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import SystemAppIcon from '@/components/SystemAppIcon.vue'
@@ -794,6 +799,7 @@ function sortTasks(list) {
 export default {
   components: {
     AppPageHeader,
+    RecordDetailsDialog,
     SystemAppIcon
   },
   setup() {
@@ -817,6 +823,7 @@ export default {
     const systemResources = ref([])
     const businessApps = ref([])
     const tasks = ref([])
+    const taskDetails = ref(null)
     const selectedImportFile = ref(null)
     const pageSizeOptions = HISTORY_PAGE_SIZE_OPTIONS
     let taskPollTimer = null
@@ -1259,6 +1266,28 @@ export default {
       await fetchTasks()
     }
 
+    function openTaskDetails(task) {
+      taskDetails.value = {
+        title: '迁移任务详情',
+        fields: [
+          ['任务编号', task.taskNo],
+          ['任务类型', formatTaskType(task.taskType)],
+          ['状态', formatTaskStatus(task.status)],
+          ['包名', task.packageName],
+          ['文件名', task.fileName],
+          ['文件大小', task.fileSize ? formatBytes(task.fileSize) : ''],
+          ['操作人', task.operatorName],
+          ['创建时间', formatDateTime(task.createdAt)],
+          ['完成时间', formatDateTime(task.finishedAt)],
+          ['系统资源', task.systemResourceCount],
+          ['业务应用', task.businessAppCount],
+          ['数据记录', task.recordCount],
+          ['附件', task.attachmentCount],
+          ['结果说明', task.message]
+        ]
+      }
+    }
+
     const changeHistoryPage = async (delta) => {
       const nextPage = historyPagination.pageNo + delta
       if (nextPage < 1 || nextPage > historyPageCount.value) {
@@ -1324,6 +1353,8 @@ export default {
       historySourceLabel,
       latestTaskLabel,
       pageSizeOptions,
+      openRowDetail,
+      openTaskDetails,
       resetHistoryFilters,
       removeTask,
       refreshTask,
@@ -1338,6 +1369,7 @@ export default {
       systemResources,
       taskRefreshingId,
       tasks,
+      taskDetails,
       tasksLoadFailed,
       tasksLoading,
       changeHistoryPage,

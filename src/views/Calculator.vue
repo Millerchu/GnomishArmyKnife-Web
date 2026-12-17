@@ -47,8 +47,8 @@
 
         <div v-if="!historyRecords.length" class="empty-history">暂无历史记录</div>
         <div v-else class="history-list">
-          <article v-for="item in historyRecords" :key="item.id" class="history-item">
-            <button type="button" class="history-main" @click="applyHistory(item)">
+          <article v-for="item in historyRecords" :key="item.id" class="history-item" @dblclick="openRowDetail($event, () => openHistoryDetails(item))">
+            <button type="button" class="history-main" @click="applyHistory(item)" @dblclick.stop="openHistoryDetails(item)">
               <p class="history-expression">{{ item.displayExpression }}</p>
               <p class="history-result">= {{ item.result }}</p>
               <p class="history-time">{{ item.createdAt }}</p>
@@ -58,11 +58,14 @@
         </div>
       </aside>
     </div>
+    <RecordDetailsDialog v-model="historyDetails" />
   </div>
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import AppPageHeader from '@/components/AppPageHeader.vue'
+import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {readAuthState} from '@/utils/authStorage'
@@ -562,7 +565,7 @@ function lastOperandStart(expression) {
 }
 
 export default {
-  components: {AppPageHeader},
+  components: {AppPageHeader, RecordDetailsDialog},
   name: 'Calculator',
   setup() {
     const router = useRouter()
@@ -573,6 +576,7 @@ export default {
     const lastAnswer = ref(0)
     const previewText = ref('准备计算')
     const historyRecords = ref([])
+    const historyDetails = ref(null)
     const shouldResetOnNextValueInput = ref(false)
     let historyUserId = null
 
@@ -802,6 +806,17 @@ export default {
       }
     }
 
+    function openHistoryDetails(item) {
+      historyDetails.value = {
+        title: '计算详情',
+        fields: [
+          ['算式', item.displayExpression],
+          ['结果', item.result],
+          ['计算时间', item.createdAt]
+        ]
+      }
+    }
+
     const applyHistory = (item) => {
       expression.value = item.rawExpression
       const numericResult = Number(item.result)
@@ -913,11 +928,14 @@ export default {
     })
 
     return {
+      openRowDetail,
       calculatorRoot,
       expression,
       angleMode,
       previewText,
       historyRecords,
+      historyDetails,
+      openHistoryDetails,
       calculatorButtons,
       formattedExpression,
       toggleAngleMode,

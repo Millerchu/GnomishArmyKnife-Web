@@ -21,7 +21,7 @@
     </div>
     <p v-if="loading" class="dental-empty" role="status">加载中…</p>
     <ul v-else-if="records.length" class="dental-history">
-      <li v-for="record in records" :key="record.id" class="dental-entry">
+      <li v-for="record in records" :key="record.id" class="dental-entry" @dblclick="openRowDetail($event, () => !busy && openRecord(record))">
         <div class="dental-entry-main">
           <time :datetime="record.cleaningDate">{{ record.cleaningDate }}</time>
           <strong>{{ record.hospitalName }}</strong>
@@ -82,6 +82,7 @@
 </template>
 
 <script setup>
+import {openRowDetail} from '@/utils/rowDetail'
 import {onMounted, ref} from 'vue'
 import {createDentalCleaning, deleteDentalCleaning, getDentalCleanings, saveDentalReminder, updateDentalCleaning} from '@/api/healthRecord'
 import MacDialog from '@/components/MacDialog.vue'

@@ -92,6 +92,7 @@
               v-for="item in pagedTasks"
               :key="item.id"
               class="task-card"
+              @dblclick="openRowDetail($event, () => !showDialog && openEditDialog(item))"
               :class="{done: item.status === 'COMPLETED'}"
             >
               <button type="button" class="task-check-btn" :class="{checked: item.status === 'COMPLETED'}" :disabled="pendingTaskUpdates.has(String(item.id))" @click="toggleTaskStatus(item)">
@@ -137,6 +138,7 @@
               v-for="item in pagedTasks"
               :key="item.id"
               class="mobile-task-card"
+              @dblclick="openRowDetail($event, () => !showDialog && openEditDialog(item))"
               :class="{done: item.status === 'COMPLETED'}"
             >
               <div class="mobile-task-head">
@@ -219,7 +221,8 @@
             <span>{{ upcomingTasks.length }} 项</span>
           </div>
           <div v-if="upcomingTasks.length" class="upcoming-list">
-            <article v-for="item in upcomingTasks" :key="item.id" class="upcoming-item" @click="openEditDialog(item)">
+            <article v-for="item in upcomingTasks" :key="item.id" class="upcoming-item"
+              @click="openEditDialog(item)" @dblclick="openRowDetail($event, () => !showDialog && openEditDialog(item))">
               <strong>{{ item.title }}</strong>
               <span>{{ item.dueDate || '未设置日期' }}</span>
             </article>
@@ -354,6 +357,7 @@
 </template>
 
 <script>
+import {openRowDetail} from '@/utils/rowDetail'
 import {unwrapResponse} from '@/utils/unwrapResponse'
 import {createLatestRequestGuard} from '@/utils/latestRequestGuard'
 import AppPageHeader from '@/components/AppPageHeader.vue'
@@ -882,6 +886,7 @@ export default {
     })
 
     return {
+      openRowDetail,
       loading,
       submitting,
       total,
