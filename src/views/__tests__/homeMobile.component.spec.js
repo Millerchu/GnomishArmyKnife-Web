@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import Home from '../Home.vue'
 import {getCurrentUserAccessibleApps} from '@/api/permission'
 import {getMyAvatarAttachments, saveMyAvatarAttachments} from '@/api/attachment'
-import {getMyProfileApi, updateMyProfileApi} from '@/api/auth'
+import {getMyProfileApi, getRecoveryBindingsApi, sendRecoveryBindingCodeApi, updateMyProfileApi, verifyRecoveryBindingApi} from '@/api/auth'
 import {getWeeklyBrief} from '@/api/workLog'
 import WorkLogCard from '@/components/workbench/WorkLogCard.vue'
 import {useWorkbenchAccess} from '@/composables/useWorkbenchAccess'
@@ -38,6 +38,9 @@ vi.mock('@/api/auth', () => ({
   changePasswordApi: vi.fn(),
   getPasswordPublicKeyApi: vi.fn(),
   getMyProfileApi: vi.fn(),
+  getRecoveryBindingsApi: vi.fn(),
+  sendRecoveryBindingCodeApi: vi.fn(),
+  verifyRecoveryBindingApi: vi.fn(),
   updateMyProfileApi: vi.fn(),
   logoutApi: vi.fn()
 }))
@@ -125,6 +128,7 @@ beforeEach(() => {
     permissionSource: 'BACKEND'
   }))
   getMyAvatarAttachments.mockResolvedValue(buildApiResponse([]))
+  getRecoveryBindingsApi.mockResolvedValue({data: {code: '0', data: []}})
 })
 
 afterEach(() => {
@@ -136,6 +140,37 @@ afterEach(() => {
 })
 
 describe('Home mobile behavior', () => {
+  it('个人资料中验证邮箱并同步登录资料，保留尚未保存的昵称', async () => {
+    const response = data => ({data: {code: '0', data}})
+    getMyProfileApi.mockResolvedValue(buildApiResponse({id: '1001', username: 'mobile-user', displayName: '移动用户'}))
+    getRecoveryBindingsApi.mockResolvedValue(response([{channelType: 'EMAIL', channelEnabled: true, verified: false}]))
+    sendRecoveryBindingCodeApi.mockResolvedValue(response({cooldownSeconds: 60}))
+    verifyRecoveryBindingApi.mockResolvedValue(response({
+      channelType: 'EMAIL', channelEnabled: true, verified: true, maskedTarget: 'm***@qq.com'
+    }))
+    const wrapper = await mountHome()
+    await wrapper.vm.openUserDialog()
+    await flushPromises()
+    wrapper.vm.profileForm.displayName = '尚未保存'
+    await wrapper.get('input[type="email"]').setValue('Member@QQ.com')
+    expect(wrapper.vm.profileDialogState.emailEdited).toBe(true)
+    const securityEmail = wrapper.get('[aria-label="安全邮箱"]')
+    await securityEmail.get('button').trigger('click')
+    await flushPromises()
+    expect(sendRecoveryBindingCodeApi).toHaveBeenCalledWith({channelType: 'EMAIL', targetIdentifier: 'member@qq.com'})
+    await securityEmail.get('[aria-label="邮箱验证码"]').setValue('123456')
+    await securityEmail.get('[aria-label="邮箱验证码"]').trigger('keydown', {key: 'Enter'})
+    await flushPromises()
+    expect(verifyRecoveryBindingApi).toHaveBeenCalledWith({
+      channelType: 'EMAIL', targetIdentifier: 'member@qq.com', verificationCode: '123456'
+    })
+    expect(securityEmail.text()).toContain('已验证 m***@qq.com')
+    expect(JSON.parse(localStorage.getItem('user')).email).toBe('member@qq.com')
+    expect(wrapper.vm.profileDialogState.emailEdited).toBe(false)
+    expect(wrapper.vm.profileForm.displayName).toBe('尚未保存')
+    expect(updateMyProfileApi).not.toHaveBeenCalled()
+  })
+
   it('保存个人资料触发 persistUser 后，后台刷新权限且日志卡不重新挂载', async () => {
     const wrapper = await mountHome()
     const card = wrapper.findComponent(WorkLogCard).vm.$.uid

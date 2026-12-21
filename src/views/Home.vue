@@ -127,19 +127,20 @@
 
     <MacDialog
       v-model="showUserDialog"
-      :form-state="{profileForm, passwordForm, avatarIds: profileAvatarAttachments.map(item => item.id)}"
+      :form-state="{profileDialogState, passwordForm, avatarIds: profileAvatarAttachments.map(item => item.id)}"
       :form-ready="!dialogLoading"
       title="个人中心"
       width="720px"
       panel-class="home-profile-dialog"
       mobile-presentation="fullScreen"
-      :close-disabled="dialogLoading"
+      :close-disabled="dialogLoading || profileRecoveryBusy"
       @cancel="closeUserDialog"
     >
         <div class="tab-row">
           <button
             class="tab-btn"
             :class="{ active: activeDialogTab === 'profile' }"
+            :disabled="profileRecoveryBusy"
             @click="switchDialogTab('profile')"
           >
             个人信息
@@ -147,6 +148,7 @@
           <button
             class="tab-btn"
             :class="{ active: activeDialogTab === 'password' }"
+            :disabled="profileRecoveryBusy"
             @click="switchDialogTab('password')"
           >
             修改密码
@@ -158,7 +160,7 @@
           :inert="dialogLoading"
           id="home-profile-dialog-form"
           class="dialog-form dialog-density-grid dialog-grid-cols-2"
-          @submit.prevent="submitProfile"
+          @submit.prevent="!profileRecoveryBusy && submitProfile()"
         >
           <section class="profile-identity-card">
             <div class="profile-avatar-preview">
@@ -195,8 +197,17 @@
           </label>
           <label class="form-item">
             <span>邮箱</span>
-            <input v-model.trim="profileForm.email" type="email" maxlength="64"/>
+            <input v-model.trim="profileForm.email" type="email" maxlength="100" :disabled="profileRecoveryBusy"/>
           </label>
+
+          <RecoveryEmailBinding
+            v-if="showUserDialog"
+            :email="profileForm.email"
+            :saved-email="user?.email || ''"
+            :disabled="dialogLoading"
+            @busy="profileRecoveryBusy = $event"
+            @verified="applyVerifiedProfileEmail"
+          />
 
         </form>
 
@@ -247,7 +258,7 @@
             form="home-profile-dialog-form"
             type="submit"
             class="action-btn"
-            :disabled="dialogLoading"
+            :disabled="dialogLoading || profileRecoveryBusy"
           >
             {{ dialogLoading ? '保存中...' : '保存信息' }}
           </button>
@@ -266,10 +277,12 @@
 </template>
 
 <script>
+import {ref} from 'vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import AttachmentManager from '@/components/AttachmentManager.vue'
 import MacDialog from '@/components/MacDialog.vue'
 import MessageHost from '@/components/MessageHost.vue'
+import RecoveryEmailBinding from '@/components/RecoveryEmailBinding.vue'
 import RequirementBoard from '@/components/RequirementBoard.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import WorkbenchPanel from '@/components/workbench/WorkbenchPanel.vue'
@@ -279,9 +292,9 @@ import {resolveHttpUrl} from '@/utils/httpUrl'
 const printerServiceUrl = resolveHttpUrl(import.meta.env.VITE_PRINTER_SERVICE_URL)
 
 export default {
-  components: {AuthenticatedImage, AttachmentManager, MacDialog, MessageHost, RequirementBoard, ThemeToggle, WorkbenchPanel},
+  components: {AuthenticatedImage, AttachmentManager, MacDialog, MessageHost, RecoveryEmailBinding, RequirementBoard, ThemeToggle, WorkbenchPanel},
   setup() {
-    return {...useHomeShell(), printerServiceUrl}
+    return {...useHomeShell(), printerServiceUrl, profileRecoveryBusy: ref(false)}
   }
 }
 </script>

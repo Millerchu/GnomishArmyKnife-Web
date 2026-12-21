@@ -126,6 +126,10 @@ export default function useHomeShell() {
   const avatarAttachment = computed(() => avatarAttachments.value[0] || null)
   const avatarInitial = computed(() => Array.from(user.value.displayName || user.value.username || '我')[0])
   const profileAvatarInitial = computed(() => Array.from(profileForm.displayName || profileForm.username || '我')[0])
+  const profileDialogState = computed(() => {
+    const {email, ...details} = profileForm
+    return {...details, emailEdited: email !== (user.value?.email || '')}
+  })
   const systemMenus = [
     {key: 'profile', name: '个人中心', shortName: '我'},
     {key: 'user', name: '用户管理', shortName: '用'},
@@ -190,6 +194,11 @@ export default function useHomeShell() {
       token: readAuthState(localStorage).token,
       user: user.value
     })
+  }
+
+  const applyVerifiedProfileEmail = (email) => {
+    profileForm.email = email
+    persistUser({email})
   }
 
   const showSurfaceNotice = (type, title, message) => {
@@ -531,6 +540,8 @@ export default function useHomeShell() {
     activeDialogTab,
     dialogLoading,
     profileForm,
+    profileDialogState,
+    applyVerifiedProfileEmail,
     passwordForm,
     surfaceNotice,
     logoutPending,

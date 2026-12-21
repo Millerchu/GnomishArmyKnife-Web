@@ -76,17 +76,17 @@
         </div>
       </section>
 
-      <section class="glass-box" :aria-busy="loading || initLoading">
+      <section class="glass-box" :aria-busy="loading || initLoading || recovery.loading">
         <header class="card-head">
-          <h2 class="title">{{ forcePasswordChange ? '修改密码' : '登录' }}</h2>
-          <p class="card-subtitle">
-            {{ forcePasswordChange ? '请修改当前密码后重新登录' : '使用你的账号进入工作台' }}
+          <h2 class="title">{{ cardTitle }}</h2>
+          <p v-if="cardSubtitle" class="card-subtitle">
+            {{ cardSubtitle }}
           </p>
         </header>
 
         <Transition name="form-swap" mode="out-in">
           <form
-            v-if="!forcePasswordChange"
+            v-if="!forcePasswordChange && !recovery.stage"
             key="login-form"
             class="form"
             @submit.prevent="handleLogin"
@@ -203,6 +203,11 @@
               </button>
             </div>
 
+            <button class="recovery-link forgot-trigger" type="button"
+                    :disabled="loading || initLoading || captchaRefreshing" @click="openRecovery">
+              忘记密码？
+            </button>
+
             <button class="btn" type="submit" :disabled="loading || initLoading">
               <span v-if="loading" class="btn-spinner" aria-hidden="true"></span>
               <span>{{ loading ? '登录中...' : '登录' }}</span>
@@ -210,7 +215,7 @@
           </form>
 
           <form
-            v-else
+            v-else-if="forcePasswordChange"
             key="password-form"
             class="form"
             @submit.prevent="handleRequiredPasswordChange"
@@ -259,11 +264,97 @@
               返回登录
             </button>
           </form>
+
+          <form v-else :key="recovery.stage" class="form recovery-form" @submit.prevent="recovery.submit">
+            <template v-if="recovery.stage !== 'forgot-admin-notified'">
+              <input
+                v-if="recovery.stage !== 'forgot-verify'"
+                v-model.trim="form.username" class="input" aria-label="用户名" placeholder="用户名"
+                autocomplete="username" maxlength="64" :disabled="recovery.loading"
+              />
+
+              <textarea
+                v-if="recovery.stage === 'forgot-admin-assist'"
+                v-model.trim="recovery.fields.contactNote" class="input recovery-note" rows="2" maxlength="120"
+                placeholder="备注或联系方式（选填）" aria-label="备注或联系方式" :disabled="recovery.loading"
+              ></textarea>
+
+              <template v-if="recovery.stage === 'forgot-verify'">
+                <div class="recovery-code-row">
+                  <input
+                    v-model.trim="recovery.fields.code" class="input" inputmode="numeric" maxlength="6"
+                    autocomplete="one-time-code" aria-label="邮箱验证码" placeholder="6 位邮箱验证码"
+                    :disabled="recovery.loading"
+                  />
+                  <button
+                    v-if="!recovery.resendRequested" class="secondary-btn" type="button"
+                    :disabled="recovery.loading || recovery.remainingSeconds > 0" @click="recovery.requestResend"
+                  >
+                    {{ recovery.remainingSeconds ? recovery.remainingSeconds + ' 秒后重发' : '重新发送' }}
+                  </button>
+                  <button
+                    v-else class="secondary-btn" type="button" :disabled="recovery.loading"
+                    @click="recovery.resendRequested = false"
+                  >
+                    取消重发
+                  </button>
+                </div>
+
+                <div class="credential-group">
+                  <input
+                    v-model="recovery.fields.password" class="input group-divider-input" type="password"
+                    aria-label="新密码" placeholder="新密码（至少 6 位）" autocomplete="new-password"
+                    :disabled="recovery.loading"
+                  />
+                  <input
+                    v-model="recovery.fields.confirmation" class="input" type="password"
+                    aria-label="确认新密码" placeholder="确认新密码" autocomplete="new-password"
+                    :disabled="recovery.loading"
+                  />
+                </div>
+              </template>
+
+              <div v-if="recovery.showCaptcha" class="captcha-row">
+                <input
+                  v-model.trim="form.captcha" class="input captcha-input" aria-label="图形验证码"
+                  placeholder="图形验证码" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false"
+                  :disabled="recovery.loading || captchaRefreshing"
+                />
+                <button
+                  class="captcha-box" type="button" aria-label="刷新验证码"
+                  :disabled="recovery.loading || captchaRefreshing" @click="recovery.refreshChallenge"
+                >
+                  <img v-if="captchaImage" class="captcha-image" :src="captchaImage" alt="图形验证码" />
+                  <span v-else class="captcha-placeholder">刷新验证码</span>
+                </button>
+              </div>
+
+              <button class="btn" type="submit" :disabled="recovery.loading || captchaRefreshing
+                || (!recovery.emailEnabled && !recovery.adminEnabled)">
+                {{ recovery.loading ? '处理中...' : recoveryAction }}
+              </button>
+
+              <button
+                v-if="recovery.adminEnabled && recovery.stage !== 'forgot-admin-assist'"
+                type="button" class="recovery-link" :disabled="recovery.loading || captchaRefreshing"
+                @click="recovery.openAdminAssist()"
+              >
+                邮箱无法接收？向管理员申请重置
+              </button>
+            </template>
+
+            <button
+              type="button" class="secondary-btn"
+              :disabled="recovery.loading || captchaRefreshing" @click="recovery.returnToLogin()"
+            >
+              返回登录
+            </button>
+          </form>
         </Transition>
 
         <Transition name="alert-reveal">
           <p
-            v-if="errorMessage"
+            v-if="visibleError"
             id="login-error"
             class="error-tip"
             role="alert"
@@ -279,11 +370,13 @@
                 stroke-linecap="round"
               />
             </svg>
-            <span>{{ errorMessage }}</span>
+            <span>{{ visibleError }}</span>
           </p>
         </Transition>
 
-        <p v-if="!forcePasswordChange" class="tip">
+        <p v-if="recovery.notice" class="recovery-status" role="status">{{ recovery.notice }}</p>
+
+        <p v-if="!forcePasswordChange && !recovery.stage" class="tip">
           没有账号？
           <router-link to="/register">去注册</router-link>
         </p>
@@ -296,6 +389,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import usePasswordRecovery from '@/composables/usePasswordRecovery'
 import {
   changePasswordApi,
   getCaptchaApi,
@@ -413,10 +507,14 @@ export default {
         return
       }
       captchaRefreshing.value = true
+      form.captcha = ''
       try {
         const res = await getCaptchaApi()
         const payload = unwrapData(res) || {}
         captchaImage.value = payload.image || ''
+      } catch (error) {
+        captchaImage.value = ''
+        throw error
       } finally {
         captchaRefreshing.value = false
       }
@@ -427,6 +525,35 @@ export default {
       const payload = unwrapData(res) || {}
       publicKey.value = payload.publicKey || ''
     }
+
+    const recovery = reactive(usePasswordRecovery({form, refreshCaptcha, publicKey, loadPublicKey}))
+    const openRecovery = () => {
+      errorMessage.value = ''
+      return recovery.open()
+    }
+    const visibleError = computed(() => recovery.stage ? recovery.error : errorMessage.value || recovery.error)
+    const cardTitle = computed(() => {
+      if (forcePasswordChange.value) return '修改密码'
+      if (recovery.stage === 'forgot-admin-notified') return '申请已提交'
+      if (recovery.stage === 'forgot-admin-assist') return '申请密码重置'
+      return recovery.stage ? '找回密码' : '登录'
+    })
+    const cardSubtitle = computed(() => {
+      if (forcePasswordChange.value) return '请修改当前密码后重新登录'
+      if (recovery.stage === 'forgot-verify') {
+        const target = recovery.maskedTarget
+        const hint = target.toLowerCase().endsWith('@qq.com') ? '。已开启微信「QQ 邮箱提醒」时可在微信查看' : ''
+        return `验证码已发送至 ${target}${hint}`
+      }
+      if (recovery.stage === 'forgot-initiate') return '输入账号和图形验证码获取安全邮箱验证码'
+      if (recovery.stage === 'forgot-admin-assist') return '提交后请联系管理员核实身份'
+      if (recovery.stage === 'forgot-admin-notified') return ''
+      return '使用你的账号进入工作台'
+    })
+    const recoveryAction = computed(() => {
+      if (recovery.stage === 'forgot-admin-assist') return '向管理员申请重置'
+      return recovery.showCaptcha ? '发送邮箱验证码' : '重置密码'
+    })
 
     const loadKnowledgeTicker = async () => {
       try {
@@ -507,6 +634,8 @@ export default {
 
     const handleLogin = async () => {
       errorMessage.value = ''
+      recovery.error = ''
+      recovery.notice = ''
 
       if (!form.username) {
         errorMessage.value = '请输入用户名'
@@ -623,6 +752,12 @@ export default {
       showPassword,
       captchaImage,
       errorMessage,
+      visibleError,
+      cardTitle,
+      cardSubtitle,
+      recoveryAction,
+      openRecovery,
+      recovery,
       knowledgeTickerItems,
       tickerIndex,
       activeTicker,
@@ -641,6 +776,53 @@ export default {
 </script>
 
 <style scoped>
+.recovery-link {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.recovery-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.forgot-trigger {
+  align-self: flex-end;
+}
+
+.recovery-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.recovery-code-row .secondary-btn {
+  width: auto;
+  white-space: nowrap;
+}
+
+.recovery-note {
+  height: auto !important;
+  min-height: 68px;
+  padding-block: 10px !important;
+  resize: vertical;
+}
+
+.recovery-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .login-page {
   --login-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --login-control-height: 48px;

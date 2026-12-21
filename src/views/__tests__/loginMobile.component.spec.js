@@ -5,7 +5,10 @@ import {nextTick} from 'vue'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import Login from '../Login.vue'
-import {changePasswordApi, getCaptchaApi, getPasswordPublicKeyApi, loginApi} from '@/api/auth'
+import {
+  changePasswordApi, confirmPasswordResetApi, getCaptchaApi, getPasswordPublicKeyApi,
+  getPasswordResetCapabilitiesApi, loginApi, requestAdminPasswordResetApi, sendPasswordResetCodeApi
+} from '@/api/auth'
 import {getPublicKnowledgeHighlights} from '@/api/knowledgeBase'
 import {readAuthState} from '@/utils/authStorage'
 
@@ -15,10 +18,14 @@ vi.mock('vue-router', () => ({
 
 vi.mock('@/api/auth', () => ({
   changePasswordApi: vi.fn(),
+  confirmPasswordResetApi: vi.fn(),
   getCaptchaApi: vi.fn(),
   logoutApi: vi.fn(),
   getPasswordPublicKeyApi: vi.fn(),
-  loginApi: vi.fn()
+  getPasswordResetCapabilitiesApi: vi.fn(),
+  loginApi: vi.fn(),
+  requestAdminPasswordResetApi: vi.fn(),
+  sendPasswordResetCodeApi: vi.fn()
 }))
 
 vi.mock('@/api/knowledgeBase', () => ({
@@ -47,6 +54,7 @@ afterEach(() => {
   while (mountedWrappers.length > 0) {
     mountedWrappers.pop().unmount()
   }
+  vi.useRealTimers()
 })
 
 async function mountLogin() {
@@ -159,5 +167,92 @@ describe('Login mobile accessibility', () => {
     await wrapper.get('.ticker-switch').trigger('click')
     expect(wrapper.findAll('.ticker-dot')[0].attributes('aria-current')).toBe('true')
     expect(wrapper.get('.ticker-counter').text()).toBe('1 / 2')
+  })
+})
+
+describe('忘记密码', () => {
+  const response = data => ({data: {code: '0', data}})
+
+  it('验证码冷却后要求重新获取图形验证码，公钥过期时重拉并重试一次', async () => {
+    getPasswordResetCapabilitiesApi.mockResolvedValue(response({enabledChannels: ['EMAIL'], adminAssistEnabled: true}))
+    sendPasswordResetCodeApi.mockResolvedValue(response({
+      nextStep: 'VERIFY_CODE', maskedTarget: 'm***@qq.com', cooldownSeconds: 60
+    }))
+    confirmPasswordResetApi.mockRejectedValueOnce({response: {data: {code: 'PASSWORD_DECRYPT_FAILED'}}})
+      .mockResolvedValueOnce(response(null))
+    const wrapper = await mountLogin()
+    vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
+    await wrapper.get('#login-username').setValue('member')
+    await wrapper.get('.forgot-trigger').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[aria-label="用户名"]').element.value).toBe('member')
+    await wrapper.get('input[aria-label="图形验证码"]').setValue('ABCD')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(sendPasswordResetCodeApi).toHaveBeenCalledWith({username: 'member', captcha: 'ABCD', channelType: 'EMAIL'})
+    expect(wrapper.get('.card-subtitle').text()).toContain('m***@qq.com')
+    expect(wrapper.get('.recovery-code-row button').attributes('disabled')).toBeDefined()
+    vi.advanceTimersByTime(60_000)
+    await nextTick()
+    await wrapper.get('.recovery-code-row button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('input[aria-label="图形验证码"]').element.value).toBe('')
+    await wrapper.get('input[aria-label="图形验证码"]').setValue('WXYZ')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(sendPasswordResetCodeApi).toHaveBeenLastCalledWith({username: 'member', captcha: 'WXYZ', channelType: 'EMAIL'})
+    await wrapper.get('[aria-label="邮箱验证码"]').setValue('123456')
+    await wrapper.get('[aria-label="新密码"]').setValue('new-password')
+    await wrapper.get('[aria-label="确认新密码"]').setValue('new-password')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(getPasswordPublicKeyApi).toHaveBeenCalledTimes(2)
+    expect(confirmPasswordResetApi).toHaveBeenCalledTimes(2)
+    expect(confirmPasswordResetApi).toHaveBeenLastCalledWith({
+      username: 'member', channelType: 'EMAIL', verificationCode: '123456', encryptedNewPassword: 'encrypted-password'
+    })
+    expect(wrapper.get('#login-username').element.value).toBe('member')
+    expect(wrapper.get('[role="status"]').text()).toContain('密码已重置')
+  })
+
+  it('SMTP 关闭时直接展示申请表单，并显示管理员协助回执', async () => {
+    getPasswordResetCapabilitiesApi.mockResolvedValue(response({enabledChannels: [], adminAssistEnabled: true}))
+    requestAdminPasswordResetApi.mockResolvedValue(response({
+      nextStep: 'ADMIN_NOTIFIED', tip: '已发送站内重置申请'
+    }))
+    const wrapper = await mountLogin()
+    await wrapper.get('.forgot-trigger').trigger('click')
+    await flushPromises()
+    await wrapper.get('[aria-label="用户名"]').setValue('member')
+    await wrapper.get('input[aria-label="图形验证码"]').setValue('ABCD')
+    await wrapper.get('[aria-label="备注或联系方式"]').setValue('请联系我')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(sendPasswordResetCodeApi).not.toHaveBeenCalled()
+    expect(requestAdminPasswordResetApi).toHaveBeenCalledWith({username: 'member', captcha: 'ABCD', contactNote: '请联系我'})
+    expect(wrapper.get('[role="status"]').text()).toContain('已发送站内重置申请')
+    await wrapper.get('.recovery-form .secondary-btn').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('#login-username').element.value).toBe('member')
+  })
+
+  it('邮箱找回不可用时刷新图形验证码，提交错误继续留在申请页', async () => {
+    getPasswordResetCapabilitiesApi.mockResolvedValue(response({enabledChannels: ['EMAIL'], adminAssistEnabled: true}))
+    sendPasswordResetCodeApi.mockResolvedValue(response({nextStep: 'ADMIN_ASSIST_AVAILABLE', tip: '请向管理员申请'}))
+    requestAdminPasswordResetApi.mockRejectedValue({response: {data: {message: '系统中无其他管理员可处理申请'}}})
+    const wrapper = await mountLogin()
+    await wrapper.get('.forgot-trigger').trigger('click')
+    await flushPromises()
+    await wrapper.get('[aria-label="用户名"]').setValue('admin')
+    await wrapper.get('input[aria-label="图形验证码"]').setValue('ABCD')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toBe('请向管理员申请')
+    expect(wrapper.get('input[aria-label="图形验证码"]').element.value).toBe('')
+    await wrapper.get('input[aria-label="图形验证码"]').setValue('WXYZ')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('#login-error').text()).toBe('系统中无其他管理员可处理申请')
+    expect(wrapper.get('input[aria-label="图形验证码"]').element.value).toBe('')
   })
 })

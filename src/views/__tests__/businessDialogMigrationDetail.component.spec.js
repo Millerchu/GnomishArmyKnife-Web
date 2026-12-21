@@ -35,7 +35,7 @@ const pageContracts = [
     dialogCount: 2,
     formIds: ['home-profile-dialog-form', 'home-password-dialog-form'],
     panelClasses: ['home-profile-dialog', 'home-logout-dialog'],
-    closeDisabledBindings: ['dialogLoading', 'false']
+    closeDisabledBindings: ['dialogLoading || profileRecoveryBusy', 'false']
   }
 ]
 

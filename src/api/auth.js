@@ -33,3 +33,33 @@ export function updateMyProfileApi(data) {
 export function changePasswordApi(data) {
   return request.post('/auth/change-password', data)
 }
+
+const CODE_SEND_TIMEOUT = 40000
+
+export function getPasswordResetCapabilitiesApi() {
+  return request.get('/auth/password-reset/capabilities')
+}
+
+export function sendPasswordResetCodeApi(data) {
+  return request.post('/auth/password-reset/send-code', data, {timeout: CODE_SEND_TIMEOUT})
+}
+
+export function confirmPasswordResetApi(data) {
+  return request.post('/auth/password-reset/confirm', data)
+}
+
+export function requestAdminPasswordResetApi(data) {
+  return request.post('/auth/password-reset/admin-assist', data)
+}
+
+export function getRecoveryBindingsApi() {
+  return request.get('/auth/recovery-bindings')
+}
+
+export function sendRecoveryBindingCodeApi(data) {
+  return request.post('/auth/recovery-bindings/send-code', data, {timeout: CODE_SEND_TIMEOUT})
+}
+
+export function verifyRecoveryBindingApi(data) {
+  return request.post('/auth/recovery-bindings/verify', data)
+}

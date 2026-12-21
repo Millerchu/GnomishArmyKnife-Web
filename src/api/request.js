@@ -10,6 +10,7 @@ const PUBLIC_REQUEST_PATHS = [
   '/auth/register',
   '/auth/captcha',
   '/auth/password-public-key',
+  '/auth/password-reset/',
   '/knowledge-base/public-highlights'
 ]
 // 后端统一返回 401，同时保留已经支持的明确鉴权码。
