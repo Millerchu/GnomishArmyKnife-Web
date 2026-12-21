@@ -118,7 +118,7 @@ describe('工作台我的消息卡片', () => {
     expect(wrapper.findAll('.wb-message-row strong').map(node => node.text())).toEqual(['较早的未读消息'])
   })
 
-  it('点击消息行与查看全部消息跳转到对应页面', async () => {
+  it('点击消息行跳转到对应消息详情，底部入口默认隐藏', async () => {
     Object.assign(messageState, {
       unreadCount: 1,
       revision: 1,
@@ -130,8 +130,6 @@ describe('工作台我的消息卡片', () => {
 
     await wrapper.get('.wb-message-row').trigger('click')
     expect(push).toHaveBeenCalledWith({path: '/messages', query: {message: '42'}})
-
-    await wrapper.get('.wb-card-footer button').trigger('click')
-    expect(push).toHaveBeenCalledWith('/messages')
+    expect(wrapper.find('.wb-card-footer').exists()).toBe(false)
   })
 })

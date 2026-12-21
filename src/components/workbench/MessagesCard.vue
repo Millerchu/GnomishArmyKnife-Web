@@ -52,7 +52,7 @@
       <p v-else-if="!errorText" class="wb-fine">{{ emptyText }}</p>
     </div>
 
-    <footer class="wb-card-footer">
+    <footer v-if="showFooter" class="wb-card-footer">
       <button type="button" class="wb-link" @click="router.push('/messages')">查看全部消息 →</button>
     </footer>
   </div>
@@ -65,6 +65,7 @@ import {listInbox} from '@/api/messages'
 import {formatMessageTime, messageState as state, refreshMessages} from '@/features/messages/state'
 
 defineOptions({inheritAttrs: false})
+defineProps({showFooter: {type: Boolean, default: false}})
 
 const CARD_LIMIT = 3
 

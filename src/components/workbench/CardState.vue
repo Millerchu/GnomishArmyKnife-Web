@@ -10,14 +10,14 @@
       <strong>{{ emptyTitle }}</strong><p>{{ emptyText }}</p>
     </div>
     <template v-else><slot /></template>
-    <footer v-if="!loading && !error && !empty" class="wb-card-footer">
+    <footer v-if="showFooter && !loading && !error && !empty" class="wb-card-footer">
       <button type="button" class="wb-link" @click="router.push(route)">打开{{ appName }} →</button>
     </footer>
   </div>
 </template>
 <script setup>
 import {useRouter} from 'vue-router'
-defineProps({loading: Boolean, error: String, empty: Boolean, emptyTitle: String, emptyText: String, route: String, appName: String})
+defineProps({loading: Boolean, error: String, empty: Boolean, emptyTitle: String, emptyText: String, route: String, appName: String, showFooter: {type: Boolean, default: false}})
 defineEmits(['retry'])
 const router = useRouter()
 </script>

@@ -112,9 +112,7 @@ it('油耗本月零仍展示历史、平均油耗、最近四条及前三辆车�
   }
   await wrapper.get('.wb-fuel-list li time').trigger('dblclick')
   expect(push).toHaveBeenLastCalledWith({path: '/fuel-stats', query: {recordId: '9223372036854775800'}})
-  await wrapper.get('.wb-card-footer button').trigger('click')
-  expect(push).toHaveBeenLastCalledWith('/fuel-stats')
-  expect(wrapper.text()).toContain('打开油耗统计 →')
+  expect(wrapper.find('.wb-card-footer').exists()).toBe(false)
 })
 
 it('经验库展示五条已发布摘要，单击或双击条目打开对应详情', async () => {
@@ -133,13 +131,11 @@ it('经验库展示五条已发布摘要，单击或双击条目打开对应详�
   expect(wrapper.find('img').exists()).toBe(false)
   await wrapper.get('.wb-knowledge-entry').trigger('click')
   await wrapper.findAll('.wb-knowledge-list li')[1].trigger('dblclick')
-  await wrapper.get('.wb-card-footer button').trigger('click')
   expect(push.mock.calls).toEqual([
     [{path: '/knowledge-base', query: {recordId: '9223372036854775800'}}],
-    [{path: '/knowledge-base', query: {recordId: '9223372036854775801'}}],
-    ['/knowledge-base']
+    [{path: '/knowledge-base', query: {recordId: '9223372036854775801'}}]
   ])
-  expect(wrapper.text()).toContain('打开经验库 →')
+  expect(wrapper.find('.wb-card-footer').exists()).toBe(false)
 })
 
 it.each([
@@ -236,4 +232,23 @@ it('移动新卡一行摘要覆盖加载、失败重试及成功，整理态展�
   await wrapper.get('[aria-pressed]').trigger('click')
   for (const key of ['fuel', 'knowledge']) expect(wrapper.get(`[data-card=${key}] .wb-card-content`).element.style.display).not.toBe('none')
   expect(wrapper.find('.wb-fold-summary').exists()).toBe(false)
+})
+
+it('浏览状态双击卡片应用名称快速进入对应应用，整理状态双击不跳转', async () => {
+  const wrapper = panel({featureCodes: [...allCodes, 'APP_AI_SUBSCRIPTION']}); await flushPromises()
+  await wrapper.get('[data-card=fuel] .wb-card-head h2').trigger('dblclick')
+  await wrapper.get('[data-card=knowledge] .wb-card-head h2').trigger('dblclick')
+  await wrapper.get('[data-card=aiSubscriptions] .wb-card-head h2').trigger('dblclick')
+  await wrapper.get('[data-card=messages] .wb-card-head h2').trigger('dblclick')
+  expect(push.mock.calls).toEqual([
+    ['/fuel-stats'],
+    ['/knowledge-base'],
+    ['/ai-subscriptions?view=quota'],
+    ['/messages']
+  ])
+  push.mockClear()
+  await wrapper.get('.wb-heading [aria-pressed]').trigger('click')
+  await wrapper.get('[data-card=fuel] .wb-card-head h2').trigger('dblclick')
+  await wrapper.get('[data-card=messages] .wb-card-head h2').trigger('dblclick')
+  expect(push).not.toHaveBeenCalled()
 })

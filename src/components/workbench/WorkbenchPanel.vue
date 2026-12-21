@@ -36,7 +36,8 @@
           <header class="wb-card-head">
             <span v-if="editing && !mobile" class="wb-drag-handle" aria-hidden="true">⠿</span>
             <AuthenticatedImage v-if="cardApp(card)?.iconType === 'UPLOAD' && cardApp(card)?.iconAttachmentId" :attachment-id="cardApp(card).iconAttachmentId" alt="" />
-            <AppIconImage v-else-if="cardApp(card)?.iconUrl" :src="cardApp(card).iconUrl" :chroma-key="cardApp(card).iconChromaKey" alt="" /><h2>{{ card.title }}</h2>
+            <AppIconImage v-else-if="cardApp(card)?.iconUrl" :src="cardApp(card).iconUrl" :chroma-key="cardApp(card).iconChromaKey" alt="" />
+            <h2 class="wb-card-title" :class="{'is-clickable': !editing && Boolean(cardRoute(card))}" :title="!editing && cardRoute(card) ? `双击进入${card.title}` : undefined" @dblclick="openCardApp(card)">{{ card.title }}</h2>
             <button v-if="!editing && mobile && card.mobileFolded" type="button" class="wb-fold" :aria-label="`${folded[card.id] ? '展开' : '收起'}${card.title}`" :aria-expanded="!folded[card.id]" @click="folded[card.id] = !folded[card.id]">{{ folded[card.id] ? '▸' : '▾' }}</button>
             <button v-if="!editing && types.some(type => type.typeCode === card.createType)" type="button" class="wb-card-create" @click="$emit('create', card.createType)">
               <span aria-hidden="true">＋</span> {{ card.createLabel }}
@@ -64,7 +65,7 @@
 </template>
 <script setup>
 import {computed, nextTick, reactive, ref, watch} from 'vue'
-import {onBeforeRouteLeave} from 'vue-router'
+import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {confirmDialog} from '@/components/systemDialog'
 import AppIconImage from '@/components/AppIconImage.vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
@@ -86,6 +87,7 @@ import {useWorkbenchLayout} from '@/composables/useWorkbenchLayout'
 import {consumption, money, percent} from '@/utils/workbenchData'
 const props = defineProps({loading: Boolean, source: String, featureCodes: {type: Array, default: () => []}, tools: {type: Array, default: () => []}, types: {type: Array, default: () => []}, displayName: String, dateText: String, now: Date, mobile: Boolean, refreshKey: Number})
 defineEmits(['create', 'retry-permissions', 'order', 'notice'])
+const router = useRouter()
 const components = {aiSubscriptions: AiSubscriptionsCard, todo: TodoCard, workLog: WorkLogCard, bills: BillsCard, health: HealthCard, fuel: FuelCard, knowledge: KnowledgeCard, messages: MessagesCard}
 const {draft, current, editing, dirty, busy: saving, waitingForSync, error: storageError, notice: syncNotice, conflict, useCloud, overwriteCloud, begin, cancel, reset, finish} = useWorkbenchLayout()
 onBeforeRouteLeave(() => !dirty.value || confirmDialog('放弃未保存的整理？', {confirmText: '放弃整理', cancelText: '继续整理'}))
@@ -192,6 +194,12 @@ function onCardKey(event, card) {
 }
 function openSearch() { window.dispatchEvent(new Event('gak:open-command')) }
 function cardApp(card) { return props.tools.find(tool => tool.featureCode === card.featureCode) }
+function cardRoute(card) { return card.route || cardApp(card)?.route || '' }
+function openCardApp(card) {
+  if (editing.value) return
+  const target = cardRoute(card)
+  if (target) router.push(target)
+}
 function foldedSummary(key) {
   const state = states[key]
   if (!state || state.status === 'loading') return '正在加载…'

@@ -2,14 +2,14 @@ import {readUserStorage, WORKBENCH_LAYOUT_KEY} from './workbenchStorage.js'
 
 export {WORKBENCH_LAYOUT_KEY}
 export const WORKBENCH_CARDS = [
-  {key: 'todo', title: '今日待办', featureCode: 'APP_TODO_LIST', createType: 'TODO_ITEM', createLabel: '新增待办'},
-  {key: 'workLog', title: '工作日志', featureCode: 'APP_WORK_LOG', createType: 'WORK_LOG', createLabel: '写今日日志'},
-  {key: 'bills', title: '本月账单', featureCode: 'APP_PERSONAL_BILLS', createType: 'PERSONAL_BILL', createLabel: '记一笔', mobileFolded: true},
-  {key: 'health', title: '健康', featureCode: 'APP_HEALTH_RECORD', createType: 'HEALTH_RECORD', createLabel: '记一条', mobileFolded: true},
-  {key: 'fuel', title: '油耗统计', featureCode: 'APP_FUEL_STATS', createType: 'FUEL_RECORD', createLabel: '新增加油记录', mobileFolded: true},
-  {key: 'knowledge', title: '经验库', featureCode: 'APP_KNOWLEDGE_BASE', createType: 'KNOWLEDGE_ENTRY', createLabel: '新增经验', mobileFolded: true},
-  {key: 'aiSubscriptions', title: '智订 · 套餐额度', featureCode: 'APP_AI_SUBSCRIPTION', createType: 'AI_SUBSCRIPTION', createLabel: '新增订阅'},
-  {key: 'messages', title: '我的消息'}
+  {key: 'todo', title: '今日待办', featureCode: 'APP_TODO_LIST', route: '/todo-list', createType: 'TODO_ITEM', createLabel: '新增待办'},
+  {key: 'workLog', title: '工作日志', featureCode: 'APP_WORK_LOG', route: '/work-log', createType: 'WORK_LOG', createLabel: '写今日日志'},
+  {key: 'bills', title: '本月账单', featureCode: 'APP_PERSONAL_BILLS', route: '/personal-bills', createType: 'PERSONAL_BILL', createLabel: '记一笔', mobileFolded: true},
+  {key: 'health', title: '健康', featureCode: 'APP_HEALTH_RECORD', route: '/health', createType: 'HEALTH_RECORD', createLabel: '记一条', mobileFolded: true},
+  {key: 'fuel', title: '油耗统计', featureCode: 'APP_FUEL_STATS', route: '/fuel-stats', createType: 'FUEL_RECORD', createLabel: '新增加油记录', mobileFolded: true},
+  {key: 'knowledge', title: '经验库', featureCode: 'APP_KNOWLEDGE_BASE', route: '/knowledge-base', createType: 'KNOWLEDGE_ENTRY', createLabel: '新增经验', mobileFolded: true},
+  {key: 'aiSubscriptions', title: '智订 · 套餐额度', featureCode: 'APP_AI_SUBSCRIPTION', route: '/ai-subscriptions?view=quota', createType: 'AI_SUBSCRIPTION', createLabel: '新增订阅'},
+  {key: 'messages', title: '我的消息', route: '/messages'}
 ]
 
 // 忽略旧版本未知键，新增卡片补在末尾，重复键只保留第一次。
