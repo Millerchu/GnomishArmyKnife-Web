@@ -325,15 +325,6 @@
   border-color: color-mix(in srgb, var(--theme-danger) 36%, var(--theme-border));
 }
 
-.confirm-copy {
-  margin: 0;
-}
-
-.confirm-copy {
-  margin-top: 10px;
-  color: var(--theme-text-muted);
-}
-
 .notice-close {
   border: none;
   min-width: 64px;

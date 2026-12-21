@@ -10,6 +10,7 @@ import {getMyAvatarAttachments, saveMyAvatarAttachments} from '@/api/attachment'
 import {dailyAiSyncCheck, getAiSyncJob} from '@/api/aiSync'
 import {checkReminders} from '@/api/aiIntegrations'
 import {aiPayload} from '@/api/aiSubscriptions'
+import {confirmDialog} from '@/components/systemDialog'
 
 const WEEK_LABELS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 function normalizeCurrentUser(source = {}) {
@@ -56,7 +57,6 @@ export default function useHomeShell() {
   const systemMenuRef = ref(null)
   const systemMenuToggleRef = ref(null)
   const easterEggClickCount = ref(0)
-  const logoutPending = ref(false)
   const refreshKey = ref(0)
   let lastAiCheck = 0
   let aiPollTimer
@@ -206,7 +206,6 @@ export default function useHomeShell() {
       clearTimeout(surfaceNoticeTimer)
       surfaceNoticeTimer = null
     }
-    logoutPending.value = false
     surfaceNotice.type = type
     surfaceNotice.title = title
     surfaceNotice.message = message
@@ -245,17 +244,14 @@ export default function useHomeShell() {
     router.push('/login')
   }
 
-  const requestLogout = () => {
-    logoutPending.value = true
-  }
-
-  const cancelLogoutRequest = () => {
-    logoutPending.value = false
-  }
-
-  const confirmLogout = () => {
-    logoutPending.value = false
-    logout()
+  const requestLogout = async () => {
+    const confirmed = await confirmDialog('退出后将返回登录页。', {
+      title: '退出登录？',
+      tone: 'danger',
+      icon: 'logout',
+      confirmText: '退出登录'
+    })
+    if (confirmed) await logout()
   }
 
   const goToStarInteractive = () => {
@@ -544,13 +540,10 @@ export default function useHomeShell() {
     applyVerifiedProfileEmail,
     passwordForm,
     surfaceNotice,
-    logoutPending,
     quickCreateTypes,
     handleQuickCreateSuccess,
     logout,
     requestLogout,
-    cancelLogoutRequest,
-    confirmLogout,
     clearSurfaceNotice,
     showSurfaceNotice,
     goToStarInteractive,

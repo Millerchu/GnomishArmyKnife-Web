@@ -55,6 +55,7 @@ export function confirmDialog(message, options = {}) {
       message: String(message ?? ''),
       title: options.title,
       tone: inferDialogTone(message, options.tone),
+      icon: options.icon,
       confirmText: options.confirmText || '确认',
       cancelText: options.cancelText || '取消',
       resolve

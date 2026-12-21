@@ -109,23 +109,6 @@
     </main>
 
     <MacDialog
-      v-model="logoutPending"
-      :confirm-on-dirty="false"
-      title="确认退出当前账号？"
-      subtitle="退出后会返回登录页，本地登录态会被清理。"
-      width="440px"
-      panel-class="home-logout-dialog"
-      mobile-presentation="sheet"
-      :close-disabled="false"
-      @cancel="cancelLogoutRequest"
-    >
-      <p class="confirm-copy">请确认是否退出当前账号。</p>
-      <template #footer>
-          <button type="button" class="action-btn" @click="confirmLogout">确认退出</button>
-      </template>
-    </MacDialog>
-
-    <MacDialog
       v-model="showUserDialog"
       :form-state="{profileDialogState, passwordForm, avatarIds: profileAvatarAttachments.map(item => item.id)}"
       :form-ready="!dialogLoading"

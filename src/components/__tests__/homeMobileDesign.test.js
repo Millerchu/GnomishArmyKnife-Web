@@ -41,7 +41,6 @@ test('系统菜单以 disclosure 分组从右上锚点过渡并暴露展开状�
 })
 
 test('主页相关弹窗声明移动呈现方式且快速新增控件对齐 720px', () => {
-  assert.match(homeSource, /panel-class="home-logout-dialog"\s+mobile-presentation="sheet"/)
   assert.match(homeSource, /panel-class="home-profile-dialog"\s+mobile-presentation="fullScreen"/)
   assert.match(quickCreateSource, /panel-class="quick-create-dialog"\s+mobile-presentation="fullScreen"/)
   assert.match(quickCreateSource, /@media \(max-width: 720px\)/)
