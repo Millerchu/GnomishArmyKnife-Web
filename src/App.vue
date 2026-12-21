@@ -9,17 +9,17 @@
     </div>
     <WorkbenchCommandHost/>
     <SystemDialogHost/>
-    <MessageHost v-if="$route.path !== '/home'"/>
+    <MessageHost v-if="$route.path !== '/home' && showFloatingMessageHost"/>
   </div>
 </template>
 
 <script>
-import {onMounted, ref} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import SystemDialogHost from './components/SystemDialogHost.vue'
 import MessageHost from './components/MessageHost.vue'
 import WorkbenchCommandHost from './components/workbench/WorkbenchCommandHost.vue'
 import {useWorkbenchAccess} from './composables/useWorkbenchAccess'
-import {useMessageSession} from './features/messages/useMessageSession'
+import {inlineMessageHostCount, useMessageSession} from './features/messages/useMessageSession'
 import {fetchBingWallpaper, normalizeWallpaperUrl} from './api/wallpaper'
 
 const FALLBACK_BACKGROUND = 'var(--theme-wallpaper-overlay), var(--theme-wallpaper-fallback)'
@@ -33,6 +33,7 @@ export default {
   setup() {
     useWorkbenchAccess(true)
     useMessageSession()
+    const showFloatingMessageHost = computed(() => inlineMessageHostCount.value === 0)
     const bgStyle = ref({
       background: FALLBACK_BACKGROUND,
       opacity: 1,
@@ -90,7 +91,7 @@ export default {
       loadWallpaper()
     })
 
-    return {bgStyle}
+    return {bgStyle, showFloatingMessageHost}
   }
 }
 </script>

@@ -32,18 +32,18 @@
   </div>
 </template>
 <script setup>
-import {computed, ref, watch, onMounted, onBeforeUnmount} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import {computed, getCurrentInstance, ref, watch, onMounted, onBeforeUnmount} from 'vue'
 import {readAuthState} from '../utils/authStorage'
 import {messageState as state, refreshMessages, readAllMessages, dismissMessageNotice, sourceLabel, formatMessageTime} from '../features/messages/state'
-defineProps({
+import {registerInlineMessageHost} from '../features/messages/useMessageSession'
+const props = defineProps({
   inline: {
     type: Boolean,
     default: false
   }
 })
-const route = useRoute()
-const router = useRouter()
+const instance = getCurrentInstance()
+const currentPath = computed(() => instance?.proxy?.$route?.path || '')
 const unreadRecent = computed(() => state.recent.filter(item => !item.readAt))
 const active = ref(false)
 const open = ref(false)
@@ -51,21 +51,29 @@ const busy = ref(false)
 const actionError = ref('')
 const host = ref(null)
 const bell = ref(null)
+let unregisterInlineHost = null
 // 会话的启停由根组件 useMessageSession 负责，这里只根据登录态决定是否展示。
 function syncAuth() {
   const auth = readAuthState()
-  active.value = Boolean(auth.token && auth.user && !['/login', '/register'].includes(route.path))
+  active.value = Boolean(auth.token && auth.user && !['/login', '/register'].includes(currentPath.value))
   if (!active.value) open.value = false
 }
 function closePanel() { open.value = false; bell.value?.focus() }
 function togglePanel() { open.value = !open.value; if (open.value) refreshMessages() }
 function outside(event) { if (!host.value?.contains(event.target)) open.value = false }
-function view(id) { open.value = false; router.push({path: '/messages', query: id ? {message: String(id)} : {}}) }
+function view(id) { open.value = false; instance?.proxy?.$router?.push({path: '/messages', query: id ? {message: String(id)} : {}}) }
 async function readAll() {
   busy.value = true; actionError.value = ''
   try { await readAllMessages() } catch { actionError.value = '标记失败，请重试' } finally { busy.value = false }
 }
-watch(() => route.path, syncAuth)
+watch(currentPath, syncAuth)
+watch(() => props.inline, (isInline) => {
+  if (isInline && !unregisterInlineHost) unregisterInlineHost = registerInlineMessageHost()
+  else if (!isInline && unregisterInlineHost) {
+    unregisterInlineHost()
+    unregisterInlineHost = null
+  }
+}, {immediate: true})
 onMounted(() => {
   syncAuth()
   window.addEventListener('gak:auth-changed', syncAuth)
@@ -73,6 +81,8 @@ onMounted(() => {
   document.addEventListener('pointerdown', outside)
 })
 onBeforeUnmount(() => {
+  unregisterInlineHost?.()
+  unregisterInlineHost = null
   window.removeEventListener('gak:auth-changed', syncAuth)
   window.removeEventListener('storage', syncAuth)
   document.removeEventListener('pointerdown', outside)
@@ -98,5 +108,5 @@ onBeforeUnmount(() => {
 .message-toast{position:absolute;top:58px;right:0;width:min(350px,calc(100vw - 24px));padding:18px 35px 12px 18px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-popover-surface);box-shadow:0 12px 40px #0003;backdrop-filter:blur(25px)}
 .message-toast.important{border-left:3px solid #e69b38}.message-toast strong{display:block;margin:8px 0;font-size:14px;overflow-wrap:anywhere}.message-toast small{color:var(--theme-text-muted)}.message-toast .message-toast-close{position:absolute;right:8px;top:5px;font-size:20px;color:var(--theme-text-muted)}
 .message-host button:disabled{opacity:.45;cursor:default}.message-host button:focus-visible{outline:2px solid var(--theme-accent);outline-offset:-2px}
-@media(max-width:720px){.message-host{right:12px;top:12px}.message-host.is-inline{right:auto;top:auto;flex-basis:var(--mobile-control-size)}.message-bell{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--theme-control-surface) 76%,transparent)}.message-popover{margin-top:8px}.message-host.is-inline .message-popover,.message-host.is-inline .message-toast{right:calc(0px - var(--mobile-control-size,44px) - var(--mobile-space-sm,8px));width:min(390px,calc(100vw - 40px));box-sizing:border-box}}
+@media(max-width:720px){.message-host{right:12px;top:12px}.message-host.is-inline{right:auto;top:auto;flex-basis:var(--mobile-control-size,44px)}.message-bell{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--theme-control-surface) 76%,transparent)}.message-popover{margin-top:8px}.message-host.is-inline .message-popover,.message-host.is-inline .message-toast{right:var(--message-popover-inline-right,0);width:min(390px,calc(100vw - 40px));box-sizing:border-box}}
 </style>

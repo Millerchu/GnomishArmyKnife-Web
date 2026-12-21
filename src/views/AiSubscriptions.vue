@@ -6,7 +6,10 @@
         <img src="/app-icons/app-ai-subscription.png" alt="" />
         <div><p class="eyebrow">AI SUBS</p><h1>智订</h1></div>
       </div>
-      <ThemeToggle />
+      <div class="subs-header-actions">
+        <ThemeToggle />
+        <MessageHost inline />
+      </div>
     </header>
     <p v-if="loading" role="status" class="notice">正在读取应用权限…</p>
     <section v-else-if="source === 'unavailable'" class="notice" role="alert"><h2>暂时无法读取应用权限</h2><button type="button" @click="reload">重新读取</button></section>
@@ -70,6 +73,7 @@ import {RouterLink, routeLocationKey} from 'vue-router'
 import {useWorkbenchAccess} from '@/composables/useWorkbenchAccess'
 import MacDialog from '@/components/MacDialog.vue'
 import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
+import MessageHost from '@/components/MessageHost.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import AiSubscriptionEditor from '@/components/ai-subscriptions/AiSubscriptionEditor.vue'
 import AiIntegrationsPanel from '@/components/ai-subscriptions/AiIntegrationsPanel.vue'
@@ -220,7 +224,8 @@ onBeforeUnmount(() => { generation++; summaryGeneration++ })
 <style scoped>
 .subs-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;box-sizing:border-box;max-width:1360px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 48px;color:var(--theme-text)}
 .back-link{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--theme-border);border-radius:14px;background:var(--theme-control-surface);color:var(--theme-text);text-decoration:none;font-size:21px}
-.subs-header{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding-inline-end:clamp(0px,calc(76px - clamp(16px,4vw,40px) - max(0px,(100vw - 1360px) / 2)),52px)}
+.subs-header{position:relative;z-index:20;display:flex;align-items:center;gap:16px;margin:0 0 20px}
+.subs-header-actions{display:inline-flex;align-items:center;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .brand img{width:56px;height:56px;object-fit:contain}
 .eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--theme-link);margin:0 0 10px}
@@ -255,7 +260,7 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .empty-line{padding:20px 0}
 .notice{padding:16px;border:1px solid var(--theme-border);border-radius:12px;font-size:14px}
 .subs-page button{font:inherit;cursor:pointer}
-.subs-page button:not(.view-nav button, .theme-toggle){padding:8px 13px;border:1px solid var(--theme-border);background:var(--theme-control-surface);border-radius:8px;color:var(--theme-text);font-size:13px}
+.subs-page button:not(.view-nav button, .theme-toggle, .message-host button){padding:8px 13px;border:1px solid var(--theme-border);background:var(--theme-control-surface);border-radius:8px;color:var(--theme-text);font-size:13px}
 .subs-page button:disabled{opacity:.55;cursor:wait}
 .subs-page label{display:flex;align-items:center;gap:8px;font-size:13px}
 .subs-page select,.subs-page input{font:inherit;padding:8px;border:1px solid var(--theme-border-strong);border-radius:7px;background:var(--theme-surface-muted);color:inherit;min-width:0;max-width:100%}
@@ -276,7 +281,9 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .record-value b{font-variant-numeric:tabular-nums}
 .payment-heading{margin-top:32px}.record-list li.target{box-shadow:inset 3px 0 0 var(--theme-accent);background:var(--theme-surface-muted)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding:16px 14px 32px}
-.subs-header{gap:8px;padding-inline-end:52px}
+.subs-header{gap:8px}
+.subs-header-actions{gap:8px}
+.subs-header-actions :deep(.theme-toggle){width:44px;height:44px;flex-basis:44px;border-radius:14px}
 .brand img{width:46px;height:46px}
 h1{font-size:23px}
 .workspace{padding:22px 16px}

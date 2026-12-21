@@ -23,12 +23,44 @@
               </button>
             </div>
           </div>
-          <strong class="headline-value"><FuelMetric :value="latestConsumptionRecord?.fuelConsumption" :unit="getFuelDisplay(latestConsumptionRecord?.fuelType).consumptionUnit" /></strong>
-          <p class="headline-meta">
-            {{ latestConsumptionRecord?.vehicleName || '暂无车辆' }}
-            <span v-if="latestConsumptionRecord?.fuelDate"> · {{ latestConsumptionRecord.fuelDate }}</span>
-            <span v-if="latestConsumptionRecord?.consumptionDistanceKm > 0"> · 周期里程 <FuelMetric :value="latestConsumptionRecord.consumptionDistanceKm" :precision="1" unit="km" /></span>
-          </p>
+
+          <div class="headline-main">
+            <div class="headline-metric-row">
+              <strong class="headline-value"><FuelMetric :value="latestConsumptionRecord?.fuelConsumption" :unit="getFuelDisplay(latestConsumptionRecord?.fuelType).consumptionUnit" /></strong>
+              <span
+                v-if="headlineConsumptionDelta"
+                class="headline-delta"
+                :class="headlineConsumptionDelta.tone"
+              >
+                {{ headlineConsumptionDelta.text }}
+              </span>
+            </div>
+            <p class="headline-meta">
+              {{ latestConsumptionRecord?.vehicleName || '暂无车辆' }}
+              <span v-if="latestConsumptionRecord?.fuelDate"> · {{ latestConsumptionRecord.fuelDate }}</span>
+              <span v-if="latestConsumptionRecord?.consumptionDistanceKm > 0"> · 周期里程 <FuelMetric :value="latestConsumptionRecord.consumptionDistanceKm" :precision="1" unit="km" /></span>
+            </p>
+          </div>
+
+          <div class="headline-actions">
+            <button
+              type="button"
+              class="headline-create-btn"
+              :disabled="loading || submitting"
+              @click="openCreateDialog"
+            >
+              <span class="headline-create-icon" aria-hidden="true">＋</span>
+              <span>新增{{ headlineEnergy.consumption }}</span>
+            </button>
+            <button
+              type="button"
+              class="headline-secondary-btn"
+              :disabled="submitting"
+              @click="openVehicleDialog"
+            >
+              车辆管理
+            </button>
+          </div>
         </div>
         <div class="headline-stats">
           <div class="headline-stat">
@@ -1036,6 +1068,21 @@ export default {
       if (!getVehicleEnergyType(activeConsumptionVehicleName.value)) return null
       return Number(activeVehicleStat.value?.averageConsumption ?? 0)
     })
+    const headlineConsumptionDelta = computed(() => {
+      const latest = Number(latestConsumptionRecord.value?.fuelConsumption)
+      const average = Number(activeVehicleAverageConsumption.value)
+      if (!Number.isFinite(latest) || latest <= 0 || !Number.isFinite(average) || average <= 0) {
+        return null
+      }
+      const diff = latest - average
+      const absText = Math.abs(diff).toFixed(2)
+      if (Math.abs(diff) < 0.005) {
+        return {tone: 'neutral', text: '与均值持平'}
+      }
+      return diff < 0
+        ? {tone: 'better', text: `低于均值 ${absText}`}
+        : {tone: 'higher', text: `高于均值 ${absText}`}
+    })
     const fuelPriceExtraItems = computed(() => ([
       {label: '数据来源', value: latestFuelPrices.dataSource || '等待查询'},
       {
@@ -1669,6 +1716,7 @@ export default {
       getFuelDisplay,
       aggregateEnergy,
       headlineEnergy,
+      headlineConsumptionDelta,
       getVehicleEnergyType,
       formatRecordConsumption,
       formatFuelTypeText,
@@ -1780,29 +1828,30 @@ export default {
 
 .headline-card {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.8fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.95fr);
   gap: 0;
   color: var(--theme-on-accent);
   background:
-    radial-gradient(circle at top right, rgba(96, 192, 255, 0.22), transparent 28%),
+    radial-gradient(circle at 82% 10%, rgba(96, 192, 255, 0.22), transparent 36%),
+    radial-gradient(circle at 12% 100%, rgba(39, 213, 164, 0.14), transparent 42%),
     linear-gradient(135deg, rgba(8, 29, 48, 0.96), rgba(14, 58, 87, 0.88));
 }
 
 .headline-copy,
 .headline-stats {
-  padding: 18px 20px;
+  padding: 20px 24px;
 }
 
 .headline-copy {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .headline-topline {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
@@ -1810,9 +1859,10 @@ export default {
 
 .headline-label {
   font-size: 12px;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(175, 224, 255, 0.8);
+  color: rgba(175, 224, 255, 0.85);
 }
 
 .headline-switches {
@@ -1826,10 +1876,10 @@ export default {
 .headline-switch-btn {
   min-height: 30px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.82);
   font-size: 12px;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -1842,35 +1892,141 @@ export default {
 }
 
 .headline-switch-btn.active {
-  border-color: rgba(123, 211, 255, 0.48);
-  background: linear-gradient(135deg, rgba(20, 150, 255, 0.26), rgba(39, 213, 164, 0.26));
+  border-color: rgba(123, 211, 255, 0.52);
+  background: linear-gradient(135deg, rgba(20, 150, 255, 0.3), rgba(39, 213, 164, 0.28));
   color: #f4fbff;
 }
 
+.headline-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.headline-metric-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
 .headline-value {
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1;
+  font-size: clamp(32px, 3.8vw, 44px);
+  line-height: 1.04;
   letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline-delta {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.headline-delta.better {
+  border-color: rgba(74, 222, 168, 0.42);
+  background: rgba(34, 197, 138, 0.18);
+  color: #86f3ca;
+}
+
+.headline-delta.higher {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
 }
 
 .headline-meta {
   margin: 0;
-  color: rgba(255, 255, 255, 0.76);
-  line-height: 1.6;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.5;
+}
+
+.headline-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.headline-create-btn,
+.headline-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  touch-action: manipulation;
+}
+
+.headline-create-btn {
+  border: 1px solid rgba(135, 214, 255, 0.55);
+  background: linear-gradient(135deg, #1ea7ff, #0b78f0);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(11, 120, 240, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.headline-create-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(11, 120, 240, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.headline-create-btn:active:not(:disabled),
+.headline-secondary-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.headline-create-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.headline-secondary-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.headline-secondary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.headline-create-btn:disabled,
+.headline-secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .headline-stats {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-content: center;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
 }
 
 .headline-stat {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
 }
@@ -1883,6 +2039,7 @@ export default {
 .headline-stat strong {
   font-size: 20px;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .fuel-layout {
@@ -3068,7 +3225,7 @@ export default {
   .headline-stats {
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3108,8 +3265,21 @@ export default {
   }
 
   .headline-copy {
-    min-height: 184px;
-    justify-content: flex-end;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .headline-actions {
+    width: 100%;
+  }
+
+  .headline-create-btn,
+  .headline-secondary-btn {
+    min-height: 42px;
+  }
+
+  .headline-create-btn {
+    flex: 1 1 auto;
   }
 
   .headline-label {

@@ -6,7 +6,7 @@ import {createMemoryHistory, createRouter, RouterView} from 'vue-router'
 vi.mock('../../api/messages', () => ({getMessageSummary: vi.fn(), consumeMessageStream: vi.fn(() => new Promise(() => {})), markAllMessagesRead: vi.fn()}))
 import {consumeMessageStream, getMessageSummary} from '../../api/messages'
 import {messageState, stopMessageSession} from '../../features/messages/state'
-import {useMessageSession} from '../../features/messages/useMessageSession'
+import {inlineMessageHostCount, useMessageSession} from '../../features/messages/useMessageSession'
 import MessageHost from '../MessageHost.vue'
 
 const Page = defineComponent({
@@ -76,5 +76,23 @@ describe('消息会话生命周期', () => {
     expect(consumeMessageStream).toHaveBeenCalledTimes(2)
     expect(consumeMessageStream.mock.calls[1][0].token).toBe('bob-token')
     wrapper.unmount()
+  })
+
+  it('挂载内联 MessageHost 时自动计数以隐藏全局悬浮铃铛，卸载后归零', async () => {
+    const router = createTestRouter()
+    await router.push('/home')
+    await router.isReady()
+    expect(inlineMessageHostCount.value).toBe(0)
+
+    const wrapper = mount(Root, {global: {plugins: [router]}})
+    await flushPromises()
+    expect(inlineMessageHostCount.value).toBe(1)
+
+    await router.push('/messages')
+    await flushPromises()
+    expect(inlineMessageHostCount.value).toBe(0)
+
+    wrapper.unmount()
+    expect(inlineMessageHostCount.value).toBe(0)
   })
 })

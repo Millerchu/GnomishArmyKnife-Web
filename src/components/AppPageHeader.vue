@@ -1,4 +1,5 @@
 <script setup>
+import MessageHost from './MessageHost.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 defineProps({
@@ -13,13 +14,18 @@ defineEmits(['back'])
     <button type="button" class="app-return" aria-label="返回工作台" title="返回工作台" @click="$emit('back')">←</button>
     <img v-if="icon" :src="icon" alt="" width="36" height="36" />
     <h1>{{ title }}</h1>
-    <ThemeToggle />
+    <div class="app-header-actions">
+      <ThemeToggle />
+      <MessageHost inline />
+    </div>
     <div v-if="$slots.default" class="app-summary"><slot /></div>
   </header>
 </template>
 
 <style scoped>
 .app-page-header {
+  position: relative;
+  z-index: 20;
   display: grid;
   grid-template-columns: auto auto 1fr auto;
   align-items: center;
@@ -35,6 +41,11 @@ defineEmits(['back'])
 }
 .app-page-header h1:first-of-type { grid-column-start: 2; }
 .app-page-header img + h1:first-of-type { grid-column-start: 3; }
+.app-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 .app-return {
   width: 44px;
   height: 44px;
@@ -53,17 +64,15 @@ defineEmits(['back'])
   font-size: 13px;
   color: var(--theme-text-muted);
 }
-/* 仅在页头右侧与固定定位的全局消息按钮可能重叠的视口宽度下预留间距，宽屏时与页面内容右边缘对齐。 */
-.app-page-header :deep(.theme-toggle) {
-  margin-inline-end: clamp(
-    0px,
-    calc(76px - var(--workbench-right, 28px) - max(0px, (100vw - var(--workbench-max-width, 1540px)) / 2)),
-    56px
-  );
-}
 @media (max-width: 720px) {
-  .app-page-header :deep(.theme-toggle) {
-    margin-inline-end: max(0px, calc(66px - var(--workbench-right, 16px)));
+  .app-header-actions {
+    gap: 8px;
+  }
+  .app-header-actions :deep(.theme-toggle) {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border-radius: 14px;
   }
 }
 </style>

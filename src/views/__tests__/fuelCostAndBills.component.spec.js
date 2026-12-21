@@ -137,6 +137,8 @@ describe('周期费用和来源账单', () => {
     expect(wrapper.find('.headline-stats').text()).toContain('¥0.00')
     expect(wrapper.findAll('.metric-unit').some(unit => unit.text() === '元/km')).toBe(true)
     expect(wrapper.find('tbody').text()).toContain('0.650元/km')
+    await wrapper.get('.headline-create-btn').trigger('click')
+    expect(wrapper.find('#fuel-record-dialog-form').exists()).toBe(true)
     wrapper.unmount()
   })
 

@@ -17,10 +17,12 @@ test('主页右上角在日期与系统菜单之间挂载主题切换按钮', ()
   assert.match(homeSource, /import ThemeToggle from '@\/components\/ThemeToggle\.vue'/)
 })
 
-test('AppPageHeader 根据视口宽度动态预留全局消息按钮空间，且业务页面不重复硬编码 48px 偏移', () => {
+test('AppPageHeader 将主题切换与内联消息按钮并排放在页头右侧，且业务页面不重复硬编码 48px 偏移', () => {
   const headerSource = readFileSync(new URL('../AppPageHeader.vue', import.meta.url), 'utf8')
-  assert.match(headerSource, /\.app-page-header\s*:deep\(\.theme-toggle\)\s*\{[\s\S]*margin-inline-end:\s*clamp\(/)
-  assert.match(headerSource, /@media\s*\(max-width:\s*720px\)\s*\{[\s\S]*\.app-page-header\s*:deep\(\.theme-toggle\)/)
+  assert.match(headerSource, /<div class="app-header-actions">[\s\S]*<ThemeToggle\s*\/>[\s\S]*<MessageHost\s+inline\s*\/>[\s\S]*<\/div>/)
+
+  const appSource = readFileSync(new URL('../../App.vue', import.meta.url), 'utf8')
+  assert.match(appSource, /showFloatingMessageHost/)
 
   const checkedFiles = [
     '../../views/FuelStats.vue',

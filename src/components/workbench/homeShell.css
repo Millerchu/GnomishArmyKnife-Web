@@ -531,6 +531,7 @@
     flex-wrap: nowrap;
     gap: var(--mobile-space-sm);
     justify-content: flex-end;
+    --message-popover-inline-right: calc(0px - var(--mobile-control-size, 44px) - var(--mobile-space-sm, 8px));
   }
 
   .welcome-label,
