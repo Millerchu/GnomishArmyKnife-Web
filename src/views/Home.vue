@@ -98,7 +98,6 @@
         </div>
       </div>
 
-      <div v-if="surfaceNotice.message" class="surface-notice" :class="surfaceNotice.type" role="status"><div><strong>{{ surfaceNotice.title }}</strong><p>{{ surfaceNotice.message }}</p></div><button type="button" class="notice-close" @click="clearSurfaceNotice">收起提示</button></div>
       <WorkbenchPanel :loading="appPermissionLoading" :source="appPermissionSource" :feature-codes="accessibleFeatureCodes" :tools="tools" :types="quickCreateTypes" :display-name="user.displayName || user.username || '用户'" :date-text="currentDateText" :now="currentTime" :mobile="isMobileViewport" :refresh-key="refreshKey" @create="openQuickCreate" @retry-permissions="access.reload" @order="access.setOrder" @notice="showSurfaceNotice" />
       <RequirementBoard ref="requirementBoard" :current-user="user" @notice="showSurfaceNotice" />
       <nav class="mobile-workbench-bar" aria-label="工作台操作">
@@ -107,6 +106,18 @@
         <button type="button" @click="requirementBoard?.togglePanel()">▤ 看板</button>
       </nav>
     </main>
+
+    <Teleport to="body">
+      <div v-if="surfaceNotice.message" class="surface-notice" :class="surfaceNotice.type">
+        <div class="surface-notice-copy" role="status">
+          <strong>{{ surfaceNotice.title }}</strong>
+          <p>{{ surfaceNotice.message }}</p>
+        </div>
+        <button type="button" class="notice-close" aria-label="关闭提示" @click="clearSurfaceNotice">
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    </Teleport>
 
     <MacDialog
       v-model="showUserDialog"
