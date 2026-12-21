@@ -377,5 +377,4 @@ onMounted(async () => { try { await loadDictionaries(); resetBillForm(); await l
 @media(min-width:521px) and (max-width:900px){.detail-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .ledger-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-.app-page-header :deep(.theme-toggle) { margin-inline-end: 48px; }
 </style>

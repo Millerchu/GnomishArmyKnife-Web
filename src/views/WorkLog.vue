@@ -5383,8 +5383,6 @@ export default {
 
 .work-item-person-day { width: 80px; min-width: 0; }
 
-/* 为页面右上角的全局消息按钮留出空间。 */
-.app-page-header :deep(.theme-toggle) { margin-inline-end: 48px; }
 @media (max-width: 720px) {
   .work-log-page { padding-block-start: max(12px, env(safe-area-inset-top)); }
 }

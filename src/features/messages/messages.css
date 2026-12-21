@@ -1,5 +1,4 @@
 .messages-page{height:100%;overflow:auto;padding-block:24px 60px;color:var(--theme-text)}
-.messages-page .theme-toggle{margin-inline-end:48px}
 .messages-page a{color:var(--theme-accent)}
 .messages-views{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .messages-page :focus-visible{outline:2px solid var(--theme-focus-ring);outline-offset:2px}

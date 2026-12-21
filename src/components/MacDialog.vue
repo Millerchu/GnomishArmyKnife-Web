@@ -726,6 +726,7 @@ export default {
 .mac-dialog-panel {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   width: min(100%, 720px);
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
@@ -836,6 +837,23 @@ export default {
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@container (max-width: 560px) {
+  .mac-dialog-head {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+    padding: 10px 16px 14px;
+  }
+
+  .mac-dialog-title-block {
+    grid-column: 1 / -1;
+    padding-inline: 8px;
+  }
+
+  .mac-dialog-subtitle {
+    white-space: normal;
+  }
 }
 
 .mac-dialog-body {
@@ -1194,14 +1212,6 @@ export default {
     padding: 11px 12px 10px;
   }
 
-  .mobile-presentation-window .mac-dialog-head {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .mobile-presentation-window .mac-dialog-title-block {
-    text-align: start;
-  }
-
   .mac-dialog-body {
     flex: 1 1 0;
     height: 0;
@@ -1295,6 +1305,8 @@ export default {
     position: sticky;
     top: 0;
     z-index: 3;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    row-gap: 0;
     min-height: 64px;
     padding: 10px 12px;
     background: color-mix(in srgb, var(--theme-surface-raised) 88%, transparent);
@@ -1303,6 +1315,14 @@ export default {
       0 10px 28px color-mix(in srgb, var(--theme-scrim) 22%, transparent);
     backdrop-filter: blur(28px) saturate(145%);
     -webkit-backdrop-filter: blur(28px) saturate(145%);
+  }
+
+  .mac-dialog-panel:is(
+    .mobile-presentation-sheet,
+    .mobile-presentation-full-screen
+  ) .mac-dialog-title-block {
+    grid-column: 2;
+    padding-inline: 0;
   }
 
   .mac-dialog-panel:is(

@@ -145,7 +145,6 @@ onBeforeUnmount(() => { listSequence++ })
 
 <style scoped>
 .system-log-page { height: 100%; overflow: auto; padding-block: 24px 40px; }
-.system-log-page :deep(.theme-toggle) { margin-inline-end: 48px; }
 .system-log-filters { padding: 20px; margin-bottom: 20px; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--theme-surface-raised); }
 fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0 0 16px; font-weight: 650; }

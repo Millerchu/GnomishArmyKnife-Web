@@ -151,3 +151,20 @@ test('MacWindowControls draws glyphs from the exact center instead of a font bas
   assert.match(glyphStrokeRule, /\binline-size:\s*55%\s*;/)
   assert.match(glyphStrokeRule, /\bblock-size:\s*0\.125rem\s*;/)
 })
+
+test('MacDialog stacks title below window controls on narrow panels so titles stay centered', () => {
+  const dialogSource = readFileSync(
+    new URL('../MacDialog.vue', import.meta.url),
+    'utf8'
+  )
+
+  assert.match(dialogSource, /\.mac-dialog-panel\s*\{[\s\S]*container-type:\s*inline-size\s*;/)
+  assert.match(
+    dialogSource,
+    /@container\s*\(max-width:\s*560px\)\s*\{[\s\S]*\.mac-dialog-head\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;[\s\S]*\.mac-dialog-title-block\s*\{[\s\S]*grid-column:\s*1\s*\/\s*-1\s*;/
+  )
+  assert.match(
+    dialogSource,
+    /\.mac-dialog-panel:is\(\s*\.mobile-presentation-sheet,\s*\.mobile-presentation-full-screen\s*\)\s*\.mac-dialog-head\s*\{[\s\S]*grid-template-columns:\s*2\.75rem\s+minmax\(0,\s*1fr\)\s+2\.75rem\s*;/
+  )
+})

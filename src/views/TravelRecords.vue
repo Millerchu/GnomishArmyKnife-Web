@@ -1085,6 +1085,5 @@ small {
   }
 }
 
-.app-page-header :deep(.theme-toggle) { margin-inline-end: 48px; }
 .record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>

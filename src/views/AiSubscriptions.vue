@@ -220,7 +220,7 @@ onBeforeUnmount(() => { generation++; summaryGeneration++ })
 <style scoped>
 .subs-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;box-sizing:border-box;max-width:1360px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 48px;color:var(--theme-text)}
 .back-link{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--theme-border);border-radius:14px;background:var(--theme-control-surface);color:var(--theme-text);text-decoration:none;font-size:21px}
-.subs-header{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding-inline-end:52px}
+.subs-header{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding-inline-end:clamp(0px,calc(76px - clamp(16px,4vw,40px) - max(0px,(100vw - 1360px) / 2)),52px)}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .brand img{width:56px;height:56px;object-fit:contain}
 .eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--theme-link);margin:0 0 10px}
@@ -276,7 +276,7 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .record-value b{font-variant-numeric:tabular-nums}
 .payment-heading{margin-top:32px}.record-list li.target{box-shadow:inset 3px 0 0 var(--theme-accent);background:var(--theme-surface-muted)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding:16px 14px 32px}
-.subs-header{gap:8px}
+.subs-header{gap:8px;padding-inline-end:52px}
 .brand img{width:46px;height:46px}
 h1{font-size:23px}
 .workspace{padding:22px 16px}

@@ -2384,6 +2384,4 @@ export default {
     transition: none;
   }
 }
-
-.app-page-header :deep(.theme-toggle) { margin-inline-end: 48px; }
 </style>
