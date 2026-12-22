@@ -1,5 +1,5 @@
 <template>
-  <section class="attachment-manager">
+  <section class="attachment-manager" @paste="handlePaste">
     <div class="attachment-manager-head">
       <div>
         <strong>{{ title }}</strong>
@@ -55,6 +55,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue'
 import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import {deleteAttachment, uploadAttachment} from '@/api/attachment'
+import {extractClipboardImageFiles, hasClipboardPlainText, matchesAccept} from '@/utils/clipboardFiles'
 
 function unwrapData(response) {
   return response?.data?.data ?? response?.data
@@ -73,7 +74,7 @@ export default {
     hint: {type: String, default: ''}
   },
   emits: ['update:modelValue', 'uploading'],
-  setup(props, {emit}) {
+  setup(props, {emit, expose}) {
     const uploading = ref(false)
     const progress = ref(0)
     const errorMessage = ref('')
@@ -85,7 +86,7 @@ export default {
 
     const update = (items) => emit('update:modelValue', items.map((item, index) => ({...item, sortNo: index})))
 
-    const uploadFiles = async (files) => {
+    const uploadFiles = async (files, noticeMessage = '') => {
       if (editingLocked.value || !files.length) return
       uploading.value = true
       emit('uploading', true)
@@ -110,17 +111,51 @@ export default {
       }
       if (uploaded.length) update([...props.modelValue, ...uploaded])
       failedFiles.value = failed
-      errorMessage.value = failed.length ? '部分文件上传失败，可保留成功项并重试失败项' : ''
+      errorMessage.value = failed.length
+        ? '部分文件上传失败，可保留成功项并重试失败项'
+        : noticeMessage
       uploading.value = false
       emit('uploading', false)
       progress.value = 0
     }
 
-    const handleFiles = async (event) => {
+    const addFiles = async (rawFiles) => {
+      const incoming = Array.from(rawFiles || []).filter(Boolean)
+      if (!incoming.length || editingLocked.value) return false
+      const accepted = incoming.filter((file) => matchesAccept(file, props.accept))
+      const rejectedCount = incoming.length - accepted.length
+      if (!accepted.length) {
+        errorMessage.value = '暂不支持该文件格式'
+        return false
+      }
       const remaining = props.maxCount - props.modelValue.length
-      const files = Array.from(event.target.files || []).slice(0, remaining)
+      if (remaining <= 0) {
+        errorMessage.value = `最多只能上传 ${props.maxCount} 个文件`
+        return false
+      }
+      const selected = accepted.slice(0, remaining)
+      const notices = []
+      if (rejectedCount) notices.push(`已跳过 ${rejectedCount} 个不支持格式的文件`)
+      if (accepted.length > remaining) notices.push(`最多只能上传 ${props.maxCount} 个文件，已自动截取前 ${remaining} 个`)
+      await uploadFiles(selected, notices.join('；'))
+      return true
+    }
+
+    const handleFiles = async (event) => {
+      const files = Array.from(event.target.files || [])
       event.target.value = ''
-      await uploadFiles(files)
+      await addFiles(files)
+    }
+
+    const handlePaste = async (event) => {
+      const images = extractClipboardImageFiles(event?.clipboardData)
+      if (!images.length) return false
+      if (!hasClipboardPlainText(event?.clipboardData)) {
+        event.preventDefault()
+      }
+      if (editingLocked.value) return true
+      await addFiles(images)
+      return true
     }
 
     const retryFailed = async () => {
@@ -164,9 +199,11 @@ export default {
     }
     const fileBadge = (item) => `${item.originalFileName || ''}`.split('.').pop()?.slice(0, 4).toUpperCase() || 'FILE'
 
+    expose({addFiles, handlePaste})
+
     return {
       uploading, progress, errorMessage, failedFiles, draggingIndex, editingLocked,
-      handleFiles, retryFailed, remove, move, startDrag, dropAt, formatSize, fileBadge
+      addFiles, handleFiles, handlePaste, retryFailed, remove, move, startDrag, dropAt, formatSize, fileBadge
     }
   }
 }

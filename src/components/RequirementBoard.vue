@@ -236,10 +236,17 @@
         </label>
         <label>
           <span>详细描述 <em>可选</em></span>
-          <textarea v-model.trim="createForm.description" maxlength="2000" rows="5" placeholder="补充使用场景、当前问题或期待结果"></textarea>
+          <textarea
+            v-model.trim="createForm.description"
+            maxlength="2000"
+            rows="5"
+            :placeholder="maxScreenshotCount ? '补充使用场景、当前问题或期待结果（支持直接粘贴截图）' : '补充使用场景、当前问题或期待结果'"
+            @paste="handleCreateDescriptionPaste"
+          ></textarea>
         </label>
         <AttachmentManager
           v-if="maxScreenshotCount"
+          ref="createAttachmentManager"
           v-model="createForm.attachments"
           title="截图"
           :max-count="maxScreenshotCount"
@@ -314,10 +321,17 @@
           </label>
           <label>
             <span>详细描述 <em>可选</em></span>
-            <textarea v-model.trim="requirementForm.description" maxlength="2000" rows="5"></textarea>
+            <textarea
+              v-model.trim="requirementForm.description"
+              maxlength="2000"
+              rows="5"
+              :placeholder="editScreenshotsAvailable ? '补充使用场景、当前问题或期待结果（支持直接粘贴截图）' : '补充使用场景、当前问题或期待结果'"
+              @paste="handleEditDescriptionPaste"
+            ></textarea>
           </label>
           <AttachmentManager
             v-if="editScreenshotsAvailable"
+            ref="editAttachmentManager"
             v-model="requirementForm.attachments"
             title="截图"
             :max-count="maxScreenshotCount"
@@ -477,6 +491,7 @@ export default {
     const formSubmitting = ref(false)
     const createForm = reactive(buildRequirementForm())
     const createUploading = ref(false)
+    const createAttachmentManager = ref(null)
     const showDetailDialog = ref(false)
     const detailLoading = ref(false)
     const detailSubmitting = ref(false)
@@ -484,10 +499,11 @@ export default {
     const detailEditing = ref(false)
     const requirementForm = reactive(buildRequirementForm())
     const editUploading = ref(false)
+    const editAttachmentManager = ref(null)
     const maxScreenshotCount = ref(0)
     const editScreenshotsAvailable = computed(() => maxScreenshotCount.value > 0
       && Array.isArray(detailRequirement.value?.attachments))
-    const screenshotHint = computed(() => `所有登录用户均可查看。最多 ${maxScreenshotCount.value} 张，每张不超过 10 MB，支持 JPG、PNG、WebP、GIF。`)
+    const screenshotHint = computed(() => `所有登录用户均可查看。最多 ${maxScreenshotCount.value} 张，每张不超过 10 MB，支持 JPG、PNG、WebP、GIF，支持在详细描述中直接粘贴截图。`)
     const progressForm = reactive(buildProgressForm())
     const contentBaseline = ref('')
     // 只比较待提交字段，加载和查看/编辑模式切换不属于修改。
@@ -514,6 +530,16 @@ export default {
     const isCurrentUserAdmin = computed(() => `${props.currentUser?.roleCode || props.currentUser?.role || ''}`.toUpperCase() === 'ADMIN')
     const canEditDetail = computed(() => detailRequirement.value && `${detailRequirement.value.creatorUserId}` === currentUserId.value)
     const canDeleteDetail = computed(() => canEditDetail.value || isCurrentUserAdmin.value)
+
+    const handleCreateDescriptionPaste = (event) => {
+      if (!maxScreenshotCount.value) return
+      createAttachmentManager.value?.handlePaste(event)
+    }
+
+    const handleEditDescriptionPaste = (event) => {
+      if (!editScreenshotsAvailable.value) return
+      editAttachmentManager.value?.handlePaste(event)
+    }
 
     const discardPendingScreenshots = (form) => {
       const pending = form.attachments.filter((attachment) => attachment._pending)
@@ -913,11 +939,15 @@ export default {
       formSubmitting,
       createForm,
       createUploading,
+      createAttachmentManager,
+      handleCreateDescriptionPaste,
       showDetailDialog,
       detailLoading,
       detailSubmitting,
       detailRequirement,
       detailEditing,
+      editAttachmentManager,
+      handleEditDescriptionPaste,
       detailDirty,
       requirementForm,
       editUploading,

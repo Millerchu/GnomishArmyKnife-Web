@@ -501,4 +501,117 @@ describe('RequirementBoard', () => {
     })
     expect(wrapper.emitted('notice')?.[0]).toEqual(['success', '进度已同步', '需求已更新为“进行中”。'])
   })
+
+  it('uploads a pasted screenshot from the create description textarea and submits it as an attachment', async () => {
+    let finishUpload
+    uploadAttachment.mockImplementationOnce(() => new Promise(resolve => { finishUpload = resolve }))
+    createRequirementItem.mockResolvedValue(buildResponse({id: '103', attachments: [screenshot]}))
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+    await wrapper.findAll('#requirement-form select')[1].setValue('APP_TODO_LIST')
+    await wrapper.get('#requirement-form input[type="text"], #requirement-form input:not([type])').setValue('粘贴截图发布')
+
+    const pastedImage = new File(['png-bytes'], 'image.png', {type: 'image/png'})
+    const textarea = wrapper.get('#requirement-form textarea')
+    const pasteEvent = new Event('paste', {bubbles: true, cancelable: true})
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: {
+        items: [{kind: 'file', type: 'image/png', getAsFile: () => pastedImage}],
+        files: [pastedImage],
+        getData: () => ''
+      }
+    })
+    textarea.element.dispatchEvent(pasteEvent)
+    await flushPromises()
+
+    expect(pasteEvent.defaultPrevented).toBe(true)
+    expect(wrapper.get('[form="requirement-form"]').element.disabled).toBe(true)
+    expect(uploadAttachment).toHaveBeenCalledTimes(1)
+    expect(uploadAttachment.mock.calls[0][0].name).toMatch(/^pasted-image-\d{8}-\d{6}\.png$/)
+    expect(uploadAttachment.mock.calls[0][1]).toBe('IMAGE')
+
+    finishUpload(buildResponse(screenshot))
+    await flushPromises()
+    await wrapper.get('#requirement-form').trigger('submit')
+    await flushPromises()
+
+    expect(createRequirementItem).toHaveBeenCalledWith(expect.objectContaining({
+      title: '粘贴截图发布',
+      attachmentIds: [screenshot.id]
+    }))
+    wrapper.unmount()
+  })
+
+  it('keeps plain text paste intact and rejects unsupported pasted image formats', async () => {
+    const wrapper = await mountBoard()
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.notice-primary-button').trigger('click')
+    const textarea = wrapper.get('#requirement-form textarea')
+
+    const textPaste = new Event('paste', {bubbles: true, cancelable: true})
+    Object.defineProperty(textPaste, 'clipboardData', {
+      value: {
+        items: [{kind: 'string', type: 'text/plain', getAsFile: () => null}],
+        files: [],
+        getData: (type) => (type === 'text/plain' ? '普通文本描述' : '')
+      }
+    })
+    textarea.element.dispatchEvent(textPaste)
+    await flushPromises()
+    expect(textPaste.defaultPrevented).toBe(false)
+    expect(uploadAttachment).not.toHaveBeenCalled()
+
+    const bmpFile = new File(['bmp'], 'bad.bmp', {type: 'image/bmp'})
+    const bmpPaste = new Event('paste', {bubbles: true, cancelable: true})
+    Object.defineProperty(bmpPaste, 'clipboardData', {
+      value: {
+        items: [{kind: 'file', type: 'image/bmp', getAsFile: () => bmpFile}],
+        files: [bmpFile],
+        getData: () => ''
+      }
+    })
+    textarea.element.dispatchEvent(bmpPaste)
+    await flushPromises()
+    expect(bmpPaste.defaultPrevented).toBe(true)
+    expect(uploadAttachment).not.toHaveBeenCalled()
+    expect(wrapper.get('#requirement-form .attachment-error').text()).toContain('暂不支持该文件格式')
+    wrapper.unmount()
+  })
+
+  it('uploads a pasted screenshot from the edit description textarea and saves merged attachment IDs', async () => {
+    const pastedScreenshot = {...screenshot, id: '9223372036854775809', originalFileName: 'pasted.png'}
+    const item = {...buildBoardPayload().list[0], progressLogs: [], attachments: [screenshot]}
+    getRequirementItemDetail.mockResolvedValue(buildResponse(item))
+    uploadAttachment.mockResolvedValueOnce(buildResponse(pastedScreenshot))
+    updateRequirementItem.mockResolvedValue(buildResponse({...item, version: 2, attachments: [screenshot, pastedScreenshot]}))
+
+    const wrapper = await mountBoard(false, 'USER')
+    await wrapper.get('.board-trigger').trigger('click')
+    await wrapper.get('.requirement-card').trigger('click')
+    await flushPromises()
+    await wrapper.get('.notice-plain-button').trigger('click')
+
+    const pastedImage = new File(['png-bytes'], 'image.png', {type: 'image/png'})
+    const pasteEvent = new Event('paste', {bubbles: true, cancelable: true})
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: {
+        items: [{kind: 'file', type: 'image/png', getAsFile: () => pastedImage}],
+        files: [pastedImage],
+        getData: () => ''
+      }
+    })
+    wrapper.get('#requirement-edit-form textarea').element.dispatchEvent(pasteEvent)
+    await flushPromises()
+
+    expect(uploadAttachment).toHaveBeenCalledTimes(1)
+    await wrapper.get('#requirement-edit-form').trigger('submit')
+    await flushPromises()
+
+    expect(updateRequirementItem).toHaveBeenCalledWith('100', expect.objectContaining({
+      version: 1,
+      attachmentIds: [screenshot.id, pastedScreenshot.id]
+    }))
+    wrapper.unmount()
+  })
 })
