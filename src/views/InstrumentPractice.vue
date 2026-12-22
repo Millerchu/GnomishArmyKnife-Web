@@ -74,16 +74,19 @@
         </button>
       </nav>
 
-      <div class="audio-status" :class="`status-${audio.status.value}`" role="status" aria-live="polite">
-        <span class="status-indicator" aria-hidden="true"/>
-        <span>{{ audioStatusLabel }}</span>
-        <button
-          v-if="canRetryAudio"
-          type="button"
-          @click="retryAudio"
-        >
-          重试
-        </button>
+      <div class="header-trailing">
+        <div class="audio-status" :class="`status-${audio.status.value}`" role="status" aria-live="polite">
+          <span class="status-indicator" aria-hidden="true"/>
+          <span>{{ audioStatusLabel }}</span>
+          <button
+            v-if="canRetryAudio"
+            type="button"
+            @click="retryAudio"
+          >
+            重试
+          </button>
+        </div>
+        <MessageHost inline />
       </div>
     </header>
 
@@ -512,6 +515,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} fr
 import {useRouter} from 'vue-router'
 
 import MacDialog from '@/components/MacDialog.vue'
+import MessageHost from '@/components/MessageHost.vue'
 import {confirmDialog} from '@/components/systemDialog.js'
 import {
   createInstrumentPracticeTake,
@@ -1222,7 +1226,7 @@ button {
 
 .practice-header {
   position: relative;
-  z-index: 10;
+  z-index: 20;
   display: grid;
   grid-template-columns: minmax(8rem, 1fr) auto minmax(8rem, 1fr);
   align-items: center;
@@ -1506,8 +1510,17 @@ button {
   opacity: 0.46;
 }
 
-.audio-status {
+.header-trailing {
   justify-self: end;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.audio-status {
+  min-width: 0;
   min-height: 2.35rem;
   display: flex;
   align-items: center;
@@ -2305,8 +2318,12 @@ button {
     padding-inline: 0.3rem;
   }
 
+  .header-trailing {
+    gap: 0.45rem;
+  }
+
   .audio-status {
-    max-width: 8.7rem;
+    max-width: 7.5rem;
   }
 
   .practice-toolbar {
@@ -2342,7 +2359,7 @@ button {
     inset: 0 0 auto;
     grid-template-columns: minmax(8rem, 1fr) auto minmax(4rem, 1fr);
     padding-top: max(0.45rem, env(safe-area-inset-top));
-    padding-right: max(5.6rem, calc(env(safe-area-inset-right) + 5rem));
+    padding-right: max(6.8rem, calc(env(safe-area-inset-right) + 6.2rem));
     padding-bottom: 0.45rem;
     transition:
       transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -2427,7 +2444,7 @@ button {
 
   .landscape-chrome-toggle {
     position: absolute;
-    z-index: 18;
+    z-index: 24;
     top: max(0.48rem, env(safe-area-inset-top));
     right: max(0.65rem, env(safe-area-inset-right));
     min-height: 2.45rem;

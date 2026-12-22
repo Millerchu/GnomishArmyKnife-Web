@@ -4,6 +4,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {MAX_PERSISTED_TAKES_PER_INSTRUMENT} from '@/features/instrument-practice/audio/sessionRecorder.js'
+import {inlineMessageHostCount} from '@/features/messages/useMessageSession.js'
 import InstrumentPractice from '../InstrumentPractice.vue'
 import {createInstrumentPracticeTake, deleteInstrumentPracticeScore, deleteInstrumentPracticeTake, getInstrumentPracticeTake, listInstrumentPracticeScores, saveInstrumentPracticeScore} from '@/api/instrumentPractice.js'
 import {__instrumentPracticeMocks} from '@/features/instrument-practice/composables/index.js'
@@ -623,5 +624,17 @@ describe('练习片段持久化', () => {
     await flushPromises()
     expect(routerPush).toHaveBeenCalledWith('/home')
     wrapper.unmount()
+  })
+
+  it('在页头右侧内联挂载消息按钮并隐藏全局悬浮铃铛，避免与音频状态重叠', async () => {
+    expect(inlineMessageHostCount.value).toBe(0)
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(wrapper.find('.practice-header .header-trailing .audio-status').exists()).toBe(true)
+    expect(inlineMessageHostCount.value).toBe(1)
+
+    wrapper.unmount()
+    expect(inlineMessageHostCount.value).toBe(0)
   })
 })
