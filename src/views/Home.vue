@@ -98,7 +98,6 @@
         </div>
       </div>
 
-      <div v-if="surfaceNotice.message" class="surface-notice" :class="surfaceNotice.type" role="status"><div><strong>{{ surfaceNotice.title }}</strong><p>{{ surfaceNotice.message }}</p></div><button type="button" class="notice-close" @click="clearSurfaceNotice">收起提示</button></div>
       <WorkbenchPanel :loading="appPermissionLoading" :source="appPermissionSource" :feature-codes="accessibleFeatureCodes" :tools="tools" :types="quickCreateTypes" :display-name="user.displayName || user.username || '用户'" :date-text="currentDateText" :now="currentTime" :mobile="isMobileViewport" :refresh-key="refreshKey" @create="openQuickCreate" @retry-permissions="access.reload" @order="access.setOrder" @notice="showSurfaceNotice" />
       <RequirementBoard ref="requirementBoard" :current-user="user" @notice="showSurfaceNotice" />
       <nav class="mobile-workbench-bar" aria-label="工作台操作">
@@ -108,22 +107,17 @@
       </nav>
     </main>
 
-    <MacDialog
-      v-model="logoutPending"
-      :confirm-on-dirty="false"
-      title="确认退出当前账号？"
-      subtitle="退出后会返回登录页，本地登录态会被清理。"
-      width="440px"
-      panel-class="home-logout-dialog"
-      mobile-presentation="sheet"
-      :close-disabled="false"
-      @cancel="cancelLogoutRequest"
-    >
-      <p class="confirm-copy">请确认是否退出当前账号。</p>
-      <template #footer>
-          <button type="button" class="action-btn" @click="confirmLogout">确认退出</button>
-      </template>
-    </MacDialog>
+    <Teleport to="body">
+      <div v-if="surfaceNotice.message" class="surface-notice" :class="surfaceNotice.type">
+        <div class="surface-notice-copy" role="status">
+          <strong>{{ surfaceNotice.title }}</strong>
+          <p>{{ surfaceNotice.message }}</p>
+        </div>
+        <button type="button" class="notice-close" aria-label="关闭提示" @click="clearSurfaceNotice">
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    </Teleport>
 
     <MacDialog
       v-model="showUserDialog"

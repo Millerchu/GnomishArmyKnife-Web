@@ -7,8 +7,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import Home from '../Home.vue'
 import {getCurrentUserAccessibleApps} from '@/api/permission'
 import {getMyAvatarAttachments, saveMyAvatarAttachments} from '@/api/attachment'
-import {getMyProfileApi, getRecoveryBindingsApi, sendRecoveryBindingCodeApi, updateMyProfileApi, verifyRecoveryBindingApi} from '@/api/auth'
+import {getMyProfileApi, getRecoveryBindingsApi, logoutApi, sendRecoveryBindingCodeApi, updateMyProfileApi, verifyRecoveryBindingApi} from '@/api/auth'
 import {getWeeklyBrief} from '@/api/workLog'
+import SystemDialogHost from '@/components/SystemDialogHost.vue'
 import WorkLogCard from '@/components/workbench/WorkLogCard.vue'
 import {useWorkbenchAccess} from '@/composables/useWorkbenchAccess'
 
@@ -140,6 +141,36 @@ afterEach(() => {
 })
 
 describe('Home mobile behavior', () => {
+  it('退出确认默认聚焦取消，取消后回到系统菜单，确认后注销会话', async () => {
+    logoutApi.mockResolvedValue(buildApiResponse(null))
+    const host = mount(SystemDialogHost, {attachTo: document.body})
+    mountedWrappers.push(host)
+    const wrapper = await mountHome()
+    const menu = wrapper.get('.system-menu-toggle')
+    const openLogout = async () => {
+      await menu.trigger('click')
+      await wrapper.get('.system-dropdown-item.danger').trigger('click')
+      return document.querySelector('[role="alertdialog"]')
+    }
+
+    const dialog = await openLogout()
+    expect(dialog.querySelector('h2').textContent).toBe('退出登录？')
+    const cancel = dialog.querySelector('button')
+    expect(cancel.textContent.trim()).toBe('取消')
+    expect(document.activeElement).toBe(cancel)
+    cancel.click()
+    await flushPromises()
+    expect(document.activeElement).toBe(menu.element)
+    expect(logoutApi).not.toHaveBeenCalled()
+
+    const reopened = await openLogout()
+    reopened.querySelector('.primary').click()
+    await flushPromises()
+    expect(logoutApi).toHaveBeenCalledOnce()
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(routerPush).toHaveBeenCalledWith('/login')
+  })
+
   it('个人资料中验证邮箱并同步登录资料，保留尚未保存的昵称', async () => {
     const response = data => ({data: {code: '0', data}})
     getMyProfileApi.mockResolvedValue(buildApiResponse({id: '1001', username: 'mobile-user', displayName: '移动用户'}))

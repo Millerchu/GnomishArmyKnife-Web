@@ -30,12 +30,12 @@ const pageContracts = [
     closeDisabledBindings: ['submitting', 'maintainingHistory', 'updatingPassword', 'detailLoading || verifyingPassword']
   },
   {
-    name: '主页个人中心与退出确认',
+    name: '主页个人中心',
     loadSource: () => import('../Home.vue?raw'),
-    dialogCount: 2,
+    dialogCount: 1,
     formIds: ['home-profile-dialog-form', 'home-password-dialog-form'],
-    panelClasses: ['home-profile-dialog', 'home-logout-dialog'],
-    closeDisabledBindings: ['dialogLoading || profileRecoveryBusy', 'false']
+    panelClasses: ['home-profile-dialog'],
+    closeDisabledBindings: ['dialogLoading || profileRecoveryBusy']
   }
 ]
 
@@ -44,14 +44,5 @@ describe('详情与安全弹窗迁移契约', () => {
     const {default: source} = await loadSource()
 
     expectMacDialogMigration(source, contract)
-  })
-
-  it('主页退出请求打开共享确认弹窗，不再使用浏览器原生确认框', async () => {
-    const {default: source} = await import('../Home.vue?raw')
-
-    const {default: shellSource} = await import('../../composables/useHomeShell.js?raw')
-    expect(source + shellSource).not.toContain('window.confirm')
-    expect(source).not.toContain('logoutDialogRef')
-    expect(source + shellSource).toMatch(/const requestLogout = \(\) => \{\s*logoutPending\.value = true\s*\}/)
   })
 })

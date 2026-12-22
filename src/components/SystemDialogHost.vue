@@ -10,7 +10,7 @@
         <section
           ref="dialogCard"
           class="system-dialog-card"
-          :class="`is-${activeDialog.tone}`"
+          :class="[`is-${activeDialog.tone}`, {'has-logout-icon': activeDialog.icon === 'logout'}]"
           :role="activeDialog.kind === 'confirm' ? 'alertdialog' : 'dialog'"
           aria-modal="true"
           :aria-labelledby="titleId"
@@ -19,7 +19,10 @@
           @keydown="handleKeydown"
         >
           <div class="system-dialog-symbol" aria-hidden="true">
-            <svg v-if="activeDialog.tone === 'success'" viewBox="0 0 24 24">
+            <svg v-if="activeDialog.icon === 'logout'" viewBox="0 0 24 24">
+              <path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M10 12h10m-4-4 4 4-4 4"/>
+            </svg>
+            <svg v-else-if="activeDialog.tone === 'success'" viewBox="0 0 24 24">
               <path d="m7.2 12.3 3.1 3.1 6.7-7"/>
             </svg>
             <svg v-else viewBox="0 0 24 24">
@@ -30,7 +33,7 @@
           </div>
 
           <div class="system-dialog-copy">
-            <span>{{ eyebrow }}</span>
+            <span v-if="activeDialog.icon !== 'logout'">{{ eyebrow }}</span>
             <h2 :id="titleId">{{ resolvedTitle }}</h2>
             <p :id="messageId">{{ activeDialog.message }}</p>
           </div>
@@ -210,6 +213,25 @@ onBeforeUnmount(() => {
 .system-dialog-card.is-success {
   --system-dialog-color: var(--theme-success);
   --system-dialog-tint: color-mix(in srgb, var(--theme-success) 15%, transparent);
+}
+
+.system-dialog-card.has-logout-icon {
+  width: min(100%, 380px);
+  align-items: center;
+}
+
+.has-logout-icon .system-dialog-copy p {
+  margin-top: 4px;
+}
+
+.has-logout-icon .system-dialog-button {
+  min-height: 44px;
+}
+
+.has-logout-icon .system-dialog-button.primary {
+  border-color: transparent;
+  background: #b42336;
+  box-shadow: none;
 }
 
 .system-dialog-card::after {
