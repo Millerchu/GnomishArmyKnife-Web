@@ -136,21 +136,21 @@
       </div>
       <div class="actions">
         <button
-          class="action-btn current-location-action"
+          class="ghost-btn current-location-action"
           :disabled="loading"
           aria-label="定位到当前日期"
           @click="locateCurrentDate"
         >
           定位当前
         </button>
-        <button class="action-btn" :disabled="loading" @click="changeCalendarRange(-1)">
+        <button class="ghost-btn" :disabled="loading" @click="changeCalendarRange(-1)">
           {{ calendarView === 'month' ? '上一月' : '上一周' }}
         </button>
-        <button class="action-btn" :disabled="loading" @click="changeCalendarRange(1)">
+        <button class="ghost-btn" :disabled="loading" @click="changeCalendarRange(1)">
           {{ calendarView === 'month' ? '下一月' : '下一周' }}
         </button>
         <button class="action-btn create-log-action" aria-label="新增工作日志" :disabled="loading" @click="openCreateDialog">新增</button>
-        <button class="action-btn year-list-action" :disabled="loading" @click="toggleYearList">
+        <button class="ghost-btn year-list-action" :disabled="loading" @click="toggleYearList">
           {{ showYearList ? '收起年度' : '年度列表' }}
         </button>
       </div>
@@ -2661,7 +2661,7 @@ export default {
   background: var(--theme-accent);
 }
 
-.action-btn.current-location-action {
+.ghost-btn.current-location-action {
   border: 1px solid color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border));
   background: color-mix(in srgb, var(--theme-accent) 18%, var(--theme-control-surface));
   box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
@@ -4561,7 +4561,7 @@ export default {
     width: 100%;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     flex: 1 1 calc(33.333% - 8px);
     justify-content: center;
   }
@@ -4592,7 +4592,7 @@ export default {
     gap: 8px;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     flex: 1 1 calc(50% - 8px);
   }
 
@@ -4701,7 +4701,7 @@ export default {
     padding: 0 8px;
   }
 
-  .actions .action-btn,
+  .actions :is(.action-btn, .ghost-btn),
   .actions .ghost-btn {
     min-height: 34px;
     min-width: 0;
@@ -4921,7 +4921,7 @@ export default {
     width: 100%;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     min-width: 0;
     min-height: var(--mobile-touch-target);
     padding: 0 8px;

@@ -265,7 +265,8 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding-block:16px 32px}.subs-page button:not(.view-nav button){min-height:44px}.subs-page input,.subs-page select{min-height:44px;font-size:16px}
 h1{font-size:23px}
 .workspace{padding:22px 16px}
-.view-nav{gap:4px}
+.view-nav{display:grid;width:100%;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-columns:minmax(0,1fr);gap:2px;overflow:visible}
+.view-nav>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:12px;padding:0 3px}
 .metrics{grid-template-columns:1fr}
 .metrics article{padding:18px}
 .metrics strong{margin:10px 0}

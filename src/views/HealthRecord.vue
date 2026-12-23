@@ -117,6 +117,7 @@
             role="tab"
             class="archive-tab-btn"
             :class="{ active: activeArchiveTab === 'reports' }"
+            :aria-selected="activeArchiveTab === 'reports'"
             data-testid="tab-reports"
             @click="activeArchiveTab = 'reports'"
           >
@@ -127,6 +128,7 @@
             role="tab"
             class="archive-tab-btn"
             :class="{ active: activeArchiveTab === 'records' }"
+            :aria-selected="activeArchiveTab === 'records'"
             data-testid="tab-records"
             @click="activeArchiveTab = 'records'"
           >
@@ -137,6 +139,7 @@
             role="tab"
             class="archive-tab-btn"
             :class="{ active: activeArchiveTab === 'visits' }"
+            :aria-selected="activeArchiveTab === 'visits'"
             data-testid="tab-visits"
             @click="activeArchiveTab = 'visits'"
           >
@@ -147,6 +150,7 @@
             role="tab"
             class="archive-tab-btn"
             :class="{ active: activeArchiveTab === 'dental' }"
+            :aria-selected="activeArchiveTab === 'dental'"
             data-testid="tab-dental"
             @click="activeArchiveTab = 'dental'"
           >
@@ -1424,7 +1428,7 @@ export default {
 
 .meta-date {
   font-size: 12px;
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1469,7 +1473,7 @@ export default {
 
 .metric-label {
   font-size: 12.5px;
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
 }
 
 .metric-badge {
@@ -1506,7 +1510,7 @@ export default {
   width: 60px;
   flex-shrink: 0;
   font-size: 12px;
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
 }
 
 .secondary-group-chips {
@@ -1675,7 +1679,7 @@ export default {
 .record-info p,
 .visit-card-head p {
   margin: 5px 0 0;
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -1699,7 +1703,7 @@ export default {
 }
 
 .visit-body span {
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
   margin-right: 6px;
 }
 
@@ -1811,7 +1815,7 @@ export default {
 .empty-state {
   padding: 24px 0;
   text-align: center;
-  color: var(--theme-link);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -2064,16 +2068,21 @@ button:disabled {
   }
 
   .archive-tabs {
+    display: grid;
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
     box-sizing: border-box;
   }
 
   .archive-tab-btn {
-    flex: 1 0 auto;
-    padding: 0 10px;
-    font-size: 12.5px;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 3px;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 12px;
   }
 
   .form-inline-grid,
