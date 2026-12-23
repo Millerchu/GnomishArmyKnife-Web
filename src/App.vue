@@ -22,7 +22,7 @@ import {useWorkbenchAccess} from './composables/useWorkbenchAccess'
 import {inlineMessageHostCount, useMessageSession} from './features/messages/useMessageSession'
 import {fetchBingWallpaper, normalizeWallpaperUrl} from './api/wallpaper'
 
-const FALLBACK_BACKGROUND = 'var(--theme-wallpaper-overlay), var(--theme-wallpaper-fallback)'
+const FALLBACK_BACKGROUND = 'var(--theme-wallpaper-fallback)'
 
 export default {
   components: {
@@ -37,7 +37,7 @@ export default {
     const bgStyle = ref({
       background: FALLBACK_BACKGROUND,
       opacity: 1,
-      transition: 'opacity 1.2s ease'
+      transition: 'opacity 1.2s ease, background-color 220ms var(--theme-ease-out, ease)'
     })
 
     // 加载 Bing 壁纸（带缓存）
@@ -73,9 +73,9 @@ export default {
     // 设置背景并淡入
     const setBg = (url) => {
       bgStyle.value = {
-        background: `var(--theme-wallpaper-overlay), url(${JSON.stringify(url)}) center/cover no-repeat`,
+        background: `url(${JSON.stringify(url)}) center/cover no-repeat`,
         opacity: 1,
-        transition: 'opacity 1.2s ease'
+        transition: 'opacity 1.2s ease, background-color 220ms var(--theme-ease-out, ease)'
       }
     }
 
@@ -83,7 +83,7 @@ export default {
       bgStyle.value = {
         background: FALLBACK_BACKGROUND,
         opacity: 1,
-        transition: 'opacity 1.2s ease'
+        transition: 'opacity 1.2s ease, background-color 220ms var(--theme-ease-out, ease)'
       }
     }
 
@@ -102,13 +102,31 @@ export default {
   height: 100vh;
   overflow: hidden;
   position: relative;
+  background-color: var(--theme-wallpaper-fallback);
+  transition: background-color 220ms var(--theme-ease-out, ease);
 }
 
-/* 背景层 */
+/* 背景层：壁纸与主题遮罩解耦，切换深浅主题时平滑过渡 */
 .bg-layer {
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+.bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--theme-wallpaper-overlay);
+  pointer-events: none;
+  transition: background-color 220ms var(--theme-ease-out, ease), opacity 220ms var(--theme-ease-out, ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app,
+  .bg-layer::after {
+    transition: opacity 160ms ease, background-color 160ms ease;
+  }
 }
 
 /* 内容层 */

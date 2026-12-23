@@ -713,19 +713,15 @@ watch(() => props.modelValue, async (visible) => {
   padding: 16px 18px;
   border: 1px solid var(--theme-border);
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-surface-muted);
-  box-shadow:
-    var(--theme-shadow-xs),
-    inset 0 1px 0 var(--theme-highlight-soft);
+  background: var(--theme-card-surface-muted);
+  box-shadow: inset 0 0.5px 0 var(--theme-highlight-soft);
 }
 
 .type-picker > span,
 .form-field > span {
   color: var(--theme-text-soft);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .type-picker select,
@@ -733,14 +729,17 @@ watch(() => props.modelValue, async (visible) => {
 .form-field select,
 .form-field textarea {
   width: 100%;
+  min-height: 40px;
   box-sizing: border-box;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--theme-border-strong);
   border-radius: 12px;
   background: var(--theme-field-surface);
   color: var(--theme-text);
   font: inherit;
+  font-weight: 400;
   outline: none;
+  transition: border-color 160ms var(--theme-ease-out), box-shadow 160ms var(--theme-ease-out);
 }
 
 .type-picker select:focus,
@@ -760,9 +759,7 @@ watch(() => props.modelValue, async (visible) => {
   padding: 28px;
   border: 1px dashed var(--theme-border-strong);
   border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 34%, var(--theme-accent-soft), transparent 28%),
-    var(--theme-surface-muted);
+  background: var(--theme-card-surface-muted);
   color: var(--theme-text-muted);
   text-align: center;
 }
@@ -827,10 +824,10 @@ watch(() => props.modelValue, async (visible) => {
   overflow: hidden;
   border: 1px solid var(--theme-border);
   border-radius: 13px;
-  background: linear-gradient(145deg, var(--theme-accent), var(--theme-accent-strong));
+  background: var(--theme-accent);
   box-shadow: var(--theme-shadow-xs);
-  color: #fff;
-  font-weight: 800;
+  color: var(--theme-on-accent);
+  font-weight: 600;
 }
 
 .form-mark-image {
@@ -900,17 +897,29 @@ watch(() => props.modelValue, async (visible) => {
 }
 
 .quick-submit {
-  min-height: 38px;
+  min-height: 40px;
   padding: 9px 20px;
   border: 1px solid color-mix(in srgb, var(--theme-accent) 72%, var(--theme-border));
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--theme-accent), var(--theme-accent-strong));
+  background: var(--theme-accent);
   box-shadow:
     var(--theme-shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  color: #fff;
-  font-weight: 700;
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24);
+  color: var(--theme-on-accent);
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 160ms var(--theme-ease-out), transform 110ms var(--theme-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quick-submit:hover:not(:disabled) {
+    background: var(--theme-accent-strong);
+  }
+}
+
+.quick-submit:active:not(:disabled) {
+  transform: scale(var(--theme-press-scale));
+  transition-duration: 100ms;
 }
 
 .quick-submit:disabled {
@@ -926,7 +935,7 @@ watch(() => props.modelValue, async (visible) => {
   padding: 7px;
   border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: var(--theme-surface-muted);
+  background: var(--theme-card-surface-muted);
 }
 
 .dictionary-checks label {
@@ -938,7 +947,13 @@ watch(() => props.modelValue, async (visible) => {
   border-radius: 999px;
   background: var(--theme-control-surface);
   color: var(--theme-text-soft);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease-out;
+}
+
+.dictionary-checks label:active {
+  transform: scale(var(--theme-press-scale));
 }
 
 .dictionary-checks label.selected {
@@ -983,17 +998,24 @@ watch(() => props.modelValue, async (visible) => {
   background: var(--theme-accent-soft);
   color: var(--theme-accent);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .work-item-row button,
 .work-item-add {
   padding: 9px 12px;
   border: 1px solid var(--theme-border);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--theme-control-surface);
   color: var(--theme-text-soft);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease-out;
+}
+
+.work-item-row button:active:not(:disabled),
+.work-item-add:active:not(:disabled) {
+  transform: scale(var(--theme-press-scale));
 }
 
 .work-item-row button:disabled {
@@ -1004,11 +1026,11 @@ watch(() => props.modelValue, async (visible) => {
 .work-item-status {
   display: grid;
   grid-template-columns: repeat(2, auto);
-  gap: 3px;
+  gap: 2px;
   padding: 3px;
-  border: 1px solid var(--theme-border);
-  border-radius: 10px;
-  background: var(--theme-surface-muted);
+  border: 1px solid var(--theme-divider);
+  border-radius: 11px;
+  background: var(--theme-segmented-track);
 }
 
 .work-item-row .work-item-status button {
@@ -1016,10 +1038,13 @@ watch(() => props.modelValue, async (visible) => {
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 6px 9px;
+  padding: 6px 10px;
   border-color: transparent;
+  border-radius: 8px;
   background: transparent;
+  color: var(--theme-text-muted);
   font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1031,8 +1056,8 @@ watch(() => props.modelValue, async (visible) => {
 }
 
 .work-item-status button.active {
-  background: var(--theme-control-surface);
-  box-shadow: var(--theme-shadow-xs);
+  background: var(--theme-segmented-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), inset 0 0.5px 0 var(--theme-highlight);
   color: var(--theme-text);
 }
 
@@ -1048,16 +1073,14 @@ watch(() => props.modelValue, async (visible) => {
   justify-self: start;
   border-color: color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border));
   color: var(--theme-accent);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .personal-bill-quick-form {
   padding: 18px;
   border: 1px solid var(--theme-border);
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 100% 0, var(--theme-accent-soft), transparent 38%),
-    var(--theme-surface-muted);
+  border-radius: 18px;
+  background: var(--theme-card-surface-muted);
 }
 
 .personal-bill-quick-form .field-grid {
@@ -1095,7 +1118,7 @@ watch(() => props.modelValue, async (visible) => {
   padding-right: 42px;
   border-color: color-mix(in srgb, var(--theme-accent) 42%, var(--theme-border));
   font-size: 25px;
-  font-weight: 800;
+  font-weight: 650;
 }
 
 .personal-bill-quick-form .field-amount::after {
@@ -1105,7 +1128,7 @@ watch(() => props.modelValue, async (visible) => {
   bottom: 13px;
   color: var(--theme-accent);
   font-size: 21px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {

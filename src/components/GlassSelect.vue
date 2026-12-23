@@ -179,33 +179,34 @@ export default {
   min-height: 40px;
   padding: 0 13px 0 15px;
   border: 1px solid var(--theme-border-strong);
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--theme-text);
   cursor: pointer;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-field-surface);
-  box-shadow:
-    inset 0 1px 0 var(--theme-highlight-soft),
-    var(--theme-shadow-xs);
-  backdrop-filter: blur(18px) saturate(150%);
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  background: var(--theme-field-surface);
+  box-shadow: inset 0 0.5px 0 var(--theme-highlight-soft);
+  transition:
+    border-color 160ms var(--theme-ease-out, ease),
+    background-color 160ms var(--theme-ease-out, ease),
+    box-shadow 160ms var(--theme-ease-out, ease),
+    transform 120ms var(--theme-ease-out, ease);
 }
 
-.glass-select-trigger:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--theme-accent) 48%, var(--theme-border));
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent),
-    var(--theme-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .glass-select-trigger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--theme-accent) 48%, var(--theme-border));
+    background: var(--theme-surface-hover);
+  }
+}
+
+.glass-select-trigger:active:not(:disabled) {
+  transform: scale(var(--theme-press-scale, 0.97));
+  transition-duration: 100ms;
 }
 
 .glass-select-trigger:focus-visible {
   outline: none;
   border-color: var(--theme-accent);
-  box-shadow:
-    0 0 0 3px var(--theme-focus-ring),
-    var(--theme-shadow-sm);
+  box-shadow: 0 0 0 3px var(--theme-focus-ring);
 }
 
 .glass-select-trigger:disabled {
@@ -217,8 +218,8 @@ export default {
   overflow: hidden;
   color: var(--theme-text);
   font-size: 14px;
-  font-weight: 750;
-  line-height: 1;
+  font-weight: 500;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -231,30 +232,30 @@ export default {
   width: 8px;
   height: 8px;
   flex: 0 0 auto;
-  border-right: 2px solid var(--theme-text-muted);
-  border-bottom: 2px solid var(--theme-text-muted);
+  border-right: 1.75px solid var(--theme-text-muted);
+  border-bottom: 1.75px solid var(--theme-text-muted);
   transform: translateY(-2px) rotate(45deg);
 }
 
 .glass-select-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 60;
   width: 100%;
   min-width: max-content;
   max-height: 260px;
   overflow: auto;
-  padding: 7px;
+  padding: 6px;
   border: 1px solid var(--theme-border-strong);
-  border-radius: 16px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-popover-surface);
+  border-radius: 14px;
+  background: var(--theme-popover-surface);
   box-shadow:
     var(--theme-shadow-md),
-    inset 0 1px 0 var(--theme-highlight-soft);
-  backdrop-filter: blur(26px) saturate(165%);
+    inset 0 0.5px 0 var(--theme-highlight-soft);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
+  transform-origin: top center;
 }
 
 .glass-select-option {
@@ -263,43 +264,78 @@ export default {
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 10px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 9px;
   color: var(--theme-text-soft);
   cursor: pointer;
   background: transparent;
   font-size: 13px;
-  font-weight: 720;
+  font-weight: 400;
   text-align: left;
   white-space: nowrap;
-  transition: background 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.glass-select-option:hover,
-.glass-select-option:focus-visible,
 .glass-select-option.active {
   color: var(--theme-text);
+  font-weight: 500;
   background: var(--theme-accent-soft);
 }
 
+.glass-select-option:focus-visible {
+  color: var(--theme-text);
+  background: var(--theme-accent-soft);
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-select-option:hover {
+    color: var(--theme-text);
+    background: var(--theme-accent-soft);
+  }
+}
+
 .glass-select-check {
-  width: 8px;
-  height: 13px;
-  border-right: 2px solid var(--theme-accent);
-  border-bottom: 2px solid var(--theme-accent);
+  width: 7px;
+  height: 12px;
+  border-right: 1.75px solid var(--theme-accent);
+  border-bottom: 1.75px solid var(--theme-accent);
   transform: rotate(40deg);
 }
 
-.glass-select-fade-enter-active,
+.glass-select-fade-enter-active {
+  transition:
+    opacity 160ms var(--theme-ease-out, ease),
+    transform 160ms var(--theme-ease-out, ease);
+}
+
 .glass-select-fade-leave-active {
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
 }
 
 .glass-select-fade-enter-from,
 .glass-select-fade-leave-to {
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  transform: translateY(-4px) scale(0.97);
+}
+
+@media (max-width: 720px) {
+  .glass-select-trigger {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .glass-select-value {
+    font-size: 16px;
+  }
+
+  .glass-select-option {
+    min-height: 44px;
+    font-size: 15px;
+  }
 }
 </style>

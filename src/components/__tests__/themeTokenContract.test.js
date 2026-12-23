@@ -28,4 +28,24 @@ test('深浅主题提供完全对称的语义 Token', () => {
   assert.ok(darkTokens.includes('--theme-chart-grid'))
   assert.ok(darkTokens.includes('--theme-chart-axis'))
   assert.ok(darkTokens.includes('--theme-chart-point-stroke'))
+  const requiredTokens = [
+    '--theme-font-sans',
+    '--theme-font-mono',
+    '--theme-tracking-display',
+    '--theme-tracking-title',
+    '--theme-tracking-body',
+    '--theme-ease-out',
+    '--theme-ease-in-out',
+    '--theme-ease-sheet',
+    '--theme-press-scale',
+    '--theme-card-surface',
+    '--theme-card-surface-muted',
+    '--theme-chrome-surface',
+    '--theme-chrome-blur',
+    '--theme-segmented-track',
+    '--theme-segmented-thumb'
+  ]
+  for (const token of requiredTokens) {
+    assert.ok(darkTokens.includes(token), `missing token: ${token}`)
+  }
 })

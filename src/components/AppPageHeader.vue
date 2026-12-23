@@ -11,7 +11,11 @@ defineEmits(['back'])
 
 <template>
   <header class="app-page-header">
-    <button type="button" class="app-return" aria-label="返回工作台" title="返回工作台" @click="$emit('back')">←</button>
+    <button type="button" class="app-return" aria-label="返回工作台" title="返回工作台" @click="$emit('back')">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
     <img v-if="icon" :src="icon" alt="" width="36" height="36" />
     <h1>{{ title }}</h1>
     <div class="app-header-actions">
@@ -37,7 +41,9 @@ defineEmits(['back'])
   grid-column-end: 4;
   margin: 0;
   font-size: clamp(21px, 3vw, 30px);
-  line-height: 1.25;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .app-page-header h1:first-of-type { grid-column-start: 2; }
 .app-page-header img + h1:first-of-type { grid-column-start: 3; }
@@ -47,14 +53,36 @@ defineEmits(['back'])
   gap: 10px;
 }
 .app-return {
+  display: inline-grid;
+  place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border-radius: 14px;
   border: 1px solid var(--theme-border);
   background: var(--theme-control-surface);
   color: var(--theme-text);
-  font-size: 21px;
   cursor: pointer;
+  transition:
+    background-color 160ms var(--theme-ease-out, ease),
+    border-color 160ms var(--theme-ease-out, ease),
+    color 160ms var(--theme-ease-out, ease),
+    transform 120ms var(--theme-ease-out, ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-return:hover {
+    border-color: var(--theme-border-strong);
+    background: var(--theme-surface-hover);
+    color: var(--theme-accent);
+  }
+}
+.app-return:active {
+  transform: scale(var(--theme-press-scale, 0.97));
+  transition-duration: 100ms;
+}
+.app-return:focus-visible {
+  outline: 3px solid var(--theme-focus-ring);
+  outline-offset: 2px;
 }
 .app-summary {
   grid-column: 1 / -1;

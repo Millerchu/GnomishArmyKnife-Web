@@ -184,9 +184,7 @@ function dispatchEscape() {
 }
 
 function expectDialogSubmissionLock(panel, locked) {
-  expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(locked)
-  expect(panel.querySelector('.mac-window-dot.minimize').disabled).toBe(locked)
-  expect(panel.querySelector('.mac-window-dot.zoom').disabled).toBe(false)
+  expect(panel.querySelector('.mac-dialog-close').disabled).toBe(locked)
   expect(panel.querySelector('.mac-dialog-actions button[type="submit"]').disabled).toBe(locked)
 }
 
@@ -296,15 +294,14 @@ afterEach(() => {
 })
 
 describe('WorkLog MacDialog integration', () => {
-  it('guards route changes for unsaved project search, including while minimized', async () => {
+  it('guards route changes for unsaved project search', async () => {
     const wrapper = await mountWorkLog()
-    const panel = await openEditDialog(wrapper)
+    await openEditDialog(wrapper)
     const guard = registerRouteLeave.mock.lastCall[0]
     expect(await guard()).toBe(true)
     expect(confirmDialog).not.toHaveBeenCalled()
 
     wrapper.vm.projectSearchText = '尚未选定的新项目'
-    panel.querySelector('.mac-window-dot.minimize').click()
     await flushPromises()
     confirmDialog.mockResolvedValueOnce(false)
     expect(await guard()).toBe(false)
@@ -313,11 +310,10 @@ describe('WorkLog MacDialog integration', () => {
     expect(await guard()).toBe(true)
   })
 
-  it('captures a clean baseline when another record replaces a minimized editor', async () => {
+  it('captures a clean baseline when another record replaces an open editor', async () => {
     const wrapper = await mountWorkLog()
-    const panel = await openEditDialog(wrapper)
+    await openEditDialog(wrapper)
     wrapper.vm.form.remark = '尚未保存的旧日志备注'
-    panel.querySelector('.mac-window-dot.minimize').click()
     await flushPromises()
 
     const secondLog = {...editLogDetail, id: 89, remark: '另一条日志备注'}
@@ -326,7 +322,7 @@ describe('WorkLog MacDialog integration', () => {
     await flushPromises()
 
     expect(getDialogPanel().querySelector('textarea').value).toBe(secondLog.remark)
-    getDialogPanel().querySelector('.mac-window-dot.close').click()
+    getDialogPanel().querySelector('.mac-dialog-close').click()
     await flushPromises()
     expect(document.body.querySelector('.mac-dialog-confirm-card')).toBeNull()
     expect(wrapper.vm.showDialog).toBe(false)
@@ -790,11 +786,11 @@ describe('WorkLog MacDialog integration', () => {
     expect(getDialogPanel()).toBeNull()
   })
 
-  it('closes the edit dialog from the left window close control', async () => {
+  it('closes the edit dialog from the sheet close button', async () => {
     const wrapper = await mountWorkLog()
     const panel = await openEditDialog(wrapper)
 
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     await nextTick()
     await nextTick()
 
@@ -818,10 +814,6 @@ describe('WorkLog MacDialog integration', () => {
     expect(createWorkLog).toHaveBeenCalledTimes(1)
     expect(wrapper.vm.submitting).toBe(true)
     expectDialogSubmissionLock(panel, true)
-
-    panel.querySelector('.mac-window-dot.zoom').click()
-    await nextTick()
-    expect(panel.classList.contains('maximized')).toBe(true)
 
     mask.click()
     dispatchEscape()

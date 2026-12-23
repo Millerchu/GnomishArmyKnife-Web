@@ -13,6 +13,8 @@
   overflow: hidden;
   background: var(--theme-popover-surface);
   color: var(--theme-text);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
 }
 
 .wb-command-input {
@@ -83,9 +85,10 @@
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: linear-gradient(135deg,#0d9488,#2563eb);
-  color: white;
-  font-size: 20px;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  font-size: 18px;
+  font-weight: 500;
 }
 
 .wb-command-label {
@@ -138,10 +141,12 @@
   transform: translateX(-50%);
   padding: 12px 16px;
   border: 1px solid var(--theme-border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--theme-popover-surface);
   color: var(--theme-text);
   box-shadow: var(--theme-shadow-md);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
 }
 
 .wb-global-notice button {

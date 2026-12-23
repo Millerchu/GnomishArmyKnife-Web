@@ -111,7 +111,7 @@ describe('KnowledgeBase MacDialog review flow', () => {
 
   it('异步载入待审核详情后未修改可直接关闭', async () => {
     const wrapper = await openPendingDetail()
-    document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.close').click()
+    document.querySelector('.knowledge-entry-detail-dialog .mac-dialog-close').click()
     await nextTick()
     expect(wrapper.vm.showDetailDialog).toBe(false)
     expect(document.querySelector('.mac-dialog-confirm-card')).toBeNull()
@@ -121,13 +121,13 @@ describe('KnowledgeBase MacDialog review flow', () => {
     const wrapper = await openPendingDetail()
     wrapper.vm.reviewForm.reviewRemark = '请补充说明'
     await nextTick()
-    document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.close').click()
+    document.querySelector('.knowledge-entry-detail-dialog .mac-dialog-close').click()
     await nextTick()
     expect(document.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
     document.querySelector('.mac-dialog-confirm-keep').click()
     wrapper.vm.reviewForm.reviewRemark = ''
     await nextTick()
-    document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.close').click()
+    document.querySelector('.knowledge-entry-detail-dialog .mac-dialog-close').click()
     await nextTick()
     expect(wrapper.vm.showDetailDialog).toBe(false)
   })
@@ -159,7 +159,7 @@ describe('KnowledgeBase MacDialog review flow', () => {
     expect(wrapper.vm.activeDetail?.id).toBe(18)
     expect(wrapper.vm.reviewSubmitting).toBe(false)
     expect(panel).not.toBeNull()
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(false)
   })
 
   it('列表快捷审核使用空备注，详情审核仍使用详情自己的备注', async () => {
@@ -172,16 +172,12 @@ describe('KnowledgeBase MacDialog review flow', () => {
     const wrapper = await openPendingDetail()
     wrapper.vm.reviewForm.reviewRemark = '只属于详情条目'
     await nextTick()
-    document.querySelector('.knowledge-entry-detail-dialog .mac-window-dot.minimize').click()
-    await nextTick()
 
     await wrapper.get('.admin-panel .approve').trigger('click')
     await flushPromises()
 
     expect(publishKnowledgeEntry).toHaveBeenNthCalledWith(1, 28, {reviewRemark: ''})
     expect(wrapper.vm.reviewForm.reviewRemark).toBe('只属于详情条目')
-    document.querySelector('.mac-dialog-minimized').click()
-    await nextTick()
     document.querySelector('.knowledge-entry-detail-dialog .review-box .approve').click()
     await flushPromises()
     expect(publishKnowledgeEntry).toHaveBeenNthCalledWith(2, 18, {reviewRemark: '只属于详情条目'})
@@ -271,7 +267,7 @@ describe('KnowledgeBase MacDialog edit flow', () => {
     expect(wrapper.vm.form.title).toBe('保留的草稿')
     expect(wrapper.vm.submitting).toBe(false)
     expect(panel).not.toBeNull()
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(false)
   })
 
   it('上传时阻止保存和关闭，放弃编辑时清理新上传草稿', async () => {
@@ -287,7 +283,7 @@ describe('KnowledgeBase MacDialog edit flow', () => {
     Object.defineProperty(input, 'files', {value: [new File(['image'], '新截图.png', {type: 'image/png'})]})
     input.dispatchEvent(new Event('change', {bubbles: true}))
     await nextTick()
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
     await wrapper.vm.submitEditDialog()
     wrapper.vm.closeEditDialog()
@@ -296,7 +292,7 @@ describe('KnowledgeBase MacDialog edit flow', () => {
     finishUpload(buildApiResponse({id: 'pending', originalFileName: '新截图.png'}))
     await flushPromises()
     expect(panel.querySelector('button[type="submit"]').disabled).toBe(false)
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     await nextTick()
     document.querySelector('.mac-dialog-confirm-discard').click()
     await nextTick()

@@ -111,7 +111,7 @@ describe('PasswordMemo MacDialog integration', () => {
     loading.resolve(buildApiResponse(detail))
     await opening
     await flushPromises()
-    document.querySelector('.password-memo-edit-dialog .mac-window-dot.close').click()
+    document.querySelector('.password-memo-edit-dialog .mac-dialog-close').click()
     await flushPromises()
     expect(wrapper.vm.showEditDialog).toBe(false)
     expect(document.querySelector('.mac-dialog-confirm-card')).toBeNull()
@@ -120,7 +120,7 @@ describe('PasswordMemo MacDialog integration', () => {
     await flushPromises()
     wrapper.vm.form.siteName = 'GitHub Enterprise'
     await nextTick()
-    document.querySelector('.password-memo-edit-dialog .mac-window-dot.close').click()
+    document.querySelector('.password-memo-edit-dialog .mac-dialog-close').click()
     await flushPromises()
     expect(wrapper.vm.showEditDialog).toBe(true)
     expect(document.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
@@ -205,10 +205,9 @@ describe('PasswordMemo MacDialog integration', () => {
     verifyButton.click()
     await nextTick()
 
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
-    expect(panel.querySelector('.mac-window-dot.minimize').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(verifyButton.disabled).toBe(true)
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     expect(document.body.querySelector('.mac-dialog-panel.password-memo-verify-dialog')).not.toBeNull()
 
     deferred.reject({response: {data: {message: '当前用户密码错误'}}})
@@ -217,7 +216,7 @@ describe('PasswordMemo MacDialog integration', () => {
 
     expect(verifyPasswordMemoAccess).toHaveBeenCalledWith(7, {encryptedLoginPassword: 'encrypted:wrong-password'})
     expect(panel.textContent).toContain('当前用户密码错误')
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(false)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(false)
     expect(document.body.querySelector('.mac-dialog-panel.password-memo-verify-dialog')).not.toBeNull()
     expect(passwordInput.value).toBe('')
   })

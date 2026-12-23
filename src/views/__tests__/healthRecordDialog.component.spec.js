@@ -246,8 +246,8 @@ describe('HealthRecord MacDialog integration', () => {
     await nextTick()
 
     const panel = document.body.querySelector('.mac-dialog-panel.health-record-dialog')
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
-    panel.querySelector('.mac-window-dot.close').click()
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
+    panel.querySelector('.mac-dialog-close').click()
     expect(document.body.querySelector('.mac-dialog-panel.health-record-dialog')).not.toBeNull()
 
     deferred.resolve(buildApiResponse({id: 1}))
@@ -327,7 +327,7 @@ describe('HealthRecord MacDialog integration', () => {
     fileInput.dispatchEvent(new Event('change', {bubbles: true}))
     await nextTick()
 
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
     await wrapper.vm[`submit${kind}Dialog`]()
     wrapper.vm[`close${kind}Dialog`]()

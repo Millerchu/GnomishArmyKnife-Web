@@ -1995,7 +1995,6 @@ export default {
       formInitializing.value = true
       formBaselineKey.value += 1
       showDialog.value = true
-      logEditor.value?.restore()
       try {
         await Promise.all([
           fetchFormDayLogs(form.logDate),
@@ -2039,7 +2038,6 @@ export default {
         showProjectDropdown.value = false
         formBaselineKey.value += 1
         showDialog.value = true
-        logEditor.value?.restore()
         await fetchFormDayLogs(form.logDate)
       } catch (error) {
         if (!isCurrent()) return

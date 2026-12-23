@@ -65,7 +65,7 @@ it('当日支出与退款按分抵消，金额算式无负零并保留多位小�
   expect(api.createPersonalBill).toHaveBeenCalledWith(expect.objectContaining({amount: 0.01}))
 })
 
-it('最小化后切换到另一笔账或新建时，使用新表单基线', async () => {
+it('切换到另一笔账或新建时，使用新表单基线', async () => {
   const wrapper = mount(PersonalBills, {attachTo: document.body, global: {stubs: {...stubs, MacDialog: false, transition: true}}})
   try {
     await flushPromises()
@@ -75,22 +75,17 @@ it('最小化后切换到另一笔账或新建时，使用新表单基线', asyn
     const input = panel.querySelector('.amount-input')
     input.value = '1'
     input.dispatchEvent(new Event('input', {bubbles: true}))
-    panel.querySelector('.mac-window-dot.minimize').click()
-    await flushPromises()
-    expect(document.querySelector('.mac-dialog-minimized')).not.toBeNull()
 
     await wrapper.findAll('.bill-row')[2].trigger('click')
     await flushPromises()
     panel = document.querySelector('.personal-bill-dialog')
     expect(panel.querySelector('.amount-input').value).toBe('5.00')
-    panel.querySelector('.mac-window-dot.minimize').click()
-    await flushPromises()
 
     await wrapper.get('.quick-entry').trigger('click')
     await flushPromises()
     panel = document.querySelector('.personal-bill-dialog')
     expect(panel.querySelector('.amount-input').value).toBe('')
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     await flushPromises()
     expect(document.querySelector('.mac-dialog-confirm-card')).toBeNull()
     expect(document.querySelector('.personal-bill-dialog')).toBeNull()

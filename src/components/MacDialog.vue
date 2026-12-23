@@ -1,14 +1,11 @@
 <template>
   <Teleport to="body">
-    <Transition name="mac-dialog">
+    <Transition :name="transitionName">
       <div
         v-if="modelValue"
-        v-show="!isMinimized"
         ref="dialogMask"
         class="mac-dialog-mask"
-        :class="[mobilePresentationClass, {minimized: isMinimized}]"
-        :inert="isMinimized"
-        :aria-hidden="isMinimized ? 'true' : undefined"
+        :class="[mobilePresentationClass, {'is-instant': instant}]"
         :style="{zIndex: dialogZIndex}"
         role="presentation"
         @pointerdown="activateDialog"
@@ -20,7 +17,12 @@
           :class="[
             panelClass,
             mobilePresentationClass,
-            {maximized: dialogViewState.maximized, dragging: isDragging}
+            {
+              dragging: isDragging,
+              'sheet-dragging': isSheetDragging,
+              'sheet-settling': isSheetSettling,
+              'is-instant': instant
+            }
           ]"
           :inert="isCloseConfirmationVisible || undefined"
           role="dialog"
@@ -29,27 +31,46 @@
           :style="panelStyle"
           tabindex="-1"
         >
+          <div
+            v-if="mobilePresentation === 'sheet'"
+            class="mac-dialog-grabber"
+            aria-hidden="true"
+            @pointerdown="startSheetDrag"
+            @pointermove="moveSheetDrag"
+            @pointerup="endSheetDrag"
+            @pointercancel="endSheetDrag"
+          >
+            <span class="mac-dialog-grabber-pill"></span>
+          </div>
+
           <header
             class="mac-dialog-head"
             :class="{draggable: isDesktopDragAvailable}"
-            @pointerdown="startDrag"
-            @pointermove="moveDrag"
-            @pointerup="endDrag"
-            @pointercancel="endDrag"
+            @pointerdown="handleHeaderPointerDown"
+            @pointermove="handleHeaderPointerMove"
+            @pointerup="handleHeaderPointerUp"
+            @pointercancel="handleHeaderPointerUp"
           >
-            <div class="mac-dialog-window-controls" @pointerdown.stop>
-              <MacWindowControls
-                :close-disabled="closeDisabled"
-                :maximized="isMaximized"
-                @close="requestClose"
-                @minimize="minimize"
-                @toggle-maximize="toggleMaximize"
-              />
-            </div>
             <div class="mac-dialog-title-block">
               <h3 :id="titleId" class="mac-dialog-title">{{ title }}</h3>
               <p v-if="subtitle" class="mac-dialog-subtitle">{{ subtitle }}</p>
             </div>
+            <button
+              type="button"
+              class="mac-dialog-close close"
+              :disabled="closeDisabled"
+              aria-label="关闭弹窗"
+              title="关闭"
+              @pointerdown.stop
+              @click="requestClose"
+            >
+              <span class="mac-dialog-close-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </span>
+            </button>
           </header>
 
           <div class="mac-dialog-body">
@@ -113,42 +134,25 @@
         </Transition>
       </div>
     </Transition>
-    <Transition name="mac-dialog-dock">
-      <button
-        v-if="modelValue && isMinimized"
-        ref="restoreButton"
-        class="mac-dialog-minimized"
-        type="button"
-        :aria-label="`恢复${title}弹窗`"
-        :style="{bottom: dockBottom, zIndex: dialogZIndex}"
-        @click="restore"
-      >
-        <span class="mac-dialog-minimized-dot" aria-hidden="true"></span>
-        <span class="mac-dialog-minimized-title">{{ title }}</span>
-        <strong>点击恢复</strong>
-      </button>
-    </Transition>
   </Teleport>
 </template>
 
 <script>
 import {reactive} from 'vue'
 
-import MacWindowControls from './MacWindowControls.vue'
 import {
-  DIALOG_VIEW_ACTION,
   canRequestDialogClose,
-  createDialogViewState,
-  reduceDialogViewState
+  rubberbandSheetOffset,
+  shouldDismissSheetOnRelease
 } from './macDialogState.js'
 
 let dialogIdSeed = 0
 
 const DIALOG_Z_INDEX_BASE = 90
 const DIALOG_Z_INDEX_STEP = 2
-const DOCK_BOTTOM_BASE_PX = 20
-const DOCK_VERTICAL_STEP_PX = 60
 const DIALOG_DRAG_GUTTER_PX = 12
+const MOBILE_VIEWPORT_MAX_PX = 720
+const SHEET_VELOCITY_SAMPLE_COUNT = 5
 const MOBILE_PRESENTATION_CLASS_BY_MODE = Object.freeze({
   window: 'mobile-presentation-window',
   sheet: 'mobile-presentation-sheet',
@@ -166,11 +170,12 @@ const activeDialogIdStack = reactive([])
 
 export default {
   name: 'MacDialog',
-  components: {
-    MacWindowControls
-  },
   props: {
     trapFocus: Boolean,
+    instant: {
+      type: Boolean,
+      default: false
+    },
     modelValue: {
       type: Boolean,
       default: false
@@ -230,51 +235,58 @@ export default {
   emits: [
     'update:modelValue',
     'cancel',
-    'close',
-    'minimize',
-    'restore',
-    'maximize-change'
+    'close'
   ],
   data() {
     dialogIdSeed += 1
     return {
       dialogId: dialogIdSeed,
-      dialogViewState: createDialogViewState(),
-      focusReturnElement: null,
+      openerFocusElement: null,
       isKeydownListening: false,
       viewportWidth: typeof window === 'undefined' ? 0 : window.innerWidth,
       dragOffset: {x: 0, y: 0},
       dragState: null,
+      sheetOffsetY: 0,
+      sheetDragState: null,
+      isSheetSettling: false,
+      sheetSettleTimer: null,
       initialEditableState: null,
       isCloseConfirmationVisible: false,
       closeRequestFocusElement: null
     }
   },
   computed: {
-    isMinimized() {
-      return this.dialogViewState.minimized
-    },
-    isMaximized() {
-      return this.dialogViewState.maximized
+    transitionName() {
+      return this.instant ? 'mac-dialog-instant' : 'mac-dialog'
     },
     isDragging() {
       return this.dragState !== null
     },
+    isSheetDragging() {
+      return this.sheetDragState !== null
+    },
+    isMobileSheetMode() {
+      return this.mobilePresentation === 'sheet'
+        && this.viewportWidth > 0
+        && this.viewportWidth <= MOBILE_VIEWPORT_MAX_PX
+    },
     isDesktopDragAvailable() {
-      return !this.isMinimized
-        && !this.isMaximized
-        && this.viewportWidth > 720
+      return !this.instant && this.viewportWidth > MOBILE_VIEWPORT_MAX_PX
     },
     mobilePresentationClass() {
       return MOBILE_PRESENTATION_CLASS_BY_MODE[this.mobilePresentation]
     },
     panelStyle() {
-      return {
+      const style = {
         maxWidth: this.width,
         width: this.width,
         '--mac-dialog-drag-x': `${this.dragOffset.x}px`,
-        '--mac-dialog-drag-y': `${this.dragOffset.y}px`
+        '--mac-dialog-drag-y': `${this.dragOffset.y + this.sheetOffsetY}px`
       }
+      if (this.sheetOffsetY !== 0) {
+        style.transform = `translate3d(0px, ${this.sheetOffsetY}px, 0)`
+      }
+      return style
     },
     dialogStackIndex() {
       return activeDialogIdStack.indexOf(this.dialogId)
@@ -282,10 +294,6 @@ export default {
     dialogZIndex() {
       const stackIndex = Math.max(this.dialogStackIndex, 0)
       return DIALOG_Z_INDEX_BASE + stackIndex * DIALOG_Z_INDEX_STEP
-    },
-    dockBottom() {
-      const stackIndex = Math.max(this.dialogStackIndex, 0)
-      return `${DOCK_BOTTOM_BASE_PX + stackIndex * DOCK_VERTICAL_STEP_PX}px`
     },
     titleId() {
       return `mac-dialog-title-${this.dialogId}`
@@ -304,11 +312,15 @@ export default {
       }
     },
     formBaselineKey() {
+      this.resetDragOffset()
+      this.resetSheetDrag()
       if (this.modelValue) this.captureInitialEditableState()
     },
     modelValue(isOpen) {
-      this.resetViewState()
+      this.resetDragOffset()
+      this.resetSheetDrag()
       if (isOpen) {
+        this.rememberOpenerFocus()
         this.activateDialog()
         this.addKeydownListener()
         this.focusOnOpen()
@@ -318,12 +330,13 @@ export default {
 
       this.resetCloseProtection()
       this.deactivateDialog()
-      this.focusReturnElement = null
+      this.restoreOpenerFocus()
     }
   },
   mounted() {
     window.addEventListener('resize', this.updateViewportWidth)
     if (this.modelValue) {
+      this.rememberOpenerFocus()
       this.activateDialog()
       this.addKeydownListener()
       this.focusOnOpen()
@@ -332,19 +345,52 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.updateViewportWidth)
+    this.clearSheetSettleTimer()
     this.deactivateDialog()
   },
   methods: {
-    resetViewState() {
-      this.dialogViewState = reduceDialogViewState(
-        this.dialogViewState,
-        DIALOG_VIEW_ACTION.RESET
-      )
-      this.resetDragOffset()
+    rememberOpenerFocus() {
+      const active = document.activeElement
+      if (active && active !== document.body && active !== document.documentElement) {
+        this.openerFocusElement = active
+      } else {
+        this.openerFocusElement = null
+      }
+    },
+    restoreOpenerFocus() {
+      const opener = this.openerFocusElement
+      this.openerFocusElement = null
+      if (!opener?.isConnected) return
+      const active = document.activeElement
+      const panel = this.$refs.dialogPanel
+      if (!active || active === document.body || active === document.documentElement || panel?.contains(active)) {
+        opener.focus?.()
+      }
     },
     resetDragOffset() {
       this.dragOffset = {x: 0, y: 0}
       this.dragState = null
+    },
+    clearSheetSettleTimer() {
+      if (this.sheetSettleTimer !== null) {
+        clearTimeout(this.sheetSettleTimer)
+        this.sheetSettleTimer = null
+      }
+    },
+    resetSheetDrag() {
+      this.clearSheetSettleTimer()
+      this.sheetDragState = null
+      this.isSheetSettling = false
+      this.sheetOffsetY = 0
+    },
+    settleSheetToZero() {
+      this.clearSheetSettleTimer()
+      this.isSheetSettling = true
+      this.sheetOffsetY = 0
+      this.sheetSettleTimer = setTimeout(() => {
+        this.isSheetSettling = false
+        this.sheetSettleTimer = null
+      }, 280)
     },
     requestClose() {
       const canClose = canRequestDialogClose({
@@ -352,23 +398,26 @@ export default {
         closeDisabled: this.closeDisabled
       })
       if (!canClose) {
-        return
+        return false
       }
 
       if (this.shouldConfirmClose()) {
         this.openCloseConfirmation()
-        return
+        return false
       }
 
       this.performClose()
+      return true
     },
     performClose() {
       this.resetCloseProtection()
       this.deactivateDialog()
-      this.resetViewState()
+      this.resetDragOffset()
+      this.resetSheetDrag()
       this.$emit('update:modelValue', false)
       this.$emit('cancel')
       this.$emit('close')
+      this.restoreOpenerFocus()
     },
     confirmClose() {
       this.performClose()
@@ -378,10 +427,6 @@ export default {
         return
       }
 
-      // 最小化状态下确认层不可见，先恢复原弹窗再询问，避免关闭请求没有反馈。
-      if (this.isMinimized) {
-        this.restore()
-      }
       this.closeRequestFocusElement = document.activeElement
       this.isCloseConfirmationVisible = true
       this.$nextTick(() => {
@@ -517,77 +562,90 @@ export default {
     isTopmostDialog() {
       return activeDialogIdStack.at(-1) === this.dialogId
     },
-    minimize() {
-      const nextState = reduceDialogViewState(
-        this.dialogViewState,
-        DIALOG_VIEW_ACTION.MINIMIZE,
-        this.closeDisabled
-      )
-      if (nextState.minimized === this.dialogViewState.minimized) {
+    handleHeaderPointerDown(event) {
+      if (this.isMobileSheetMode) {
+        this.startSheetDrag(event)
         return
       }
-
-      this.resetDragOffset()
-      const dialogPanel = this.$refs.dialogPanel
-      const activeElement = document.activeElement
-      this.focusReturnElement = dialogPanel?.contains(activeElement)
-        ? activeElement
-        : null
-      this.dialogViewState = nextState
-      this.activateDialog()
-      this.$emit('minimize')
-      this.$nextTick(() => {
-        this.$refs.restoreButton?.focus()
-      })
+      this.startDrag(event)
     },
-    restore() {
-      const nextState = reduceDialogViewState(
-        this.dialogViewState,
-        DIALOG_VIEW_ACTION.RESTORE
-      )
-      if (nextState.minimized === this.dialogViewState.minimized) {
+    handleHeaderPointerMove(event) {
+      if (this.sheetDragState) {
+        this.moveSheetDrag(event)
         return
       }
-
-      this.dialogViewState = nextState
-      this.activateDialog()
-      this.$emit('restore')
-      this.$nextTick(() => {
-        this.restoreDialogFocus()
-      })
+      this.moveDrag(event)
     },
-    restoreDialogFocus() {
-      const dialogPanel = this.$refs.dialogPanel
-      if (!dialogPanel) {
+    handleHeaderPointerUp(event) {
+      if (this.sheetDragState) {
+        this.endSheetDrag(event)
         return
       }
-
-      const focusReturnElement = this.focusReturnElement
+      this.endDrag(event)
+    },
+    startSheetDrag(event) {
       if (
-        focusReturnElement?.isConnected
-        && dialogPanel.contains(focusReturnElement)
+        !this.isMobileSheetMode
+        || this.isCloseConfirmationVisible
+        || event.isPrimary === false
+        || (event.pointerType === 'mouse' && event.button !== 0)
+        || event.target?.closest?.('button, a, input, select, textarea, [data-dialog-no-drag]')
       ) {
-        focusReturnElement.focus()
-        this.focusReturnElement = null
         return
       }
-
-      const firstFocusableElement = dialogPanel.querySelector(
-        FOCUSABLE_ELEMENT_SELECTOR
-      )
-      const focusTarget = firstFocusableElement || dialogPanel
-      focusTarget.focus()
-      this.focusReturnElement = null
+      const panel = this.$refs.dialogPanel
+      if (!panel) return
+      this.clearSheetSettleTimer()
+      this.isSheetSettling = false
+      const now = event.timeStamp || performance.now()
+      this.sheetDragState = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        originY: this.sheetOffsetY,
+        panelHeight: panel.getBoundingClientRect().height || 400,
+        samples: [{y: event.clientY, t: now}]
+      }
+      event.currentTarget?.setPointerCapture?.(event.pointerId)
     },
-    toggleMaximize() {
-      this.resetDragOffset()
-      this.dialogViewState = reduceDialogViewState(
-        this.dialogViewState,
-        DIALOG_VIEW_ACTION.TOGGLE_MAXIMIZE,
-        this.closeDisabled
-      )
-      this.activateDialog()
-      this.$emit('maximize-change', this.dialogViewState.maximized)
+    moveSheetDrag(event) {
+      if (!this.sheetDragState || event.pointerId !== this.sheetDragState.pointerId) {
+        return
+      }
+      const rawDelta = this.sheetDragState.originY + (event.clientY - this.sheetDragState.startY)
+      this.sheetOffsetY = rubberbandSheetOffset(rawDelta, this.sheetDragState.panelHeight)
+      const now = event.timeStamp || performance.now()
+      this.sheetDragState.samples.push({y: event.clientY, t: now})
+      if (this.sheetDragState.samples.length > SHEET_VELOCITY_SAMPLE_COUNT) {
+        this.sheetDragState.samples.shift()
+      }
+    },
+    endSheetDrag(event) {
+      if (!this.sheetDragState || event.pointerId !== this.sheetDragState.pointerId) {
+        return
+      }
+      event.currentTarget?.releasePointerCapture?.(event.pointerId)
+      const {samples, panelHeight} = this.sheetDragState
+      const first = samples[0]
+      const last = samples.at(-1)
+      const dt = last && first ? last.t - first.t : 0
+      const velocityY = dt > 0 ? ((last.y - first.y) / dt) * 1000 : 0
+      const offsetY = this.sheetOffsetY
+      this.sheetDragState = null
+
+      const shouldDismiss = shouldDismissSheetOnRelease({
+        offsetY,
+        velocityY,
+        panelHeight,
+        closeDisabled: this.closeDisabled
+      })
+      if (shouldDismiss) {
+        const closed = this.requestClose()
+        if (!closed) {
+          this.settleSheetToZero()
+        }
+        return
+      }
+      this.settleSheetToZero()
     },
     startDrag(event) {
       if (
@@ -680,7 +738,7 @@ export default {
     },
     handleKeydown(event) {
       if (!event.defaultPrevented && event.key === 'Tab' && this.trapFocus
-        && this.isTopmostDialog() && !this.dialogViewState.minimized && !this.isCloseConfirmationVisible) {
+        && this.isTopmostDialog() && !this.isCloseConfirmationVisible) {
         this.handleDialogTab(event)
         return
       }
@@ -712,97 +770,61 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background:
-    radial-gradient(circle at 50% 18%, var(--theme-accent-soft), transparent 34%),
-    var(--theme-scrim);
-  backdrop-filter: blur(20px) saturate(118%);
-  -webkit-backdrop-filter: blur(20px) saturate(118%);
-}
-
-.mac-dialog-mask.minimized {
-  pointer-events: none;
+  background: var(--theme-scrim);
+  backdrop-filter: blur(14px) saturate(118%);
+  -webkit-backdrop-filter: blur(14px) saturate(118%);
 }
 
 .mac-dialog-panel {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
   width: min(100%, 720px);
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--theme-border-strong);
-  border-radius: 20px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent 22%),
-    radial-gradient(circle at 14% 0%, var(--theme-accent-soft), transparent 34%),
-    var(--theme-surface-raised);
+  border-radius: 22px;
+  background: var(--theme-surface-raised);
   box-shadow:
     var(--theme-shadow-lg),
-    inset 0 1px 0 var(--theme-highlight),
-    inset 0 0 0 1px var(--theme-highlight-soft);
-  backdrop-filter: blur(46px) saturate(135%);
-  -webkit-backdrop-filter: blur(46px) saturate(135%);
+    inset 0 0.5px 0 var(--theme-highlight);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   color: var(--theme-text);
   color-scheme: inherit;
   overflow: hidden;
   transform: translate3d(var(--mac-dialog-drag-x, 0px), var(--mac-dialog-drag-y, 0px), 0);
 }
 
-.mac-dialog-panel::before {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 1px 0 var(--theme-highlight),
-    inset 1px 0 0 var(--theme-highlight-soft),
-    inset -1px 0 0 var(--theme-divider),
-    inset 0 -1px 0 var(--theme-divider);
-  content: '';
-  pointer-events: none;
+.mac-dialog-panel.sheet-dragging {
+  transition: none !important;
 }
 
-.mac-dialog-panel.maximized {
-  width: calc(100vw - 32px) !important;
-  width: calc(
-    100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
-  ) !important;
-  height: calc(100vh - 32px);
-  height: calc(100dvh - 32px);
-  height: calc(
-    100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-  );
-  max-width: none !important;
-  max-height: none;
-  transform: none;
+.mac-dialog-panel.sheet-settling {
+  transition: transform 260ms var(--theme-ease-sheet, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.mac-dialog-grabber {
+  display: none;
 }
 
 .mac-dialog-head {
   position: relative;
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
-  column-gap: 0.75rem;
-  min-height: 64px;
-  padding: 12px 16px 11px;
+  column-gap: 12px;
+  min-height: 60px;
+  padding: 12px 14px 12px 20px;
   border-bottom: 1px solid var(--theme-divider);
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-surface-muted);
-  box-shadow: inset 0 -1px 0 var(--theme-divider);
-}
-
-.mac-dialog-window-controls {
-  display: flex;
-  justify-self: start;
+  background: var(--theme-chrome-surface);
 }
 
 .mac-dialog-title-block {
   min-width: 0;
-  text-align: center;
+  text-align: left;
 }
 
 .mac-dialog-head.draggable {
@@ -822,10 +844,10 @@ export default {
 .mac-dialog-title {
   margin: 0;
   color: var(--theme-text);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.012em;
+  letter-spacing: var(--theme-tracking-title, -0.016em);
   overflow-wrap: anywhere;
 }
 
@@ -833,27 +855,62 @@ export default {
   margin: 2px 0 0;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@container (max-width: 560px) {
-  .mac-dialog-head {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
-    padding: 10px 16px 14px;
-  }
+.mac-dialog-close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--theme-text-soft);
+  cursor: pointer;
+  justify-self: end;
+  transition: transform 100ms var(--theme-ease-out, ease-out);
+}
 
-  .mac-dialog-title-block {
-    grid-column: 1 / -1;
-    padding-inline: 8px;
-  }
+.mac-dialog-close-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-control-surface);
+  color: var(--theme-text-soft);
+  transition:
+    background-color 140ms var(--theme-ease-out, ease),
+    border-color 140ms var(--theme-ease-out, ease),
+    color 140ms var(--theme-ease-out, ease);
+}
 
-  .mac-dialog-subtitle {
-    white-space: normal;
+@media (hover: hover) and (pointer: fine) {
+  .mac-dialog-close:not(:disabled):hover .mac-dialog-close-circle {
+    border-color: var(--theme-border-strong);
+    background: var(--theme-surface-hover);
+    color: var(--theme-text);
   }
+}
+
+.mac-dialog-close:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.mac-dialog-close:focus-visible {
+  outline: 3px solid var(--theme-focus-ring);
+  outline-offset: -2px;
+}
+
+.mac-dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
 }
 
 .mac-dialog-body {
@@ -864,7 +921,7 @@ export default {
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 20px;
-  background: color-mix(in srgb, var(--theme-surface) 46%, transparent);
+  background: transparent;
   scrollbar-gutter: stable;
 }
 
@@ -873,74 +930,75 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding: 13px 18px 15px;
+  padding: 13px 18px max(15px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--theme-divider);
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-surface);
-  backdrop-filter: blur(26px) saturate(125%);
-  -webkit-backdrop-filter: blur(26px) saturate(125%);
-  padding-bottom: max(15px, env(safe-area-inset-bottom, 0px));
+  background: var(--theme-chrome-surface);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
 }
 
 .mac-dialog-panel :deep(input:not([type="checkbox"]):not([type="radio"]):not([type="file"])),
 .mac-dialog-panel :deep(select),
 .mac-dialog-panel :deep(textarea) {
-  border: 1px solid var(--theme-border) !important;
+  border: 1px solid var(--theme-border-strong) !important;
   border-radius: 10px !important;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-field-surface) !important;
-  box-shadow:
-    inset 0 1px 0 var(--theme-highlight-soft),
-    var(--theme-shadow-xs) !important;
-  backdrop-filter: blur(20px) saturate(118%);
-  -webkit-backdrop-filter: blur(20px) saturate(118%);
+  background: var(--theme-field-surface) !important;
+  box-shadow: inset 0 0.5px 0 var(--theme-highlight-soft) !important;
 }
 
 .mac-dialog-panel :deep(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus),
 .mac-dialog-panel :deep(select:focus),
 .mac-dialog-panel :deep(textarea:focus) {
   border-color: var(--theme-accent) !important;
-  box-shadow:
-    0 0 0 3px var(--theme-focus-ring),
-    inset 0 1px 0 var(--theme-highlight-soft) !important;
+  box-shadow: 0 0 0 3px var(--theme-focus-ring) !important;
 }
 
 .mac-dialog-panel :deep(.action-btn) {
   border-color: color-mix(in srgb, var(--theme-accent) 70%, var(--theme-border)) !important;
-  background: linear-gradient(180deg, var(--theme-accent), var(--theme-accent-strong)) !important;
+  background: var(--theme-accent) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.28),
     var(--theme-shadow-xs) !important;
-  color: #fff !important;
+  color: var(--theme-on-accent) !important;
+  font-weight: 500;
 }
 
 .mac-dialog-panel :deep(.ghost-btn),
 .mac-dialog-panel :deep(.mini-btn) {
   border-color: var(--theme-border) !important;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-control-surface) !important;
-  box-shadow: inset 0 1px 0 var(--theme-highlight-soft) !important;
+  background: var(--theme-control-surface) !important;
+  box-shadow: inset 0 0.5px 0 var(--theme-highlight-soft) !important;
   color: var(--theme-text-soft) !important;
+  font-weight: 500;
 }
 
 .mac-dialog-panel :deep(.action-btn),
 .mac-dialog-panel :deep(.ghost-btn),
 .mac-dialog-panel :deep(.mini-btn) {
   transition:
-    filter 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease !important;
+    background-color 150ms var(--theme-ease-out, ease),
+    border-color 150ms var(--theme-ease-out, ease),
+    box-shadow 150ms var(--theme-ease-out, ease),
+    transform 100ms var(--theme-ease-out, ease) !important;
 }
 
-.mac-dialog-panel :deep(.action-btn:not(:disabled):hover),
-.mac-dialog-panel :deep(.ghost-btn:not(:disabled):hover),
-.mac-dialog-panel :deep(.mini-btn:not(:disabled):hover) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .mac-dialog-panel :deep(.action-btn:not(:disabled):hover) {
+    background: var(--theme-accent-strong) !important;
+  }
+
+  .mac-dialog-panel :deep(.ghost-btn:not(:disabled):hover),
+  .mac-dialog-panel :deep(.mini-btn:not(:disabled):hover) {
+    border-color: var(--theme-border-strong) !important;
+    background: var(--theme-surface-hover) !important;
+  }
+}
+
+.mac-dialog-panel :deep(.action-btn:not(:disabled):active),
+.mac-dialog-panel :deep(.ghost-btn:not(:disabled):active),
+.mac-dialog-panel :deep(.mini-btn:not(:disabled):active) {
+  transform: scale(var(--theme-press-scale, 0.97));
+  transition-duration: 100ms !important;
 }
 
 .mac-dialog-confirm-layer {
@@ -951,38 +1009,35 @@ export default {
   place-items: center;
   padding: 24px;
   background: color-mix(in srgb, var(--theme-scrim) 88%, transparent);
-  backdrop-filter: blur(16px) saturate(112%);
-  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  backdrop-filter: blur(12px) saturate(112%);
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
 }
 
 .mac-dialog-confirm-card {
-  width: min(100%, 460px);
+  width: min(100%, 440px);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px;
   padding: 22px;
   border: 1px solid var(--theme-border-strong);
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent),
-    var(--theme-popover-surface);
+  border-radius: 20px;
+  background: var(--theme-popover-surface);
   box-shadow:
     var(--theme-shadow-lg),
-    inset 0 1px 0 var(--theme-highlight);
-  backdrop-filter: blur(42px) saturate(125%);
-  -webkit-backdrop-filter: blur(42px) saturate(125%);
+    inset 0 0.5px 0 var(--theme-highlight);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
   color: var(--theme-text);
 }
 
 .mac-dialog-confirm-icon {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--theme-warning) 34%, transparent);
-  border-radius: 11px;
-  background: linear-gradient(180deg, rgba(255, 190, 62, 0.24), rgba(255, 159, 10, 0.12));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 30%, transparent);
+  border-radius: 12px;
+  background: var(--theme-warning-soft);
   color: var(--theme-warning);
 }
 
@@ -998,24 +1053,26 @@ export default {
 
 .mac-dialog-confirm-copy > span {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--theme-warning);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .mac-dialog-confirm-copy h4 {
   margin: 0;
-  font-size: 19px;
-  line-height: 1.35;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: var(--theme-tracking-title, -0.016em);
 }
 
 .mac-dialog-confirm-copy p {
   margin: 8px 0 0;
   color: var(--theme-text-muted);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 .mac-dialog-confirm-actions {
@@ -1028,18 +1085,17 @@ export default {
 
 .mac-dialog-confirm-actions button {
   min-height: 40px;
-  padding: 9px 15px;
+  padding: 9px 16px;
   border-radius: 999px;
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 100ms var(--theme-ease-out, ease-out);
 }
 
 .mac-dialog-confirm-actions button:active {
-  transform: scale(0.97);
-  transition-duration: 80ms;
+  transform: scale(var(--theme-press-scale, 0.97));
 }
 
 .mac-dialog-confirm-actions button:focus-visible {
@@ -1049,14 +1105,10 @@ export default {
 
 .mac-dialog-confirm-keep {
   border: 1px solid color-mix(in srgb, var(--theme-accent) 68%, var(--theme-border));
-  background: linear-gradient(180deg, var(--theme-accent), var(--theme-accent-strong));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 16px rgba(0, 96, 214, 0.22);
-  color: #fff;
-}
-
-.mac-dialog-confirm-keep:hover {
-  border-color: var(--theme-accent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-accent) 82%, white), var(--theme-accent));
+  background: var(--theme-accent);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  color: var(--theme-on-accent);
+  font-weight: 600;
 }
 
 .mac-dialog-confirm-discard {
@@ -1065,19 +1117,31 @@ export default {
   color: var(--theme-danger);
 }
 
-.mac-dialog-confirm-discard:hover {
-  border-color: color-mix(in srgb, var(--theme-danger) 48%, transparent);
-  background: color-mix(in srgb, var(--theme-danger) 16%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .mac-dialog-confirm-keep:hover {
+    background: var(--theme-accent-strong);
+  }
+
+  .mac-dialog-confirm-discard:hover {
+    border-color: color-mix(in srgb, var(--theme-danger) 48%, transparent);
+    background: color-mix(in srgb, var(--theme-danger) 16%, transparent);
+  }
 }
 
-.mac-dialog-confirm-enter-active,
+.mac-dialog-confirm-enter-active {
+  transition: opacity 160ms ease-out;
+}
+
 .mac-dialog-confirm-leave-active {
-  transition: opacity 160ms ease;
+  transition: opacity 130ms ease-out;
 }
 
-.mac-dialog-confirm-enter-active .mac-dialog-confirm-card,
+.mac-dialog-confirm-enter-active .mac-dialog-confirm-card {
+  transition: opacity 160ms ease-out, transform 200ms var(--theme-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
 .mac-dialog-confirm-leave-active .mac-dialog-confirm-card {
-  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: opacity 130ms ease-out, transform 140ms ease-out;
 }
 
 .mac-dialog-confirm-enter-from,
@@ -1089,78 +1153,32 @@ export default {
 
 .mac-dialog-confirm-enter-from .mac-dialog-confirm-card,
 .mac-dialog-confirm-leave-to .mac-dialog-confirm-card {
-  transform: translateY(8px) scale(0.98);
+  transform: translateY(8px) scale(0.97);
 }
 
-.mac-dialog-minimized {
-  position: fixed;
-  left: 20px;
-  bottom: 20px;
-  z-index: 90;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(420px, calc(100vw - 40px));
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 1px solid var(--theme-border-strong);
-  border-radius: 15px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent),
-    var(--theme-surface-raised);
-  box-shadow: var(--theme-shadow-md), inset 0 1px 0 var(--theme-highlight);
-  backdrop-filter: blur(34px) saturate(128%);
-  -webkit-backdrop-filter: blur(34px) saturate(128%);
-  color: var(--theme-text);
-  cursor: pointer;
+/* 标准临界阻尼进出场：入场无过冲，退场干脆利落 */
+.mac-dialog-enter-active {
+  transition: opacity 180ms ease-out;
 }
 
-.mac-dialog-minimized:hover {
-  border-color: var(--theme-border-strong);
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent),
-    var(--theme-popover-surface);
-}
-
-.mac-dialog-minimized-dot {
-  flex: 0 0 auto;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: #febc2e;
-  box-shadow: 0 0 12px rgba(254, 188, 46, 0.5);
-}
-
-.mac-dialog-minimized-title {
-  overflow: hidden;
-  color: var(--theme-text-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mac-dialog-minimized strong {
-  flex: 0 0 auto;
-  color: var(--theme-link);
-  font-size: 12px;
-}
-
-.mac-dialog-enter-active,
 .mac-dialog-leave-active {
-  transition: opacity 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: opacity 140ms ease-out;
 }
 
 .mac-dialog-leave-active.mac-dialog-mask {
   pointer-events: none;
 }
 
-.mac-dialog-enter-active .mac-dialog-panel,
-.mac-dialog-leave-active .mac-dialog-panel {
-  transition: transform 260ms cubic-bezier(0.18, 0.89, 0.32, 1.2), opacity 180ms ease;
+.mac-dialog-enter-active .mac-dialog-panel {
+  transition:
+    transform 220ms var(--theme-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 180ms ease-out;
 }
 
-.mac-dialog-dock-enter-active,
-.mac-dialog-dock-leave-active {
-  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1), opacity 180ms ease;
+.mac-dialog-leave-active .mac-dialog-panel {
+  transition:
+    transform 150ms ease-out,
+    opacity 140ms ease-out;
 }
 
 .mac-dialog-enter-from,
@@ -1169,11 +1187,25 @@ export default {
 }
 
 .mac-dialog-enter-from .mac-dialog-panel,
-.mac-dialog-leave-to .mac-dialog-panel,
-.mac-dialog-dock-enter-from,
-.mac-dialog-dock-leave-to {
+.mac-dialog-leave-to .mac-dialog-panel {
   opacity: 0;
-  transform: translateY(12px) scale(0.97);
+  transform: translateY(8px) scale(0.96);
+}
+
+/* 键盘命令面板瞬时模式：无位移缩放，<=60ms 极速显隐 */
+.mac-dialog-instant-enter-active,
+.mac-dialog-instant-leave-active {
+  transition: opacity 60ms linear;
+}
+
+.mac-dialog-instant-enter-from,
+.mac-dialog-instant-leave-to {
+  opacity: 0;
+}
+
+.mac-dialog-instant-enter-from .mac-dialog-panel,
+.mac-dialog-instant-leave-to .mac-dialog-panel {
+  transform: none;
 }
 
 @media (max-width: 720px) {
@@ -1204,12 +1236,12 @@ export default {
     max-height: calc(
       100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
     );
-    border-radius: 20px;
+    border-radius: 22px;
   }
 
   .mac-dialog-head {
-    min-height: 60px;
-    padding: 11px 12px 10px;
+    min-height: 58px;
+    padding: 10px 10px 10px 18px;
   }
 
   .mac-dialog-body {
@@ -1239,20 +1271,6 @@ export default {
   .mac-dialog-actions :slotted(button),
   .mac-dialog-actions :slotted(a) {
     min-height: 44px !important;
-  }
-
-  .mac-dialog-panel.maximized {
-    width: calc(100vw - 16px) !important;
-    width: calc(
-      100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
-    ) !important;
-    height: calc(100vh - 16px);
-    height: calc(100dvh - 16px);
-    height: calc(
-      100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-    );
-    max-width: none !important;
-    max-height: none;
   }
 
   .mac-dialog-mask.mobile-presentation-sheet {
@@ -1285,6 +1303,23 @@ export default {
     border-radius: 24px 24px 0 0;
   }
 
+  .mac-dialog-panel.mobile-presentation-sheet .mac-dialog-grabber {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    padding: 8px 0 2px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .mac-dialog-grabber-pill {
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-text) 24%, transparent);
+  }
+
   .mac-dialog-panel.mobile-presentation-sheet .mac-dialog-body {
     flex: 1 1 auto;
     height: auto;
@@ -1305,24 +1340,12 @@ export default {
     position: sticky;
     top: 0;
     z-index: 3;
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-    row-gap: 0;
-    min-height: 64px;
-    padding: 10px 12px;
-    background: color-mix(in srgb, var(--theme-surface-raised) 88%, transparent);
-    box-shadow:
-      inset 0 -1px 0 var(--theme-divider),
-      0 10px 28px color-mix(in srgb, var(--theme-scrim) 22%, transparent);
-    backdrop-filter: blur(28px) saturate(145%);
-    -webkit-backdrop-filter: blur(28px) saturate(145%);
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) .mac-dialog-title-block {
-    grid-column: 2;
-    padding-inline: 0;
+    min-height: 56px;
+    padding: 8px 10px 10px 18px;
+    touch-action: none;
+    background: var(--theme-chrome-surface);
+    backdrop-filter: var(--theme-chrome-blur);
+    -webkit-backdrop-filter: var(--theme-chrome-blur);
   }
 
   .mac-dialog-panel:is(
@@ -1334,115 +1357,35 @@ export default {
     z-index: 3;
     min-height: 64px;
     padding: 10px 16px max(10px, env(safe-area-inset-bottom, 0px));
-    background: color-mix(in srgb, var(--theme-surface-raised) 88%, transparent);
-    box-shadow:
-      inset 0 1px 0 var(--theme-divider),
-      0 -10px 28px color-mix(in srgb, var(--theme-scrim) 18%, transparent);
-    backdrop-filter: blur(28px) saturate(145%);
-    -webkit-backdrop-filter: blur(28px) saturate(145%);
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.minimize),
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.zoom) {
-    display: none;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.close) {
-    border: 1px solid var(--theme-border);
-    background: var(--theme-control-surface);
-    box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
-    transition:
-      background 120ms ease-out,
-      border-color 120ms ease-out,
-      transform 100ms ease-out;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.close)::before {
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.close:active) {
-    transform: scale(0.94);
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.close-glyph) {
-    inline-size: 1rem;
-    block-size: 1rem;
-    opacity: 1;
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.close-glyph)::before,
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.close-glyph)::after {
-    inline-size: 100%;
-    background: var(--theme-text-soft);
-  }
-
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.close:focus-visible) {
-    outline: 3px solid var(--theme-focus-ring);
-    outline-offset: 2px;
+    background: var(--theme-chrome-surface);
+    backdrop-filter: var(--theme-chrome-blur);
+    -webkit-backdrop-filter: var(--theme-chrome-blur);
   }
 
   .mac-dialog-enter-active.mobile-presentation-sheet .mac-dialog-panel,
+  .mac-dialog-enter-active.mobile-presentation-full-screen .mac-dialog-panel {
+    transition:
+      transform 280ms var(--theme-ease-sheet, cubic-bezier(0.32, 0.72, 0, 1)),
+      opacity 180ms ease-out;
+  }
+
   .mac-dialog-leave-active.mobile-presentation-sheet .mac-dialog-panel,
-  .mac-dialog-enter-active.mobile-presentation-full-screen .mac-dialog-panel,
   .mac-dialog-leave-active.mobile-presentation-full-screen .mac-dialog-panel {
     transition:
-      transform 300ms cubic-bezier(0.2, 0.9, 0.2, 1),
-      opacity 180ms ease,
-      backdrop-filter 260ms ease;
+      transform 190ms ease-out,
+      opacity 150ms ease-out;
   }
 
   .mac-dialog-enter-from.mobile-presentation-sheet .mac-dialog-panel,
   .mac-dialog-leave-to.mobile-presentation-sheet .mac-dialog-panel {
     opacity: 0;
     transform: translate3d(0, 100%, 0);
-    backdrop-filter: blur(12px) saturate(105%);
-    -webkit-backdrop-filter: blur(12px) saturate(105%);
   }
 
   .mac-dialog-enter-from.mobile-presentation-full-screen .mac-dialog-panel,
   .mac-dialog-leave-to.mobile-presentation-full-screen .mac-dialog-panel {
     opacity: 0;
     transform: translate3d(0, 12px, 0) scale(0.985);
-    backdrop-filter: blur(18px) saturate(110%);
-    -webkit-backdrop-filter: blur(18px) saturate(110%);
-  }
-
-  .mac-dialog-minimized {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    max-width: none;
   }
 
   .mac-dialog-confirm-layer {
@@ -1479,7 +1422,7 @@ export default {
   }
 
   .mac-dialog-head {
-    padding: 10px 14px;
+    padding: 8px 10px 8px 16px;
   }
 
   .mac-dialog-body {
@@ -1520,11 +1463,7 @@ export default {
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
   ) {
-    background: color-mix(
-      in srgb,
-      var(--theme-popover-surface) 94%,
-      var(--theme-text-inverse)
-    );
+    background: var(--theme-popover-surface);
   }
 
   .mac-dialog-panel:is(
@@ -1535,11 +1474,7 @@ export default {
     .mobile-presentation-sheet,
     .mobile-presentation-full-screen
   ) .mac-dialog-actions {
-    background: color-mix(
-      in srgb,
-      var(--theme-surface-raised) 92%,
-      var(--theme-text-inverse)
-    );
+    background: var(--theme-surface-raised);
   }
 }
 
@@ -1549,11 +1484,7 @@ export default {
     .mobile-presentation-full-screen
   ) {
     border: 2px solid var(--theme-text);
-    background: color-mix(
-      in srgb,
-      var(--theme-popover-surface) 92%,
-      var(--theme-text-inverse)
-    );
+    background: var(--theme-popover-surface);
   }
 
   .mac-dialog-panel:is(
@@ -1565,17 +1496,10 @@ export default {
     .mobile-presentation-full-screen
   ) .mac-dialog-actions {
     border-color: var(--theme-text);
-    background: color-mix(
-      in srgb,
-      var(--theme-surface-raised) 90%,
-      var(--theme-text-inverse)
-    );
+    background: var(--theme-surface-raised);
   }
 
-  .mac-dialog-panel:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) :deep(.mac-window-dot.close) {
+  .mac-dialog-close-circle {
     border: 2px solid var(--theme-text);
   }
 }
@@ -1585,48 +1509,22 @@ export default {
   .mac-dialog-leave-active,
   .mac-dialog-enter-active .mac-dialog-panel,
   .mac-dialog-leave-active .mac-dialog-panel,
-  .mac-dialog-dock-enter-active,
-  .mac-dialog-dock-leave-active {
-    transition-duration: 1ms;
-  }
-
   .mac-dialog-confirm-enter-active,
   .mac-dialog-confirm-leave-active,
   .mac-dialog-confirm-enter-active .mac-dialog-confirm-card,
   .mac-dialog-confirm-leave-active .mac-dialog-confirm-card {
-    transition-duration: 1ms;
-  }
-}
-
-@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-  .mac-dialog-enter-active:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ),
-  .mac-dialog-leave-active:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ),
-  .mac-dialog-enter-active:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) .mac-dialog-panel,
-  .mac-dialog-leave-active:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) .mac-dialog-panel {
-    transition: opacity 160ms ease;
+    transition: opacity 160ms ease !important;
   }
 
-  .mac-dialog-enter-from:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) .mac-dialog-panel,
-  .mac-dialog-leave-to:is(
-    .mobile-presentation-sheet,
-    .mobile-presentation-full-screen
-  ) .mac-dialog-panel {
-    transform: none;
+  .mac-dialog-enter-from .mac-dialog-panel,
+  .mac-dialog-leave-to .mac-dialog-panel,
+  .mac-dialog-enter-from.mobile-presentation-sheet .mac-dialog-panel,
+  .mac-dialog-leave-to.mobile-presentation-sheet .mac-dialog-panel,
+  .mac-dialog-enter-from.mobile-presentation-full-screen .mac-dialog-panel,
+  .mac-dialog-leave-to.mobile-presentation-full-screen .mac-dialog-panel,
+  .mac-dialog-confirm-enter-from .mac-dialog-confirm-card,
+  .mac-dialog-confirm-leave-to .mac-dialog-confirm-card {
+    transform: none !important;
   }
 }
 </style>

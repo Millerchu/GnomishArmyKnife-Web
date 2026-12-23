@@ -62,7 +62,7 @@ describe('芽记真实接口交互', () => {
     await wrapper.find('#growth-record-form').trigger('submit'); await flushPromises()
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     await button('头围').trigger('click')
-    expect(wrapper.find('svg').attributes('aria-label')).toContain('1次测量')
+    expect(wrapper.find('svg[aria-label]').attributes('aria-label')).toContain('1次测量')
   })
 
   it('编辑清空体重后显式传null，删除成功后摘要重算', async () => {

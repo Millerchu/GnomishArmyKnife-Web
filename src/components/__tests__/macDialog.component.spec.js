@@ -56,9 +56,21 @@ function dispatchEscape(defaultPrevented = false) {
   return event
 }
 
-function getPanelByTitle(title) {
-  return [...document.body.querySelectorAll('.mac-dialog-panel')]
-    .find((panel) => panel.textContent.includes(title))
+function createPointerEvent(type, props = {}) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: props.clientX ?? 0,
+    clientY: props.clientY ?? 0
+  })
+  Object.defineProperty(event, 'pointerId', {value: props.pointerId ?? 1})
+  Object.defineProperty(event, 'pointerType', {value: props.pointerType ?? 'touch'})
+  Object.defineProperty(event, 'isPrimary', {value: props.isPrimary ?? true})
+  if (props.timeStamp !== undefined) {
+    Object.defineProperty(event, 'timeStamp', {value: props.timeStamp})
+  }
+  return event
 }
 
 afterEach(() => {
@@ -69,8 +81,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('MacDialog real component behavior', () => {
-  it('emits update, cancel and close in order from the left window close control', async () => {
+describe('MacDialog Apple Sheet component behavior', () => {
+  it('emits update, cancel and close in order from the single right-side Apple Sheet close button', async () => {
     const eventOrder = []
     const wrapper = mountDialog({
       'onUpdate:modelValue': (value) => eventOrder.push(['update:modelValue', value]),
@@ -78,7 +90,11 @@ describe('MacDialog real component behavior', () => {
       onClose: () => eventOrder.push(['close'])
     })
 
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    const closeBtn = document.body.querySelector('.mac-dialog-close')
+    expect(closeBtn).not.toBeNull()
+    expect(document.body.querySelectorAll('.mac-window-dot')).toHaveLength(0)
+
+    await clickElement(closeBtn)
 
     expect(eventOrder).toEqual([
       ['update:modelValue', false],
@@ -90,14 +106,7 @@ describe('MacDialog real component behavior', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  it('has no redundant right-side close button', async () => {
-    mountDialog()
-
-    expect(document.body.querySelector('.mac-dialog-close')).toBeNull()
-    expect(document.body.querySelector('.mac-dialog-head')).not.toBeNull()
-  })
-
-  it('uses window presentation by default and exposes validated mobile modes', async () => {
+  it('uses window presentation by default, exposes mobile modes, and renders sheet grabber pill', async () => {
     const wrapper = mountDialog()
     const presentationProp = MacDialog.props.mobilePresentation
     const mask = document.body.querySelector('.mac-dialog-mask')
@@ -110,17 +119,64 @@ describe('MacDialog real component behavior', () => {
     expect(presentationProp.validator('fullscreen')).toBe(false)
     expect(mask.classList.contains('mobile-presentation-window')).toBe(true)
     expect(panel.classList.contains('mobile-presentation-window')).toBe(true)
+    expect(panel.querySelector('.mac-dialog-grabber')).toBeNull()
 
     await wrapper.setProps({mobilePresentation: 'sheet'})
 
     expect(mask.classList.contains('mobile-presentation-sheet')).toBe(true)
     expect(panel.classList.contains('mobile-presentation-sheet')).toBe(true)
-    expect(panel.querySelectorAll('.mac-window-dot')).toHaveLength(3)
+    expect(panel.querySelector('.mac-dialog-grabber-pill')).not.toBeNull()
 
     await wrapper.setProps({mobilePresentation: 'fullScreen'})
 
     expect(mask.classList.contains('mobile-presentation-full-screen')).toBe(true)
     expect(panel.classList.contains('mobile-presentation-full-screen')).toBe(true)
+    expect(panel.querySelector('.mac-dialog-grabber')).toBeNull()
+  })
+
+  it('applies instant mode class and transition for keyboard command palette', async () => {
+    const wrapper = mountDialog({instant: true})
+    const mask = document.body.querySelector('.mac-dialog-mask')
+    const panel = document.body.querySelector('.mac-dialog-panel')
+
+    expect(wrapper.vm.transitionName).toBe('mac-dialog-instant')
+    expect(mask.classList.contains('is-instant')).toBe(true)
+    expect(panel.classList.contains('is-instant')).toBe(true)
+  })
+
+  it('supports mobile sheet pull-to-dismiss and rubber-banding rebound', async () => {
+    const originalInnerWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', {configurable: true, value: 390})
+    try {
+      const wrapper = mountDialog({mobilePresentation: 'sheet'})
+      wrapper.vm.updateViewportWidth()
+      await nextTick()
+      const panel = document.body.querySelector('.mac-dialog-panel')
+      const grabber = panel.querySelector('.mac-dialog-grabber')
+      panel.getBoundingClientRect = () => ({left: 0, top: 300, right: 390, bottom: 800, height: 500})
+
+      // 向上拉过界时应用橡皮筋阻力，不触发关闭
+      grabber.dispatchEvent(createPointerEvent('pointerdown', {clientY: 310, timeStamp: 100}))
+      grabber.dispatchEvent(createPointerEvent('pointermove', {clientY: 210, timeStamp: 150}))
+      await nextTick()
+      expect(wrapper.vm.sheetOffsetY).toBeLessThan(0)
+      expect(Math.abs(wrapper.vm.sheetOffsetY)).toBeLessThan(100)
+      grabber.dispatchEvent(createPointerEvent('pointerup', {clientY: 210, timeStamp: 200}))
+      await nextTick()
+      expect(wrapper.emitted('close')).toBeUndefined()
+      expect(wrapper.vm.sheetOffsetY).toBe(0)
+
+      // 向下轻滑超出阈值时关闭 Sheet
+      grabber.dispatchEvent(createPointerEvent('pointerdown', {clientY: 310, timeStamp: 300}))
+      grabber.dispatchEvent(createPointerEvent('pointermove', {clientY: 420, timeStamp: 360}))
+      await nextTick()
+      expect(wrapper.vm.sheetOffsetY).toBe(110)
+      grabber.dispatchEvent(createPointerEvent('pointerup', {clientY: 420, timeStamp: 370}))
+      await nextTick()
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {configurable: true, value: originalInnerWidth})
+    }
   })
 
   it('does not close from an accidental mask click by default', async () => {
@@ -140,7 +196,7 @@ describe('MacDialog real component behavior', () => {
     input.value = '已经填写的重要内容'
     input.focus()
 
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
 
     const confirmation = document.body.querySelector('.mac-dialog-confirm-card')
     expect(confirmation).not.toBeNull()
@@ -181,24 +237,6 @@ describe('MacDialog real component behavior', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  it('restores a minimized changed dialog before asking for confirmation', async () => {
-    const wrapper = mountDialog({}, {slots: {default: SlotProbe}})
-    await nextTick()
-    document.body.querySelector('.slot-input').value = '最小化后仍未保存'
-
-    await clickElement(document.body.querySelector('.mac-window-dot.minimize'))
-    expect(document.body.querySelector('.mac-dialog-mask').style.display).toBe('none')
-
-    dispatchEscape()
-    await nextTick()
-    await nextTick()
-
-    expect(document.body.querySelector('.mac-dialog-mask').style.display).not.toBe('none')
-    expect(document.body.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
-    expect(wrapper.emitted('restore')).toHaveLength(1)
-    expect(wrapper.emitted('close')).toBeUndefined()
-  })
-
   it('does not ask for confirmation after values are restored to their initial state', async () => {
     const wrapper = mountDialog({}, {slots: {default: SlotProbe}})
     await nextTick()
@@ -206,7 +244,7 @@ describe('MacDialog real component behavior', () => {
     input.value = '临时修改'
     input.value = ''
 
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
 
     expect(document.body.querySelector('.mac-dialog-confirm-card')).toBeNull()
     expect(wrapper.emitted('close')).toHaveLength(1)
@@ -218,7 +256,7 @@ describe('MacDialog real component behavior', () => {
     const panel = document.body.querySelector('.mac-dialog-panel')
     panel.appendChild(document.createElement('select'))
     panel.querySelector('input').disabled = true
-    await clickElement(panel.querySelector('.mac-window-dot.close'))
+    await clickElement(panel.querySelector('.mac-dialog-close'))
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(document.body.querySelector('.mac-dialog-confirm-card')).toBeNull()
   })
@@ -228,7 +266,7 @@ describe('MacDialog real component behavior', () => {
     await nextTick()
     await wrapper.setProps({formState: {status: 'PLANNED'}, formReady: true})
     await nextTick()
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -243,12 +281,12 @@ describe('MacDialog real component behavior', () => {
       {...initialForm, category: 'personal'}
     ]) {
       await wrapper.setProps({formState})
-      await clickElement(document.body.querySelector('.mac-window-dot.close'))
+      await clickElement(document.body.querySelector('.mac-dialog-close'))
       expect(document.body.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
       await clickElement(document.body.querySelector('.mac-dialog-confirm-keep'))
     }
     await wrapper.setProps({formState: {...initialForm}})
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -258,7 +296,7 @@ describe('MacDialog real component behavior', () => {
     await wrapper.setProps({formState: {title: 'edited'}, formReady: false, closeDisabled: true})
     await wrapper.setProps({formReady: true, closeDisabled: false})
     await nextTick()
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
     expect(document.body.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
     expect(wrapper.emitted('close')).toBeUndefined()
   })
@@ -270,7 +308,7 @@ describe('MacDialog real component behavior', () => {
     await nextTick()
     expect(wrapper.vm.shouldConfirmClose()).toBe(false)
     await wrapper.setProps({formState: {title: 'another edit'}})
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
     expect(document.body.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
   })
 
@@ -280,178 +318,71 @@ describe('MacDialog real component behavior', () => {
     document.body.querySelector('.slot-input').value = 'loaded automatically'
     expect(wrapper.vm.shouldConfirmClose()).toBe(false)
     await wrapper.setProps({dirty: true})
-    await clickElement(document.body.querySelector('.mac-window-dot.close'))
+    await clickElement(document.body.querySelector('.mac-dialog-close'))
     expect(document.body.querySelector('.mac-dialog-confirm-card')).not.toBeNull()
   })
 
-  it('blocks every close and minimize entry while allowing maximize', async () => {
+  it('blocks every close entry while closeDisabled is true', async () => {
     const wrapper = mountDialog({closeDisabled: true})
     const panel = document.body.querySelector('.mac-dialog-panel')
 
-    await clickElement(panel.querySelector('.mac-window-dot.close'))
-    await clickElement(panel.querySelector('.mac-window-dot.minimize'))
+    await clickElement(panel.querySelector('.mac-dialog-close'))
     panel.closest('.mac-dialog-mask').click()
     dispatchEscape()
     await nextTick()
 
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(wrapper.emitted('cancel')).toBeUndefined()
-    expect(wrapper.emitted('minimize')).toBeUndefined()
-    expect(document.body.querySelector('.mac-dialog-minimized')).toBeNull()
-
-    await clickElement(panel.querySelector('.mac-window-dot.zoom'))
-
-    expect(panel.classList.contains('maximized')).toBe(true)
-    expect(wrapper.emitted('maximize-change')).toEqual([[true]])
   })
 
-  it('moves the desktop dialog from the header and ignores window controls', async () => {
+  it('moves the desktop dialog from the header and ignores close button pointer events', async () => {
     const wrapper = mountDialog()
     const panel = document.body.querySelector('.mac-dialog-panel')
     const mask = panel.closest('.mac-dialog-mask')
     const header = panel.querySelector('.mac-dialog-head')
-    const closeControl = panel.querySelector('.mac-window-dot.close')
+    const closeControl = panel.querySelector('.mac-dialog-close')
     const originalInnerWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', {configurable: true, value: 1024})
     wrapper.vm.updateViewportWidth()
     panel.getBoundingClientRect = () => ({left: 200, top: 180, right: 920, bottom: 580})
     mask.getBoundingClientRect = () => ({left: 0, top: 0, right: 1200, bottom: 760})
 
-    const dragStart = new MouseEvent('pointerdown', {
-      bubbles: true,
-      cancelable: true,
-      button: 0,
-      clientX: 400,
-      clientY: 240
-    })
-    Object.defineProperty(dragStart, 'pointerId', {value: 1})
+    const dragStart = createPointerEvent('pointerdown', {clientX: 400, clientY: 240, pointerType: 'mouse'})
     header.dispatchEvent(dragStart)
 
-    const dragMove = new MouseEvent('pointermove', {
-      bubbles: true,
-      clientX: 452,
-      clientY: 268
-    })
-    Object.defineProperty(dragMove, 'pointerId', {value: 1})
+    const dragMove = createPointerEvent('pointermove', {clientX: 452, clientY: 268, pointerType: 'mouse'})
     header.dispatchEvent(dragMove)
     await nextTick()
 
     expect(panel.style.getPropertyValue('--mac-dialog-drag-x')).toBe('52px')
     expect(panel.style.getPropertyValue('--mac-dialog-drag-y')).toBe('28px')
 
-    const dragEnd = new MouseEvent('pointerup', {bubbles: true})
-    Object.defineProperty(dragEnd, 'pointerId', {value: 1})
-    header.dispatchEvent(dragEnd)
+    header.dispatchEvent(createPointerEvent('pointerup', {pointerType: 'mouse'}))
     expect(wrapper.vm.isDragging).toBe(false)
 
-    const controlStart = new MouseEvent('pointerdown', {
-      bubbles: true,
-      cancelable: true,
-      button: 0,
-      clientX: 230,
-      clientY: 205
-    })
-    Object.defineProperty(controlStart, 'pointerId', {value: 2})
-    closeControl.dispatchEvent(controlStart)
+    closeControl.dispatchEvent(createPointerEvent('pointerdown', {clientX: 880, clientY: 205, pointerId: 2, pointerType: 'mouse'}))
     expect(wrapper.vm.isDragging).toBe(false)
     Object.defineProperty(window, 'innerWidth', {configurable: true, value: originalInnerWidth})
   })
 
-  it('does not start a drag while maximized or on mobile', async () => {
-    const wrapper = mountDialog()
-    const panel = document.body.querySelector('.mac-dialog-panel')
-    const header = panel.querySelector('.mac-dialog-head')
-    const originalInnerWidth = window.innerWidth
+  it('only lets the topmost dialog handle Escape and restores opener focus', async () => {
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
 
-    await clickElement(panel.querySelector('.mac-window-dot.zoom'))
-    wrapper.vm.startDrag({
-      button: 0,
-      isPrimary: true,
-      target: header,
-      currentTarget: header,
-      pointerId: 1,
-      clientX: 300,
-      clientY: 200,
-      preventDefault: vi.fn()
-    })
-    expect(wrapper.vm.isDragging).toBe(false)
-
-    await clickElement(panel.querySelector('.mac-window-dot.zoom'))
-    Object.defineProperty(window, 'innerWidth', {configurable: true, value: 720})
-    wrapper.vm.updateViewportWidth()
-    wrapper.vm.startDrag({
-      button: 0,
-      isPrimary: true,
-      target: header,
-      currentTarget: header,
-      pointerId: 2,
-      clientX: 300,
-      clientY: 200,
-      preventDefault: vi.fn()
-    })
-    expect(wrapper.vm.isDragging).toBe(false)
-    Object.defineProperty(window, 'innerWidth', {configurable: true, value: originalInnerWidth})
-  })
-
-  it('keeps slot DOM, input value and scroll position while restoring focus', async () => {
-    const wrapper = mountDialog({}, {slots: {default: SlotProbe}})
-    const panel = document.body.querySelector('.mac-dialog-panel')
-    const mask = panel.closest('.mac-dialog-mask')
-    const body = panel.querySelector('.mac-dialog-body')
-    const input = panel.querySelector('.slot-input')
-    const focusTarget = panel.querySelector('.slot-focus-target')
-
-    input.value = '保留的输入'
-    body.scrollTop = 137
-    focusTarget.focus()
-    expect(document.activeElement).toBe(focusTarget)
-
-    await clickElement(panel.querySelector('.mac-window-dot.minimize'))
-
-    const restoreButton = document.body.querySelector('.mac-dialog-minimized')
-    expect(restoreButton).not.toBeNull()
-    expect(restoreButton.getAttribute('aria-label')).toContain('测试弹窗')
-    expect(document.activeElement).toBe(restoreButton)
-    expect(document.body.querySelector('.mac-dialog-mask')).toBe(mask)
-    expect(mask.style.display).toBe('none')
-    expect(mask.inert).toBe(true)
-    expect(panel.querySelector('.slot-input')).toBe(input)
-    expect(input.value).toBe('保留的输入')
-    expect(body.scrollTop).toBe(137)
-
-    await clickElement(restoreButton)
-
-    expect(document.body.querySelector('.mac-dialog-panel')).toBe(panel)
-    expect(mask.style.display).not.toBe('none')
-    expect(document.activeElement).toBe(focusTarget)
-    expect(input.value).toBe('保留的输入')
-    expect(body.scrollTop).toBe(137)
-    expect(wrapper.emitted('minimize')).toHaveLength(1)
-    expect(wrapper.emitted('restore')).toHaveLength(1)
-  })
-
-  it('only lets the topmost dialog handle Escape and offsets minimized docks', async () => {
     const firstWrapper = mountDialog({title: '第一个弹窗'})
     const secondWrapper = mountDialog({title: '第二个弹窗'})
-    const firstPanel = getPanelByTitle('第一个弹窗')
-    const secondPanel = getPanelByTitle('第二个弹窗')
-
-    await clickElement(firstPanel.querySelector('.mac-window-dot.minimize'))
-    await clickElement(secondPanel.querySelector('.mac-window-dot.minimize'))
-
-    const docks = [...document.body.querySelectorAll('.mac-dialog-minimized')]
-    expect(docks).toHaveLength(2)
-    expect(docks[0].style.bottom).not.toBe('')
-    expect(docks[0].style.bottom).not.toBe(docks[1].style.bottom)
-    expect(document.body.querySelectorAll('.mac-dialog-mask')).toHaveLength(2)
-    expect([...document.body.querySelectorAll('.mac-dialog-mask')]
-      .every((mask) => mask.style.display === 'none')).toBe(true)
 
     dispatchEscape()
     await nextTick()
 
     expect(secondWrapper.emitted('close')).toHaveLength(1)
     expect(firstWrapper.emitted('close')).toBeUndefined()
+
+    dispatchEscape()
+    await nextTick()
+    expect(firstWrapper.emitted('close')).toHaveLength(1)
+    expect(document.activeElement).toBe(opener)
   })
 
   it('ignores already prevented Escape events', async () => {
@@ -488,21 +419,6 @@ describe('MacDialog real component behavior', () => {
     expect(keydownRemovals()).toHaveLength(2)
   })
 
-  it('applies maximized class and resets view state across model changes', async () => {
-    const wrapper = mountDialog()
-    const panel = document.body.querySelector('.mac-dialog-panel')
-
-    await clickElement(panel.querySelector('.mac-window-dot.zoom'))
-    expect(panel.classList.contains('maximized')).toBe(true)
-
-    await wrapper.setProps({modelValue: false})
-    expect(document.body.querySelector('.mac-dialog-panel')).toBeNull()
-
-    await wrapper.setProps({modelValue: true})
-    expect(document.body.querySelector('.mac-dialog-panel').classList.contains('maximized'))
-      .toBe(false)
-  })
-
   it('uses dynamic viewport fallbacks and safe-area-aware mobile sizing', async () => {
     const componentSource = await import('../MacDialog.vue?raw')
 
@@ -511,7 +427,6 @@ describe('MacDialog real component behavior', () => {
     expect(componentSource.default).toContain('safe-area-inset-bottom')
     expect(componentSource.default).toContain('safe-area-inset-left')
     expect(componentSource.default).toContain('safe-area-inset-right')
-    expect(componentSource.default).not.toMatch(/mac-window-controls[^}]*display:\s*none/s)
     expect(componentSource.default).toContain(
       '@media (max-width: 720px) and (max-height: 640px) and (orientation: landscape)'
     )

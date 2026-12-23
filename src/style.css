@@ -8,8 +8,7 @@ body {
     padding: 0;
     width: 100%;
     height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
-    sans-serif;
+    font-family: var(--theme-font-sans, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif);
 }
 
 @media (max-width: 720px) {
@@ -18,16 +17,16 @@ body {
     }
 
     .back-home-btn {
-        min-height: 36px !important;
-        padding: 0 12px 0 10px !important;
-        gap: 8px !important;
-        font-size: 13px !important;
+        min-height: 44px;
+        padding: 0 14px 0 12px;
+        gap: 8px;
+        font-size: 14px;
     }
 
     .back-home-icon {
-        width: 24px !important;
-        height: 24px !important;
-        font-size: 13px !important;
+        width: 24px;
+        height: 24px;
+        font-size: 14px;
     }
 
     .hero-panel,
@@ -186,40 +185,31 @@ body {
     }
 
     .action-btn,
-    .ghost-btn {
-        min-height: 34px !important;
-        padding: 0 12px !important;
-        font-size: 13px !important;
-    }
-
+    .ghost-btn,
     .mini-btn,
-    .icon-btn {
-        min-height: 28px !important;
-        padding: 0 8px !important;
-        font-size: 12px !important;
-    }
-
+    .icon-btn,
     .view-btn,
     .mode-btn,
     .tab-btn,
     .task-check-btn,
     .history-delete {
-        min-height: 30px !important;
-        padding: 0 10px !important;
-        font-size: 12px !important;
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 14px;
     }
 
     .input,
-    .pager-select {
-        min-height: 36px !important;
-        height: 36px !important;
-        padding-top: 7px !important;
-        padding-bottom: 7px !important;
-        font-size: 13px !important;
+    .textarea,
+    .pager-select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    select,
+    textarea {
+        min-height: 44px;
+        font-size: 16px !important;
     }
 
     .textarea {
-        min-height: 78px !important;
+        min-height: 88px;
     }
 
     .empty-state {
@@ -330,15 +320,6 @@ body {
         padding: 66px 10px 10px !important;
     }
 
-    .actions .action-btn,
-    .actions .ghost-btn,
-    .display-actions .ghost-btn,
-    .view-switch .view-btn,
-    .task-actions .mini-btn,
-    .task-actions .icon-btn {
-        flex: 1 1 calc(50% - 4px) !important;
-    }
-
     .grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 10px !important;
@@ -421,7 +402,5 @@ body {
 
 /* 部分旧页面的 scoped 面板样式带有 !important，共享卡片材质优先。 */
 #app .standard-app-page .app-card {
-  background: var(--theme-surface) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
+  background: var(--theme-card-surface, var(--theme-surface)) !important;
 }

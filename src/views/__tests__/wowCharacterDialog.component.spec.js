@@ -238,7 +238,7 @@ describe('WowCharacterStats MacDialog integration', () => {
     Object.defineProperty(input, 'files', {value: [new File(['vault'], '凭证.txt')]})
     input.dispatchEvent(new Event('change', {bubbles: true}))
     await nextTick()
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(panel.querySelector('.mac-dialog-actions .ghost-btn').disabled).toBe(true)
     expect(panel.querySelector('.mac-dialog-actions .action-btn').disabled).toBe(true)
     await wrapper.vm.saveWeeklyVaultDialog()
@@ -287,7 +287,7 @@ describe('WowCharacterStats MacDialog integration', () => {
     input.dispatchEvent(new Event('change', {bubbles: true}))
     await nextTick()
 
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(panel.querySelector('button[type="submit"]').disabled).toBe(true)
     wrapper.vm.closeDialog()
     expect(wrapper.vm.showDialog).toBe(true)
@@ -295,7 +295,7 @@ describe('WowCharacterStats MacDialog integration', () => {
     await flushPromises()
     expect(panel.querySelector('button[type="submit"]').disabled).toBe(false)
 
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     await nextTick()
     document.querySelector('.mac-dialog-confirm-discard').click()
     await nextTick()

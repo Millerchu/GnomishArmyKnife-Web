@@ -173,11 +173,9 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  background:
-    radial-gradient(circle at 50% 38%, var(--theme-accent-soft), transparent 34%),
-    color-mix(in srgb, var(--theme-scrim) 92%, transparent);
-  backdrop-filter: blur(22px) saturate(118%);
-  -webkit-backdrop-filter: blur(22px) saturate(118%);
+  background: color-mix(in srgb, var(--theme-scrim) 92%, transparent);
+  backdrop-filter: blur(16px) saturate(118%);
+  -webkit-backdrop-filter: blur(16px) saturate(118%);
 }
 
 .system-dialog-card {
@@ -190,19 +188,14 @@ onBeforeUnmount(() => {
   padding: 24px;
   border: 1px solid var(--theme-border-strong);
   border-radius: 22px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight), transparent 42%),
-    radial-gradient(circle at 12% 0%, var(--system-dialog-tint), transparent 42%),
-    var(--theme-popover-surface);
+  background: var(--theme-popover-surface);
   box-shadow:
-    0 28px 80px rgba(0, 0, 0, 0.28),
-    0 8px 24px rgba(0, 0, 0, 0.12),
-    inset 0 1px 0 var(--theme-highlight);
-  backdrop-filter: blur(44px) saturate(138%);
-  -webkit-backdrop-filter: blur(44px) saturate(138%);
+    var(--theme-shadow-lg),
+    inset 0 0.5px 0 var(--theme-highlight);
+  backdrop-filter: var(--theme-chrome-blur);
+  -webkit-backdrop-filter: var(--theme-chrome-blur);
   color: var(--theme-text);
   --system-dialog-color: var(--theme-warning);
-  --system-dialog-tint: color-mix(in srgb, var(--theme-warning) 17%, transparent);
 }
 
 .system-dialog-card.is-danger {
@@ -230,7 +223,7 @@ onBeforeUnmount(() => {
 
 .has-logout-icon .system-dialog-button.primary {
   border-color: transparent;
-  background: #b42336;
+  background: var(--theme-danger);
   box-shadow: none;
 }
 
@@ -272,18 +265,18 @@ onBeforeUnmount(() => {
 
 .system-dialog-copy > span {
   display: block;
-  margin: 1px 0 5px;
+  margin: 1px 0 4px;
   color: var(--system-dialog-color);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .system-dialog-copy h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.018em;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: var(--theme-tracking-title, -0.016em);
   line-height: 1.25;
 }
 
@@ -310,18 +303,18 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   transition:
-    transform 110ms ease-out,
+    transform 110ms var(--theme-ease-out, ease-out),
     border-color 160ms ease,
-    background 160ms ease,
+    background-color 160ms ease,
     box-shadow 160ms ease;
 }
 
 .system-dialog-button:active {
-  transform: scale(0.97);
-  transition-duration: 80ms;
+  transform: scale(var(--theme-press-scale, 0.97));
+  transition-duration: 100ms;
 }
 
 .system-dialog-button:focus-visible {
@@ -335,39 +328,43 @@ onBeforeUnmount(() => {
   color: var(--theme-text);
 }
 
-.system-dialog-button.secondary:hover {
-  border-color: var(--theme-border-strong);
-  background: color-mix(in srgb, var(--theme-control-surface) 82%, var(--theme-text) 8%);
+@media (hover: hover) and (pointer: fine) {
+  .system-dialog-button.secondary:hover {
+    border-color: var(--theme-border-strong);
+    background: color-mix(in srgb, var(--theme-control-surface) 82%, var(--theme-text) 8%);
+  }
+
+  .system-dialog-button.primary:hover {
+    filter: brightness(1.06);
+  }
 }
 
 .system-dialog-button.primary {
   border: 1px solid color-mix(in srgb, var(--system-dialog-color) 58%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--system-dialog-color) 86%, white),
-    var(--system-dialog-color)
-  );
-  box-shadow:
-    0 6px 18px color-mix(in srgb, var(--system-dialog-color) 24%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: var(--system-dialog-color);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  color: var(--theme-on-accent);
+  font-weight: 600;
 }
 
-.system-dialog-button.primary:hover {
-  filter: brightness(1.06);
+.system-dialog-enter-active {
+  transition: opacity 180ms ease-out;
 }
 
-.system-dialog-enter-active,
 .system-dialog-leave-active {
-  transition: opacity 180ms ease;
+  transition: opacity 140ms ease-out;
 }
 
-.system-dialog-enter-active .system-dialog-card,
+.system-dialog-enter-active .system-dialog-card {
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms var(--theme-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
 .system-dialog-leave-active .system-dialog-card {
   transition:
-    opacity 180ms ease,
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    backdrop-filter 240ms ease;
+    opacity 140ms ease-out,
+    transform 150ms ease-out;
 }
 
 .system-dialog-enter-from,
@@ -379,9 +376,7 @@ onBeforeUnmount(() => {
 
 .system-dialog-enter-from .system-dialog-card,
 .system-dialog-leave-to .system-dialog-card {
-  transform: translateY(10px) scale(0.965);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  transform: translateY(8px) scale(0.96);
 }
 
 @media (max-width: 520px) {

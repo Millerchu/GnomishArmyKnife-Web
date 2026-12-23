@@ -1,5 +1,5 @@
 <template>
-  <MacDialog v-if="loggedIn" v-model="visible" title="搜索应用或快速新增" width="620px" panel-class="workbench-command-dialog" mobile-presentation="fullScreen" :confirm-on-dirty="false">
+  <MacDialog v-if="loggedIn" v-model="visible" title="搜索应用或快速新增" width="620px" panel-class="workbench-command-dialog" mobile-presentation="fullScreen" instant :confirm-on-dirty="false">
     <div class="wb-command-input"><span aria-hidden="true">⌕</span><input ref="input" v-model="query" type="search" placeholder="搜索应用或快速新增" aria-label="搜索应用或快速新增" role="combobox" aria-controls="workbench-command-results" :aria-expanded="visible" :aria-activedescendant="results[selected] ? `wb-command-${selected}` : undefined" @keydown="handleInputKey" /><button type="button" @click="visible = false"><span class="wb-command-escape">Esc</span><span class="wb-command-cancel">取消</span></button></div>
     <div id="workbench-command-results" class="wb-command-results" role="listbox" aria-label="搜索结果">
       <p v-if="loading" role="status">正在读取应用权限…</p>

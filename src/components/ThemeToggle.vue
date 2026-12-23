@@ -82,15 +82,17 @@ function handleToggle() {
     transform 180ms ease;
 }
 
-.theme-toggle:hover {
-  border-color: var(--theme-border-strong);
-  background: var(--theme-surface-hover);
-  color: var(--theme-accent);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover {
+    border-color: var(--theme-border-strong);
+    background: var(--theme-surface-hover);
+    color: var(--theme-accent);
+  }
 }
 
 .theme-toggle:active {
-  transform: translateY(0) scale(0.94);
+  transform: scale(0.94);
+  transition-duration: 100ms;
 }
 
 .theme-toggle:focus-visible {
@@ -106,25 +108,25 @@ function handleToggle() {
   display: block;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .theme-toggle {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border-radius: 14px;
   }
 
   .theme-toggle-icon {
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle {
-    transition: none;
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
   }
 
-  .theme-toggle:hover,
   .theme-toggle:active {
     transform: none;
   }

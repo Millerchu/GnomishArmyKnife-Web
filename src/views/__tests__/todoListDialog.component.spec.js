@@ -84,10 +84,9 @@ describe('TodoList MacDialog integration', () => {
     submitButton.click()
     await nextTick()
 
-    expect(panel.querySelector('.mac-window-dot.close').disabled).toBe(true)
-    expect(panel.querySelector('.mac-window-dot.minimize').disabled).toBe(true)
+    expect(panel.querySelector('.mac-dialog-close').disabled).toBe(true)
     expect(submitButton.disabled).toBe(true)
-    panel.querySelector('.mac-window-dot.close').click()
+    panel.querySelector('.mac-dialog-close').click()
     expect(document.body.querySelector('.mac-dialog-panel.todo-editor-dialog')).not.toBeNull()
 
     deferred.resolve(buildApiResponse({id: 1}))

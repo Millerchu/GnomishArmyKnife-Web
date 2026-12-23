@@ -58,15 +58,10 @@ export default {
   isolation: isolate;
   border: 1px solid var(--theme-table-border);
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent 18%),
-    radial-gradient(circle at 12% 0%, var(--theme-accent-soft), transparent 30%),
-    var(--theme-table-surface);
+  background: var(--theme-table-surface);
   box-shadow:
-    var(--theme-shadow-md),
-    inset 0 1px 0 var(--theme-highlight);
-  backdrop-filter: blur(34px) saturate(125%);
-  -webkit-backdrop-filter: blur(34px) saturate(125%);
+    var(--theme-shadow-xs),
+    inset 0 0.5px 0 var(--theme-highlight);
   overflow: hidden;
 }
 
@@ -75,23 +70,18 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  min-height: 58px;
-  padding: 13px 16px;
+  min-height: 56px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--theme-table-divider);
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-table-header);
-  box-shadow:
-    inset 0 1px 0 var(--theme-highlight),
-    inset 0 -1px 0 var(--theme-divider);
+  background: var(--theme-table-header);
 }
 
 .mac-table-title {
   margin: 0;
   color: var(--theme-text);
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: var(--theme-tracking-title, -0.016em);
 }
 
 .mac-table-subtitle {
@@ -130,29 +120,27 @@ export default {
 }
 
 .mac-table :deep(th) {
-  background:
-    linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-table-header);
+  background: var(--theme-table-header);
   color: var(--theme-table-head-text);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.015em;
   white-space: nowrap;
 }
 
 .mac-table :deep(tbody tr) {
   background: var(--theme-table-row);
-  transition: background-color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-.mac-table :deep(tbody tr:nth-child(even)) {
-  background: var(--theme-table-row-even);
+@media (hover: hover) and (pointer: fine) {
+  .mac-table :deep(tbody tr:hover) {
+    background: var(--theme-table-hover);
+  }
 }
 
-.mac-table :deep(tbody tr:hover),
 .mac-table :deep(tbody tr:focus-within) {
   background: var(--theme-table-hover);
-  box-shadow: inset 3px 0 0 var(--theme-accent);
 }
 
 .mac-table :deep(tr:last-child td) {

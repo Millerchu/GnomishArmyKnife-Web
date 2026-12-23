@@ -288,7 +288,6 @@ function resetBillForm() { Object.assign(billForm, { refund: false, currency: qu
 function showBillEditor() {
   billBaselineKey.value += 1
   showBillDialog.value = true
-  billEditor.value?.restore?.()
   nextTick(() => amountInput.value?.focus())
 }
 function openCreateBillDialog() {
