@@ -894,12 +894,7 @@ a:focus-visible,
   box-shadow: none !important;
 }
 
-.input,
-.textarea,
-.pager-select,
-input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
+:where(.input, .textarea, .pager-select, input:not([type="checkbox"]):not([type="radio"]), select, textarea):not(.login-page *) {
   border: 1px solid var(--theme-border-strong) !important;
   border-radius: var(--macos-radius-sm) !important;
   background: var(--theme-field-surface) !important;
@@ -935,19 +930,11 @@ select option:checked,
   background: var(--theme-option-selected) !important;
 }
 
-.input::placeholder,
-.textarea::placeholder,
-input:not([type="checkbox"]):not([type="radio"])::placeholder,
-textarea::placeholder {
+:where(.input::placeholder, .textarea::placeholder, input:not([type="checkbox"]):not([type="radio"])::placeholder, textarea::placeholder):not(.login-page *) {
   color: var(--theme-text-muted) !important;
 }
 
-.input:focus,
-.textarea:focus,
-.pager-select:focus,
-input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
+:where(.input:focus, .textarea:focus, .pager-select:focus, input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus):not(.login-page *) {
   border-color: var(--theme-accent) !important;
   box-shadow:
     0 0 0 4px var(--theme-focus-ring),
@@ -966,9 +953,7 @@ textarea:focus {
 .tag,
 .panel-tag,
 .hero-tag,
-.app-count,
-.current-date,
-.user-name-text {
+.app-count {
   border: 1px solid var(--theme-border) !important;
   border-radius: 999px !important;
   background: var(--theme-control-surface) !important;

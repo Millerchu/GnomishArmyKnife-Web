@@ -812,9 +812,9 @@ export default {
 }
 
 .recovery-note {
-  height: auto !important;
+  height: auto;
   min-height: 68px;
-  padding-block: 10px !important;
+  padding-block: 10px;
   resize: vertical;
 }
 
@@ -1024,10 +1024,12 @@ export default {
     transform 100ms ease-out;
 }
 
-.ticker-switch:hover {
-  background: var(--theme-surface-hover);
-  border-color: color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border));
-  color: var(--theme-accent);
+@media (hover: hover) and (pointer: fine) {
+  .ticker-switch:hover {
+    background: var(--theme-surface-hover);
+    border-color: color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border));
+    color: var(--theme-accent);
+  }
 }
 
 .ticker-switch:active {
@@ -1118,8 +1120,10 @@ export default {
   inset: -8px -4px;
 }
 
-.ticker-dot:hover {
-  background: var(--theme-text-muted);
+@media (hover: hover) and (pointer: fine) {
+  .ticker-dot:hover {
+    background: var(--theme-text-muted);
+  }
 }
 
 .ticker-dot:active {
@@ -1131,8 +1135,10 @@ export default {
   background: var(--theme-accent);
 }
 
-.ticker-dot-active:hover {
-  background: var(--theme-accent);
+@media (hover: hover) and (pointer: fine) {
+  .ticker-dot-active:hover {
+    background: var(--theme-accent);
+  }
 }
 
 /* 主登录毛玻璃卡片 */
@@ -1199,8 +1205,10 @@ export default {
     background-color 150ms ease-out;
 }
 
-.credential-group:hover {
-  border-color: var(--theme-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .credential-group:hover {
+    border-color: var(--theme-border-strong);
+  }
 }
 
 .credential-group:focus-within {
@@ -1227,19 +1235,19 @@ export default {
 
 .input {
   width: 100%;
-  min-height: var(--login-control-height) !important;
-  height: var(--login-control-height) !important;
-  padding: 0 14px !important;
-  border: 1px solid var(--theme-border) !important;
-  border-radius: var(--login-control-radius) !important;
-  font-size: 15px !important;
+  min-height: var(--login-control-height);
+  height: var(--login-control-height);
+  padding: 0 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: var(--login-control-radius);
+  font-size: 15px;
   line-height: 1.35;
   text-align: left;
   outline: none;
   caret-color: var(--theme-accent);
-  color: var(--theme-text) !important;
-  background: var(--login-field-surface) !important;
-  box-shadow: inset 0 1px 0 var(--theme-highlight-soft) !important;
+  color: var(--theme-text);
+  background: var(--login-field-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   transition:
@@ -1248,19 +1256,21 @@ export default {
     box-shadow 140ms ease-out;
 }
 
-.input:hover:not(:disabled):not(:focus) {
-  border-color: var(--theme-border-strong) !important;
+@media (hover: hover) and (pointer: fine) {
+  .input:hover:not(:disabled):not(:focus) {
+    border-color: var(--theme-border-strong);
+  }
 }
 
 .input::placeholder {
-  color: var(--theme-text-muted) !important;
+  color: var(--theme-text-muted);
   opacity: 1;
 }
 
 .input:focus {
-  border-color: var(--theme-accent) !important;
-  background: color-mix(in srgb, var(--login-field-surface) 88%, var(--theme-accent-soft)) !important;
-  box-shadow: 0 0 0 3.5px var(--theme-focus-ring) !important;
+  border-color: var(--theme-accent);
+  background: color-mix(in srgb, var(--login-field-surface) 88%, var(--theme-accent-soft));
+  box-shadow: 0 0 0 3.5px var(--theme-focus-ring);
 }
 
 .input:focus-visible {
@@ -1281,24 +1291,24 @@ export default {
 
 /* 分组内输入框去掉独立边框与阴影，避免双层描边 */
 .credential-group .input {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .credential-group .username-input,
 .credential-group .group-divider-input {
-  border-bottom: 1px solid var(--theme-divider) !important;
+  border-bottom: 1px solid var(--theme-divider);
 }
 
 .credential-group .input:focus {
-  background: color-mix(in srgb, var(--theme-accent-soft) 52%, transparent) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--theme-accent-soft) 52%, transparent);
+  box-shadow: none;
 }
 
 .password-input {
-  padding-right: 48px !important;
+  padding-right: 48px;
 }
 
 .password-toggle {
@@ -1324,9 +1334,11 @@ export default {
     transform 100ms ease-out;
 }
 
-.password-toggle:hover:not(:disabled) {
-  color: var(--theme-text);
-  background: var(--theme-control-surface);
+@media (hover: hover) and (pointer: fine) {
+  .password-toggle:hover:not(:disabled) {
+    color: var(--theme-text);
+    background: var(--theme-control-surface);
+  }
 }
 
 .password-toggle:active:not(:disabled) {
@@ -1386,9 +1398,11 @@ export default {
     opacity 140ms ease-out;
 }
 
-.captcha-box:hover:not(:disabled) {
-  border-color: var(--theme-border-strong);
-  background: var(--theme-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .captcha-box:hover:not(:disabled) {
+    border-color: var(--theme-border-strong);
+    background: var(--theme-surface-hover);
+  }
 }
 
 .captcha-box:active:not(:disabled) {
@@ -1437,7 +1451,13 @@ export default {
   height: 12px;
 }
 
-.captcha-box:hover:not(:disabled) .captcha-refresh-pill,
+@media (hover: hover) and (pointer: fine) {
+  .captcha-box:hover:not(:disabled) .captcha-refresh-pill {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .captcha-box:focus-visible .captcha-refresh-pill {
   opacity: 1;
   transform: scale(1);
@@ -1473,11 +1493,13 @@ export default {
     opacity 140ms ease-out;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--theme-accent-strong);
-  box-shadow:
-    0 12px 28px -6px color-mix(in srgb, var(--theme-accent) 52%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: var(--theme-accent-strong);
+    box-shadow:
+      0 12px 28px -6px color-mix(in srgb, var(--theme-accent) 52%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
 }
 
 .btn:active:not(:disabled) {
@@ -1513,10 +1535,12 @@ export default {
     transform 100ms ease-out;
 }
 
-.secondary-btn:hover:not(:disabled) {
-  background: var(--theme-surface-hover);
-  border-color: var(--theme-border-strong);
-  color: var(--theme-text);
+@media (hover: hover) and (pointer: fine) {
+  .secondary-btn:hover:not(:disabled) {
+    background: var(--theme-surface-hover);
+    border-color: var(--theme-border-strong);
+    color: var(--theme-text);
+  }
 }
 
 .secondary-btn:active:not(:disabled) {
@@ -1569,10 +1593,12 @@ export default {
   transition: color 140ms ease-out;
 }
 
-.tip a:hover {
-  color: var(--theme-link-hover);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .tip a:hover {
+    color: var(--theme-link-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 /* 克制、可中断的过渡动效（临界阻尼曲线，无夸张回弹，避免首帧不可见延迟） */
@@ -1744,12 +1770,12 @@ export default {
   }
 
   .input {
-    font-size: 16px !important;
-    padding: 0 15px !important;
+    font-size: 16px;
+    padding: 0 15px;
   }
 
   .password-input {
-    padding-right: 52px !important;
+    padding-right: 52px;
   }
 
   .password-toggle {
@@ -1796,11 +1822,11 @@ export default {
 
   .credential-group,
   .input {
-    background: var(--theme-field-surface) !important;
+    background: var(--theme-field-surface);
   }
 
   .credential-group .input {
-    background: transparent !important;
+    background: transparent;
   }
 }
 
@@ -1814,7 +1840,7 @@ export default {
   .captcha-box,
   .ticker-switch,
   .secondary-btn {
-    border-color: var(--theme-border-strong) !important;
+    border-color: var(--theme-border-strong);
   }
 
   .glass-box,
@@ -1823,7 +1849,7 @@ export default {
   }
 
   .input::placeholder {
-    color: var(--theme-text-soft) !important;
+    color: var(--theme-text-soft);
   }
 }
 

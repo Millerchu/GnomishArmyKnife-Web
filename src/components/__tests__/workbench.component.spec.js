@@ -165,15 +165,20 @@ it('应用坞默认只展示一行，可通过按钮展示全部，移动禁拖�
   const makeTools = count => Array.from({length: count}, (_, i) => ({key: `app-${i}`, name: `应用${i + 1}`, iconType: 'TEXT'}))
   const originalMatchMedia = window.matchMedia
   let mediumMatches = false
+  let compactDesktopMatches = false
   window.matchMedia = vi.fn(query => ({
-    matches: query === '(min-width: 721px) and (max-width: 1180px)' ? mediumMatches : false,
+    matches: query === '(min-width: 721px) and (max-width: 1180px)'
+      ? mediumMatches
+      : query === '(min-width: 1181px) and (max-width: 1380px)'
+        ? compactDesktopMatches
+        : false,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn()
   }))
   try {
-    // 桌面默认 12 个一行，超出时显示「展示全部」按钮
+    // 宽屏桌面默认 10 个一行，超出时显示「展示全部」按钮
     const desktop = render(AppDock, {tools: makeTools(15), source: 'backend', isMobileViewport: false})
-    expect(desktop.findAll('.tool-item')).toHaveLength(12)
+    expect(desktop.findAll('.tool-item')).toHaveLength(10)
     expect(desktop.get('.wb-dock-toggle').text()).toContain('展示全部')
     expect(desktop.get('.wb-dock-toggle').attributes('aria-expanded')).toBe('false')
     await desktop.get('.wb-dock-toggle').trigger('click')
@@ -181,12 +186,19 @@ it('应用坞默认只展示一行，可通过按钮展示全部，移动禁拖�
     expect(desktop.get('.wb-dock-toggle').text()).toContain('收起')
     expect(desktop.get('.wb-dock-toggle').attributes('aria-expanded')).toBe('true')
     await desktop.get('.wb-dock-toggle').trigger('click')
-    expect(desktop.findAll('.tool-item')).toHaveLength(12)
+    expect(desktop.findAll('.tool-item')).toHaveLength(10)
     // 未超出一行时不显示展开按钮
     const shortDesktop = render(AppDock, {tools: makeTools(5), source: 'backend', isMobileViewport: false})
     expect(shortDesktop.findAll('.tool-item')).toHaveLength(5)
     expect(shortDesktop.find('.wb-dock-toggle').exists()).toBe(false)
+    // 紧凑桌面 8 个一行
+    compactDesktopMatches = true
+    const compactDesktop = render(AppDock, {tools: makeTools(10), source: 'backend', isMobileViewport: false})
+    expect(compactDesktop.findAll('.tool-item')).toHaveLength(8)
+    await compactDesktop.get('.wb-dock-toggle').trigger('click')
+    expect(compactDesktop.findAll('.tool-item')).toHaveLength(10)
     // 中屏 6 个一行
+    compactDesktopMatches = false
     mediumMatches = true
     const medium = render(AppDock, {tools: makeTools(8), source: 'backend', isMobileViewport: false})
     expect(medium.findAll('.tool-item')).toHaveLength(6)

@@ -320,26 +320,6 @@ body {
         padding: 66px 10px 10px !important;
     }
 
-    .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-    }
-
-    .tool-item {
-        min-height: 116px !important;
-        padding: 10px !important;
-    }
-
-    .icon-box {
-        width: 48px !important;
-        height: 48px !important;
-        border-radius: 12px !important;
-    }
-
-    .tool-name {
-        font-size: 13px !important;
-    }
-
     .app-count,
     .current-date,
     .logout-btn,
@@ -368,10 +348,6 @@ body {
 
     .line-chart-labels {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
-
-    .tool-item {
-        min-height: 108px !important;
     }
 }
 

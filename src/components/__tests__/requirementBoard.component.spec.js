@@ -287,13 +287,26 @@ describe('RequirementBoard', () => {
       pageNo: 1, pageSize: 50, keyword: '', status: '', appCode: '', priority: '', type: ''
     })
     expect(wrapper.findAll('.requirement-card')).toHaveLength(0)
+    expect(wrapper.get('.board-summary-pills').text()).toContain('待评估')
+    expect(wrapper.get('.board-summary-pills').text()).toContain('已规划')
+    expect(wrapper.get('.board-quick-submit').text()).toContain('提交反馈')
     await wrapper.get('.board-trigger').trigger('click')
+    expect(wrapper.find('.board-drawer-scrim').exists()).toBe(true)
     expect(wrapper.findAll('.requirement-card')).toHaveLength(2)
     expect(wrapper.text()).toContain('支持导出需求')
     expect(wrapper.text()).toContain('用户看板')
     expect(wrapper.text()).toContain('Bug')
     expect(wrapper.text()).toContain('2 条')
     expect(wrapper.text()).toContain('待办清单')
+  })
+
+  it('supports opening feedback form directly from collapsed summary bar quick submit button', async () => {
+    const wrapper = await mountBoard()
+
+    await wrapper.get('.board-quick-submit').trigger('click')
+    expect(wrapper.find('.board-popover').exists()).toBe(false)
+    expect(wrapper.find('#requirement-form').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('hides the board a few seconds after the pointer leaves', async () => {

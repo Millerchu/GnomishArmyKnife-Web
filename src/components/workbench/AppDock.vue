@@ -61,18 +61,22 @@ import AuthenticatedImage from '@/components/AuthenticatedImage.vue'
 import AppPresetIcon from '@/components/AppPresetIcon.vue'
 import {usesImageIcon} from '@/utils/workbenchApps'
 const MEDIUM_VIEWPORT_QUERY = '(min-width: 721px) and (max-width: 1180px)'
+const COMPACT_DESKTOP_QUERY = '(min-width: 1181px) and (max-width: 1380px)'
 const props = defineProps({tools: {type: Array, default: () => []}, source: String, isMobileViewport: Boolean})
 const emit = defineEmits(['order', 'notice'])
 const router = useRouter()
 const expanded = ref(false)
-function readMediumViewport() {
+function matchesQuery(query) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia(MEDIUM_VIEWPORT_QUERY).matches
+  return window.matchMedia(query).matches
 }
-const isMediumViewport = ref(readMediumViewport())
+const isMediumViewport = ref(matchesQuery(MEDIUM_VIEWPORT_QUERY))
+const isCompactDesktop = ref(matchesQuery(COMPACT_DESKTOP_QUERY))
 let mediumMediaQuery = null
+let compactMediaQuery = null
 function syncViewportColumns() {
-  isMediumViewport.value = readMediumViewport()
+  isMediumViewport.value = matchesQuery(MEDIUM_VIEWPORT_QUERY)
+  isCompactDesktop.value = matchesQuery(COMPACT_DESKTOP_QUERY)
 }
 function resetExpanded() {
   expanded.value = false
@@ -82,19 +86,23 @@ onMounted(() => {
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     mediumMediaQuery = window.matchMedia(MEDIUM_VIEWPORT_QUERY)
     mediumMediaQuery.addEventListener?.('change', syncViewportColumns)
+    compactMediaQuery = window.matchMedia(COMPACT_DESKTOP_QUERY)
+    compactMediaQuery.addEventListener?.('change', syncViewportColumns)
   }
   window.addEventListener('resize', syncViewportColumns)
   window.addEventListener('gak:auth-changed', resetExpanded)
 })
 onBeforeUnmount(() => {
   mediumMediaQuery?.removeEventListener?.('change', syncViewportColumns)
+  compactMediaQuery?.removeEventListener?.('change', syncViewportColumns)
   window.removeEventListener('resize', syncViewportColumns)
   window.removeEventListener('gak:auth-changed', resetExpanded)
 })
 const columnsPerRow = computed(() => {
   if (props.isMobileViewport) return 4
   if (isMediumViewport.value) return 6
-  return 12
+  if (isCompactDesktop.value) return 8
+  return 10
 })
 const hasMore = computed(() => props.tools.length > columnsPerRow.value)
 const visibleTools = computed(() => (expanded.value || !hasMore.value ? props.tools : props.tools.slice(0, columnsPerRow.value)))
