@@ -131,11 +131,12 @@ describe('Login mobile accessibility', () => {
     expect(errorTip.attributes('aria-live')).toBe('assertive')
   })
 
-  it('允许键盘以标准按钮行为切换密码可见状态', async () => {
+  it('点击显示密码按钮可切换密码可见状态且跳过 Tab 聚焦顺序', async () => {
     const wrapper = await mountLogin()
     const toggleButton = wrapper.get('.password-toggle')
 
     expect(wrapper.get('#login-password').attributes('type')).toBe('password')
+    expect(toggleButton.attributes('tabindex')).toBe('-1')
     expect(toggleButton.attributes('aria-label')).toBe('显示密码')
     expect(toggleButton.attributes('aria-pressed')).toBe('false')
 

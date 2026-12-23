@@ -120,10 +120,12 @@
                 <button
                   class="password-toggle"
                   type="button"
+                  tabindex="-1"
                   :disabled="loading"
                   :aria-label="showPassword ? '隐藏密码' : '显示密码'"
                   :title="showPassword ? '隐藏密码' : '显示密码'"
                   :aria-pressed="showPassword"
+                  @mousedown.prevent
                   @click="showPassword = !showPassword"
                 >
                   <svg v-if="showPassword" viewBox="0 0 24 24" aria-hidden="true">
