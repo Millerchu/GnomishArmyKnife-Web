@@ -942,62 +942,19 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 18px 22px 26px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: #fff;
-  cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-panel,
 .filter-panel,
 .list-panel,
 .insight-panel,
 .steps-panel {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
-.hero-panel,
 .filter-panel,
 .list-panel,
 .insight-panel {
@@ -1005,7 +962,6 @@ export default {
   padding: 16px 18px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -1019,7 +975,6 @@ export default {
   gap: 12px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -1029,7 +984,6 @@ export default {
   justify-content: space-between;
 }
 
-.hero-panel,
 .filter-panel {
   margin-bottom: 14px;
 }
@@ -1040,26 +994,19 @@ export default {
   gap: 14px;
 }
 
-.page-title,
 .panel-title,
 .insight-title,
 .steps-title {
   margin: 0;
 }
 
-.page-title {
-  font-size: 28px;
-}
-
-.page-subtitle,
 .panel-tip,
 .steps-subtitle,
 .subtle-empty {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
-.hero-tags,
 .task-badges,
 .task-meta,
 .view-switch,
@@ -1070,7 +1017,6 @@ export default {
   gap: 8px;
 }
 
-.hero-tag,
 .list-tag,
 .importance-tag,
 .status-tag,
@@ -1084,11 +1030,6 @@ export default {
   font-size: 12px;
 }
 
-.hero-tag {
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
-}
-
 .view-btn,
 .ghost-btn,
 .action-btn,
@@ -1096,7 +1037,7 @@ export default {
 .icon-btn,
 .task-check-btn {
   border: none;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1104,11 +1045,11 @@ export default {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--theme-control-surface);
 }
 
 .view-btn.active {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
+  background: var(--theme-accent);
 }
 
 .filter-panel {
@@ -1135,7 +1076,7 @@ export default {
 .mobile-task-grid span,
 .summary-card span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
 }
 
 .filter-actions {
@@ -1148,15 +1089,15 @@ export default {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   outline: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--theme-text-muted);
 }
 
 .textarea {
@@ -1172,22 +1113,22 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
+  background: var(--theme-accent);
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .mini-btn {
   min-height: 30px;
   padding: 0 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-surface-raised);
 }
 
 .mini-btn.danger {
-  background: rgba(239, 68, 68, 0.65);
+  background: var(--theme-danger-soft);
 }
 
 .icon-btn {
@@ -1195,12 +1136,12 @@ export default {
   height: 36px;
   border-radius: 999px;
   font-size: 18px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .icon-btn.active {
-  background: rgba(250, 204, 21, 0.28);
-  color: #ffe794;
+  background: var(--theme-warning-soft);
+  color: var(--theme-warning);
 }
 
 .task-check-btn {
@@ -1210,69 +1151,69 @@ export default {
   border-radius: 999px;
   font-size: 16px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--theme-control-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .task-check-btn.checked {
-  background: rgba(34, 197, 94, 0.24);
-  border-color: rgba(34, 197, 94, 0.4);
-  color: #bbf7d0;
+  background: var(--theme-success-soft);
+  border-color: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .list-tag {
-  background: rgba(125, 211, 252, 0.16);
-  color: #d2f1ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
 .importance-tag.low {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.86);
+  background: var(--theme-control-surface);
+  color: var(--theme-text-soft);
 }
 
 .importance-tag.medium {
-  background: rgba(59, 130, 246, 0.22);
-  color: #dbeafe;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text);
 }
 
 .importance-tag.high {
-  background: rgba(239, 68, 68, 0.22);
-  color: #fecaca;
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
 .status-tag.todo {
-  background: rgba(148, 163, 184, 0.2);
-  color: #e2e8f0;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text);
 }
 
 .status-tag.progress {
-  background: rgba(96, 165, 250, 0.22);
-  color: #dbeafe;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text);
 }
 
 .status-tag.done {
-  background: rgba(34, 197, 94, 0.24);
-  color: #bbf7d0;
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .meta-chip {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.76);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text-muted);
 }
 
 .meta-chip.overdue {
-  background: rgba(239, 68, 68, 0.22);
-  color: #fecaca;
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
 .meta-chip.today {
-  background: rgba(59, 130, 246, 0.22);
-  color: #dbeafe;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text-muted);
 }
 
 .meta-chip.upcoming {
-  background: rgba(16, 185, 129, 0.2);
-  color: #d1fae5;
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .task-list,
@@ -1300,8 +1241,8 @@ export default {
 .distribution-row,
 .steps-panel {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
 }
 
 .task-card {
@@ -1340,12 +1281,12 @@ export default {
 .task-card.done .task-title,
 .mobile-task-card.done .mobile-task-title {
   text-decoration: line-through;
-  color: rgba(255, 255, 255, 0.64);
+  color: var(--theme-text-muted);
 }
 
 .task-note {
   margin: 10px 0 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--theme-text-soft);
   line-height: 1.5;
   word-break: break-word;
 }
@@ -1402,7 +1343,7 @@ export default {
 .upcoming-item span,
 .distribution-row span,
 .distribution-row strong {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--theme-text-soft);
 }
 
 .distribution-row {
@@ -1414,7 +1355,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 .pager {
@@ -1435,12 +1376,12 @@ export default {
   border-radius: 8px;
   height: 32px;
   padding: 0 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-surface-raised);
 }
 
 .pager-select option {
-  color: #222;
+  color: var(--theme-text-muted);
 }
 
 .dialog-form {
@@ -1466,7 +1407,7 @@ export default {
   min-height: 40px;
   padding: 0 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-highlight-soft);
 }
 
 .steps-panel {
@@ -1503,7 +1444,7 @@ export default {
 .step-item {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
 }
 
 .step-main {
@@ -1534,7 +1475,7 @@ export default {
   margin: 0;
   padding: 11px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1570,7 +1511,6 @@ export default {
     padding: 12px;
   }
 
-  .hero-panel,
   .filter-actions,
   .toolbar,
   .pager,
@@ -1610,16 +1550,11 @@ export default {
 }
 
 @media (max-width: 560px) {
-  .hero-panel,
   .filter-panel,
   .list-panel,
   .insight-panel {
     padding: 14px;
     border-radius: 16px;
-  }
-
-  .page-title {
-    font-size: 24px;
   }
 
   .filter-grid,

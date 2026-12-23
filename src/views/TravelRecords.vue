@@ -682,7 +682,7 @@ onMounted(async () => {
   -webkit-overflow-scrolling: touch;
 
   margin: auto;
-  padding: 28px 36px 70px;
+  padding: 28px 0 70px;
   color: var(--theme-text);
 }
 button,
@@ -699,8 +699,10 @@ button {
   color: var(--theme-text);
   cursor: pointer;
 }
+@media (hover: hover) and (pointer: fine) {
 button:hover {
   border-color: var(--theme-accent);
+}
 }
 button:disabled {
   opacity: 0.5;
@@ -1021,7 +1023,7 @@ small {
 }
 @media (max-width: 700px) {
   .travel-page {
-    padding: 18px 16px 45px;
+    padding: 18px 0 45px;
   }
   h1 {
     font-size: 27px;

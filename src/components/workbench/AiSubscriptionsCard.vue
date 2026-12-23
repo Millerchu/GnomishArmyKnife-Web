@@ -41,11 +41,11 @@
               class="quota-gauge-tile is-dual"
               :class="`tone-${gaugeTone(entry.outer)}`"
               :style="{'--gauge-delay': `${index * 65}ms`, '--outer-color': toneHex(gaugeTone(entry.outer)), '--inner-color': toneHex(gaugeTone(entry.inner))}">
-              <span v-if="hasResetInfo([entry.outer, entry.inner])" class="gauge-reset-hint" aria-hidden="true" title="悬停查看下次重置时间">⏱</span>
+              <span v-if="hasResetInfo([entry.outer, entry.inner])" class="gauge-reset-hint" aria-hidden="true" title="悬停查看下次重置时间"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3M19 5l2 2"/></svg></span>
               <div class="gauge-dial is-dual-dial">
                 <svg viewBox="0 0 120 98" class="gauge-svg" aria-hidden="true" focusable="false">
                   <g class="gauge-ticks">
-                    <line v-for="tick in dualTicks" :key="tick.index"
+                    <line v-for="tick in dualTicks.filter(tick => tick.major)" :key="tick.index"
                       :x1="tick.x1" :y1="tick.y1" :x2="tick.x2" :y2="tick.y2"
                       :class="['gauge-tick', {major: tick.major, lit: isTickLit(tick, entry.outer.percent)}]" />
                   </g>
@@ -121,13 +121,13 @@
             <article v-else tabindex="0"
               class="quota-gauge-tile" :class="`tone-${gaugeTone(entry.window)}`"
               :style="{'--gauge-delay': `${index * 65}ms`}">
-              <span v-if="hasResetInfo([entry.window])" class="gauge-reset-hint" aria-hidden="true" title="悬停查看下次重置时间">⏱</span>
+              <span v-if="hasResetInfo([entry.window])" class="gauge-reset-hint" aria-hidden="true" title="悬停查看下次重置时间"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3M19 5l2 2"/></svg></span>
               <div class="gauge-dial" role="meter" aria-valuemin="0" aria-valuemax="100"
                 :aria-valuenow="entry.window.percent"
                 :aria-label="meterAriaLabel(entry.window)">
                 <svg viewBox="0 0 120 96" class="gauge-svg" aria-hidden="true" focusable="false">
                   <g class="gauge-ticks">
-                    <line v-for="tick in ticks" :key="tick.index"
+                    <line v-for="tick in ticks.filter(tick => tick.major)" :key="tick.index"
                       :x1="tick.x1" :y1="tick.y1" :x2="tick.x2" :y2="tick.y2"
                       :class="['gauge-tick', {major: tick.major, lit: isTickLit(tick, entry.window.percent)}]" />
                   </g>
@@ -347,7 +347,7 @@ function openQuota(id) {
 .quota-dashboard {
   --gauge-pod-bg: linear-gradient(155deg, color-mix(in srgb, var(--theme-surface-raised) 82%, transparent), color-mix(in srgb, var(--theme-surface-muted) 92%, transparent));
   --gauge-tile-bg: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--gauge-color, var(--theme-accent)) 12%, transparent), transparent 68%), color-mix(in srgb, var(--theme-control-surface) 44%, transparent);
-  --gauge-track: color-mix(in srgb, var(--theme-text) 11%, transparent);
+  --gauge-track: color-mix(in srgb, var(--theme-text) 20%, transparent);
   --gauge-tick: color-mix(in srgb, var(--theme-text) 20%, transparent);
   --gauge-ring: color-mix(in srgb, var(--theme-text) 12%, transparent);
   --gauge-tip-bg: var(--theme-popover-surface, rgba(24, 26, 34, 0.94));
@@ -359,7 +359,7 @@ function openQuota(id) {
 :global(:root[data-theme="light"]) .quota-dashboard {
   --gauge-pod-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.92), rgba(242, 245, 250, 0.84));
   --gauge-tile-bg: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--gauge-color, var(--theme-accent)) 10%, transparent), transparent 70%), rgba(255, 255, 255, 0.72);
-  --gauge-track: rgba(29, 29, 31, 0.1);
+  --gauge-track: rgba(29, 29, 31, 0.18);
   --gauge-tick: rgba(29, 29, 31, 0.18);
   --gauge-ring: rgba(29, 29, 31, 0.1);
 }
@@ -540,7 +540,7 @@ function openQuota(id) {
   fill: none;
   stroke: var(--gauge-ring);
   stroke-width: 1;
-  stroke-dasharray: 2 4;
+  stroke-dasharray: none;
 }
 
 .gauge-track {

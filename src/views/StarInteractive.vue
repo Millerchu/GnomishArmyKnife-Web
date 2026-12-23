@@ -588,9 +588,9 @@ export default {
   left: 18px;
   z-index: 5;
   max-width: min(360px, calc(100vw - 36px));
-  border-radius: 4px 18px 18px 18px;
+  border-radius: 18px;
   padding: 15px 16px 16px;
-  background: linear-gradient(145deg, rgba(5, 10, 22, 0.76), rgba(10, 18, 30, 0.54));
+  background: rgba(15, 18, 25, 0.88);
   border: 1px solid rgba(225, 194, 139, 0.24);
   color: #f6f8ff;
   box-shadow: 0 18px 55px rgba(0, 0, 0, 0.32), inset 0 1px rgba(255, 255, 255, 0.05);
@@ -600,7 +600,7 @@ export default {
 .eyebrow {
   margin: 0 0 6px;
   color: #e6c98e;
-  font-family: "Avenir Next Condensed", "DIN Condensed", sans-serif;
+  font-family: var(--theme-font-sans);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.22em;
@@ -608,7 +608,7 @@ export default {
 
 .title {
   margin: 0 0 8px;
-  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-family: var(--theme-font-sans);
   font-size: 23px;
   font-weight: 900;
   letter-spacing: 0.05em;
@@ -641,9 +641,12 @@ export default {
   transition: transform 0.18s ease, filter 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .enter-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.14);
+}
 }
 
 .camera-preview {

@@ -17,7 +17,7 @@
     <footer class="wb-command-footer">↑ ↓ 选择　↵ 执行　Esc 关闭 <span>只显示已授权应用</span></footer>
   </MacDialog>
   <QuickCreateDialog v-if="loggedIn" v-model="quickVisible" :initial-type-code="initialTypeCode" :types="quickCreateTypes" :apps="tools" :current-user="auth.user || {}" @success="created" />
-  <div v-if="notice" class="wb-global-notice" role="status">{{ notice }}<button type="button" aria-label="关闭提示" @click="notice = ''">×</button></div>
+  <Transition name="apple-toast"><div v-if="notice" class="wb-global-notice" role="status">{{ notice }}<button type="button" aria-label="关闭提示" @click="notice = ''">×</button></div></Transition>
 </template>
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'

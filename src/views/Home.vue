@@ -108,6 +108,7 @@
     </main>
 
     <Teleport to="body">
+      <Transition name="apple-toast">
       <div v-if="surfaceNotice.message" class="surface-notice" :class="surfaceNotice.type">
         <div class="surface-notice-copy" role="status">
           <strong>{{ surfaceNotice.title }}</strong>
@@ -117,6 +118,7 @@
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      </Transition>
     </Teleport>
 
     <MacDialog

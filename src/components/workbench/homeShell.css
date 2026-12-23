@@ -350,11 +350,11 @@
   padding: 12px 12px 12px 16px;
   border: 1px solid var(--theme-border);
   border-left: 3px solid var(--notice-color, var(--theme-accent));
-  border-radius: 14px;
-  background: var(--theme-popover-surface);
-  box-shadow: var(--theme-shadow-md);
-  backdrop-filter: var(--theme-chrome-blur);
-  -webkit-backdrop-filter: var(--theme-chrome-blur);
+  border-radius:var(--theme-toast-radius);
+  background: var(--theme-toast-surface);
+  box-shadow: var(--theme-toast-shadow);
+  backdrop-filter: var(--theme-toast-blur);
+  -webkit-backdrop-filter: var(--theme-toast-blur);
 }
 
 .surface-notice-copy {

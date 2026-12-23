@@ -1356,15 +1356,14 @@ export default {
   overflow: auto;
   box-sizing: border-box;
   padding: 14px 18px 24px;
-  color: #edf4ff;
+  color: var(--theme-text);
 }
 
 .panel-section {
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--theme-card-surface);
+  border: 1px solid var(--theme-border);
   border-radius: 22px;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  box-shadow: var(--theme-shadow-xs);
   padding: 16px 18px;
   margin-bottom: 14px;
 }
@@ -1407,9 +1406,9 @@ export default {
   height: 32px;
   padding: 0 12px;
   border-radius: 9px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(255, 255, 255, 0.05);
-  color: #cbd5e1;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -1425,7 +1424,7 @@ export default {
 
 .meta-date {
   font-size: 12px;
-  color: #8ea6bf;
+  color: var(--theme-link);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1439,23 +1438,26 @@ export default {
 .metric-card {
   text-align: left;
   padding: 12px 14px;
-  background: rgba(10, 26, 42, 0.76);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
   color: inherit;
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .metric-card:hover {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: var(--theme-accent-soft);
   transform: translateY(-1px);
+}
 }
 
 .metric-card.active {
-  border-color: #38bdf8;
-  background: rgba(14, 42, 68, 0.88);
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.36);
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .metric-card-top {
@@ -1467,15 +1469,15 @@ export default {
 
 .metric-label {
   font-size: 12.5px;
-  color: #93abc4;
+  color: var(--theme-link);
 }
 
 .metric-badge {
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
 .metric-value {
@@ -1483,14 +1485,14 @@ export default {
   margin-top: 6px;
   font-size: 20px;
   font-variant-numeric: tabular-nums;
-  color: #f3f8ff;
+  color: var(--theme-text);
 }
 
 .secondary-metrics-panel {
   display: grid;
   gap: 8px;
   padding: 10px 0 12px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid var(--theme-border);
 }
 
 .secondary-group-row {
@@ -1504,7 +1506,7 @@ export default {
   width: 60px;
   flex-shrink: 0;
   font-size: 12px;
-  color: #8ea6bf;
+  color: var(--theme-link);
 }
 
 .secondary-group-chips {
@@ -1521,9 +1523,9 @@ export default {
   height: 28px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(255, 255, 255, 0.05);
-  color: #c7d6e5;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
@@ -1534,25 +1536,28 @@ export default {
 }
 
 .trend-chip b {
-  color: #f1f5f9;
+  color: var(--theme-text);
   font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .trend-chip:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(125, 211, 252, 0.36);
-  color: #f8fbff;
+  background: var(--theme-surface-hover);
+  border-color: var(--theme-accent-soft);
+  color: var(--theme-text);
+}
 }
 
 .trend-chip.active {
   border-color: transparent;
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(25, 150, 255, 0.28);
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .trend-chip.active b {
-  color: #fff;
+  color: var(--theme-text);
 }
 
 .trend-range-switch {
@@ -1562,8 +1567,8 @@ export default {
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .range-chip {
@@ -1577,20 +1582,20 @@ export default {
 .trend-panel {
   border-radius: 16px;
   padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(9, 23, 38, 0.72), rgba(14, 35, 55, 0.82));
+  background: var(--theme-card-surface);
 }
 
 .trend-error-state {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #fca5a5;
+  color: var(--theme-danger);
 }
 
 .archive-head {
   padding-bottom: 12px;
   margin-bottom: 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .archive-tabs {
@@ -1599,8 +1604,8 @@ export default {
   gap: 4px;
   padding: 3px;
   border-radius: 11px;
-  background: rgba(8, 21, 35, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-border);
 }
 
 .archive-tab-btn {
@@ -1609,20 +1614,23 @@ export default {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #9db3c8;
+  color: var(--theme-link);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .archive-tab-btn:hover {
-  color: #edf4ff;
+  color: var(--theme-text);
+}
 }
 
 .archive-tab-btn.active {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
-  color: #fff;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
 }
 
 .report-grid {
@@ -1641,8 +1649,8 @@ export default {
 .visit-card,
 .report-card {
   padding: 14px 16px;
-  background: rgba(10, 26, 42, 0.74);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
 }
 
@@ -1667,7 +1675,7 @@ export default {
 .record-info p,
 .visit-card-head p {
   margin: 5px 0 0;
-  color: #8ea6bf;
+  color: var(--theme-link);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -1676,8 +1684,8 @@ export default {
   font-size: 11px;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
 }
 
 .visit-body {
@@ -1691,12 +1699,12 @@ export default {
 }
 
 .visit-body span {
-  color: #8ea6bf;
+  color: var(--theme-link);
   margin-right: 6px;
 }
 
 .visit-body strong {
-  color: #f3f8ff;
+  color: var(--theme-text);
   font-weight: 500;
   line-height: 1.55;
 }
@@ -1704,12 +1712,12 @@ export default {
 .visit-amount {
   margin: 8px 0;
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--theme-text);
 }
 
 .report-card-foot {
   padding-top: 10px;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-top: 1px solid var(--theme-border);
 }
 
 .report-badges,
@@ -1730,9 +1738,9 @@ export default {
   height: 26px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid rgba(56, 189, 248, 0.24);
-  background: rgba(56, 189, 248, 0.12);
-  color: #bae6fd;
+  border: 1px solid var(--theme-accent-soft);
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
@@ -1740,9 +1748,9 @@ export default {
 }
 
 .linked-chip {
-  border-color: rgba(39, 213, 164, 0.34);
-  background: rgba(39, 213, 164, 0.14);
-  color: #7bf0cc;
+  border-color: var(--theme-success-soft);
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .linked-chip::before {
@@ -1750,7 +1758,7 @@ export default {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #34d399;
+  background: var(--theme-success-soft);
 }
 
 .list-expand-row {
@@ -1763,18 +1771,21 @@ export default {
   height: 32px;
   padding: 0 16px;
   border-radius: 9px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(255, 255, 255, 0.05);
-  color: #cbd5e1;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .expand-toggle-btn:hover {
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.38);
-  color: #f0f9ff;
+  background: var(--theme-accent-soft);
+  border-color: var(--theme-accent-soft);
+  color: var(--theme-text);
+}
 }
 
 .created-report-banner,
@@ -1787,20 +1798,20 @@ export default {
   padding: 10px 14px;
   margin-bottom: 12px;
   border-radius: 12px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: var(--theme-accent-soft);
+  border: 1px solid var(--theme-accent-soft);
   font-size: 13px;
 }
 
 .legacy-file-link {
-  color: #7dd3fc;
+  color: var(--theme-link);
   text-decoration: underline;
 }
 
 .empty-state {
   padding: 24px 0;
   text-align: center;
-  color: #8ea6bf;
+  color: var(--theme-link);
   font-size: 13px;
 }
 
@@ -1829,17 +1840,17 @@ export default {
   display: grid;
   gap: 6px;
   font-size: 13px;
-  color: #c9d8e8;
+  color: var(--theme-text);
 }
 
 .input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid var(--theme-border);
   border-radius: 10px;
   padding: 8px 10px;
-  background: rgba(8, 21, 35, 0.85);
-  color: #edf4ff;
+  background: var(--theme-field-surface);
+  color: var(--theme-text);
   font-size: 13px;
 }
 
@@ -1866,23 +1877,29 @@ export default {
 }
 
 .ghost-btn {
-  border-color: rgba(148, 163, 184, 0.24);
-  background: rgba(255, 255, 255, 0.07);
-  color: #dbe8f5;
+  border-color: var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-surface-hover);
+}
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(25, 150, 255, 0.24);
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  box-shadow: var(--theme-shadow-xs);
 }
+
+@media (hover: hover) and (pointer: fine) {
 
 .action-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+}
 }
 
 .compact-action-btn {
@@ -1897,9 +1914,9 @@ export default {
   height: 28px;
   padding: 0 11px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(255, 255, 255, 0.07);
-  color: #e2edf8;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
@@ -1908,35 +1925,44 @@ export default {
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .mini-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(148, 163, 184, 0.42);
-  color: #ffffff;
+  background: var(--theme-surface-hover);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
   transform: translateY(-1px);
+}
 }
 
 .mini-btn.accent {
-  border-color: rgba(56, 189, 248, 0.32);
-  background: rgba(56, 189, 248, 0.13);
-  color: #bae6fd;
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .mini-btn.accent:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.24);
-  border-color: rgba(125, 211, 252, 0.56);
-  color: #f0f9ff;
+  background: var(--theme-accent-soft);
+  border-color: var(--theme-accent-soft);
+  color: var(--theme-text);
+}
 }
 
 .mini-btn.danger {
-  border-color: rgba(248, 113, 113, 0.32);
-  background: rgba(239, 68, 68, 0.13);
-  color: #fca5a5;
+  border-color: var(--theme-danger-soft);
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .mini-btn.danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.24);
-  border-color: rgba(248, 113, 113, 0.56);
-  color: #fee2e2;
+  background: var(--theme-danger-soft);
+  border-color: var(--theme-danger-soft);
+  color: var(--theme-text);
+}
 }
 
 button:disabled {

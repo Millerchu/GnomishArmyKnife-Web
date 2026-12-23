@@ -782,40 +782,6 @@ export default {
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  color: var(--theme-text);
-  cursor: pointer;
-  background: var(--theme-surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: var(--theme-control-surface);
-}
-
-.hero-panel,
 .filter-panel,
 .user-panel,
 .grant-panel,
@@ -823,12 +789,10 @@ export default {
   border-radius: 18px;
   padding: 16px 18px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
-.hero-panel,
 .filter-panel {
   margin-bottom: 14px;
 }
@@ -844,8 +808,8 @@ export default {
 .page-notice {
   border-radius: 18px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(135deg, rgba(13, 27, 42, 0.88), rgba(17, 43, 62, 0.82));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .status-card {
@@ -871,19 +835,19 @@ export default {
 }
 
 .status-card.is-success {
-  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.2), 0 14px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight-soft), 0 14px 30px var(--theme-highlight-soft);
 }
 
 .status-card.is-warning {
-  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.24), 0 14px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight-soft), 0 14px 30px var(--theme-highlight-soft);
 }
 
 .status-card.is-error {
-  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.24), 0 14px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight-soft), 0 14px 30px var(--theme-highlight-soft);
 }
 
 .status-card.is-neutral {
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.16), 0 14px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight-soft), 0 14px 30px var(--theme-highlight-soft);
 }
 
 .page-notice {
@@ -896,11 +860,11 @@ export default {
 }
 
 .page-notice.success {
-  border-color: rgba(34, 197, 94, 0.24);
+  border-color: var(--theme-success-soft);
 }
 
 .page-notice.error {
-  border-color: rgba(248, 113, 113, 0.24);
+  border-color: var(--theme-danger-soft);
 }
 
 .notice-close {
@@ -913,7 +877,6 @@ export default {
   background: var(--theme-control-surface);
 }
 
-.hero-panel,
 .panel-head,
 .filter-actions,
 .pager,
@@ -926,7 +889,6 @@ export default {
   gap: 12px;
 }
 
-.hero-panel,
 .panel-head,
 .pager,
 .selected-user-bar,
@@ -935,7 +897,6 @@ export default {
   justify-content: space-between;
 }
 
-.page-title,
 .panel-title,
 .insight-title,
 .user-name,
@@ -943,11 +904,6 @@ export default {
   margin: 0;
 }
 
-.page-title {
-  font-size: 28px;
-}
-
-.page-subtitle,
 .panel-tip,
 .user-subtitle,
 .selected-user-tip,
@@ -958,7 +914,6 @@ export default {
   color: var(--theme-text-muted);
 }
 
-.hero-tags,
 .grant-actions,
 .selected-summary,
 .app-tags,
@@ -968,7 +923,6 @@ export default {
   gap: 8px;
 }
 
-.hero-tag,
 .summary-chip,
 .tag,
 .granted-chip,
@@ -982,7 +936,6 @@ export default {
   font-size: 12px;
 }
 
-.hero-tag,
 .summary-chip,
 .granted-chip {
   background: var(--theme-accent-soft);
@@ -1057,7 +1010,7 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
+  background: var(--theme-accent);
 }
 
 .ghost-btn {
@@ -1095,9 +1048,9 @@ export default {
 }
 
 .user-card.active {
-  border-color: rgba(76, 201, 240, 0.55);
-  box-shadow: 0 0 0 1px rgba(76, 201, 240, 0.28);
-  background: linear-gradient(135deg, rgba(51, 137, 255, 0.18), rgba(39, 213, 164, 0.14));
+  border-color: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
+  background: var(--theme-accent-soft);
 }
 
 .user-main,
@@ -1113,12 +1066,12 @@ export default {
 }
 
 .status-chip.enabled {
-  background: rgba(34, 197, 94, 0.24);
+  background: var(--theme-success-soft);
   color: var(--theme-success);
 }
 
 .status-chip.disabled {
-  background: rgba(239, 68, 68, 0.22);
+  background: var(--theme-danger-soft);
   color: var(--theme-danger);
 }
 
@@ -1153,8 +1106,8 @@ export default {
 }
 
 .app-card.granted {
-  border-color: rgba(34, 197, 94, 0.32);
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(255, 255, 255, 0.08));
+  border-color: var(--theme-success-soft);
+  background: var(--theme-card-surface-muted);
 }
 
 .app-icon {
@@ -1202,8 +1155,8 @@ export default {
 }
 
 .tag.security {
-  background: rgba(251, 191, 36, 0.16);
-  color: #fde68a;
+  background: var(--theme-danger-soft);
+  color: var(--theme-warning);
 }
 
 .app-foot {
@@ -1252,9 +1205,9 @@ export default {
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.24);
+  color: var(--theme-warning);
+  background: var(--theme-danger-soft);
+  border: 1px solid var(--theme-danger-soft);
 }
 
 .ghost-link {

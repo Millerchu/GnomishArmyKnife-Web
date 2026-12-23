@@ -32,12 +32,12 @@
       >
         <defs>
           <linearGradient :id="lineGradientId" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#38bdf8" />
-            <stop offset="100%" stop-color="#27d5a4" />
+            <stop offset="0%" stop-color="var(--theme-chart-primary)" />
+            <stop offset="100%" stop-color="var(--theme-chart-primary)" />
           </linearGradient>
           <linearGradient :id="areaGradientId" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="#27d5a4" stop-opacity="0.02" />
+            <stop offset="0%" stop-color="var(--theme-chart-primary)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--theme-chart-primary)" stop-opacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -455,12 +455,12 @@ function formatPointDisplay(point) {
 
 .chart-metric-name {
   font-size: 13px;
-  color: #9db3c8;
+  color: var(--theme-text-muted);
 }
 
 .chart-active-value {
   font-size: 18px;
-  color: #f3f8ff;
+  color: var(--theme-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -469,7 +469,7 @@ function formatPointDisplay(point) {
   margin-left: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #7dd3fc;
+  color: var(--theme-link);
 }
 
 .chart-ref-badge {
@@ -478,9 +478,9 @@ function formatPointDisplay(point) {
   height: 22px;
   padding: 0 8px;
   border-radius: 6px;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.32);
-  color: #6ee7b7;
+  background: var(--theme-success-soft);
+  border: 1px solid var(--theme-success-soft);
+  color: var(--theme-chart-reference);
   font-size: 11.5px;
   font-weight: 500;
 }
@@ -491,12 +491,12 @@ function formatPointDisplay(point) {
   align-items: center;
   gap: 12px;
   font-size: 12.5px;
-  color: #8ea6bf;
+  color: var(--theme-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .chart-stats b {
-  color: #dbeafe;
+  color: var(--theme-text-soft);
   font-weight: 600;
 }
 
@@ -514,18 +514,18 @@ function formatPointDisplay(point) {
 }
 
 .legend-dot.primary {
-  background: #38bdf8;
+  background: var(--theme-chart-primary);
 }
 
 .legend-dot.secondary {
-  background: #a78bfa;
+  background: var(--theme-chart-secondary);
 }
 
 .chart-canvas-wrap {
   width: 100%;
   border-radius: 14px;
-  background: rgba(7, 19, 32, 0.56);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--theme-chart-surface);
+  border: 1px solid var(--theme-border);
   padding: 8px 6px 4px;
   box-sizing: border-box;
 }
@@ -538,29 +538,29 @@ function formatPointDisplay(point) {
 }
 
 .grid-line {
-  stroke: rgba(148, 163, 184, 0.16);
+  stroke: var(--theme-chart-grid);
   stroke-dasharray: 4 4;
   stroke-width: 1;
 }
 
 .ref-band {
-  fill: rgba(16, 185, 129, 0.1);
+  fill: var(--theme-chart-reference-band);
 }
 
 .ref-line {
-  stroke: rgba(52, 211, 153, 0.65);
+  stroke: var(--theme-chart-reference);
   stroke-dasharray: 5 4;
   stroke-width: 1.25;
 }
 
 .ref-line-label {
-  fill: #6ee7b7;
+  fill: var(--theme-chart-reference);
   font-size: 10.5px;
   font-weight: 500;
 }
 
 .active-guide-line {
-  stroke: rgba(56, 189, 248, 0.35);
+  stroke: var(--theme-chart-grid);
   stroke-dasharray: 3 3;
   stroke-width: 1;
 }
@@ -573,15 +573,15 @@ function formatPointDisplay(point) {
 }
 
 .trend-line.dual-primary {
-  stroke: #38bdf8;
+  stroke: var(--theme-chart-primary);
 }
 
 .trend-line.dual-secondary {
-  stroke: #a78bfa;
+  stroke: var(--theme-chart-secondary);
 }
 
 .axis-label {
-  fill: #89a1ba;
+  fill: var(--theme-chart-axis);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -590,41 +590,42 @@ function formatPointDisplay(point) {
   cursor: pointer;
   outline: none;
 }
+.trend-point-group:focus-visible .point-halo { stroke: var(--theme-accent); stroke-width: 2; }
 
 .point-hit {
   fill: transparent;
 }
 
 .point-halo {
-  fill: rgba(56, 189, 248, 0.18);
+  fill: var(--theme-accent-soft);
   transition: r 0.15s ease, fill 0.15s ease;
 }
 
 .point-halo.secondary {
-  fill: rgba(167, 139, 250, 0.2);
+  fill: var(--theme-tint-indigo-soft);
 }
 
 .trend-point-group.active .point-halo {
-  fill: rgba(39, 213, 164, 0.3);
+  fill: var(--theme-accent-soft);
 }
 
 .point-core {
-  fill: #38bdf8;
-  stroke: #081828;
+  fill: var(--theme-chart-primary);
+  stroke: var(--theme-chart-point-stroke);
   stroke-width: 2;
   transition: r 0.15s ease, fill 0.15s ease;
 }
 
 .point-core.secondary {
-  fill: #a78bfa;
+  fill: var(--theme-chart-secondary);
 }
 
 .trend-point-group.active .point-core {
-  fill: #27d5a4;
+  fill: var(--theme-chart-primary);
 }
 
 .point-value-label {
-  fill: #cbd5e1;
+  fill: var(--theme-text-soft);
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -632,11 +633,11 @@ function formatPointDisplay(point) {
 }
 
 .point-value-label.secondary {
-  fill: #c4b5fd;
+  fill: var(--theme-chart-secondary);
 }
 
 .point-value-label.active {
-  fill: #7bf0cc;
+  fill: var(--theme-chart-primary);
   font-weight: 700;
 }
 

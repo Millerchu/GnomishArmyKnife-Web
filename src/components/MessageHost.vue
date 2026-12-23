@@ -26,7 +26,7 @@
         <footer><button @click="view()">查看全部消息 <span aria-hidden="true">→</span></button></footer>
       </section>
     </Transition>
-    <Transition name="message-flyout">
+    <Transition name="apple-toast">
       <aside v-if="state.notice && !open" class="message-toast" :class="{important: state.notice.important}" role="status" aria-live="polite">
         <button class="message-toast-close" aria-label="关闭消息提示" @click="dismissMessageNotice">×</button>
         <small>{{ state.notice.source || '消息中心' }}</small><strong>{{ state.notice.title }}</strong>
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
 @media(hover:hover) and (pointer:fine){.message-preview:hover{background:var(--theme-surface-hover)}}
 .message-preview strong{font-size:14px;font-weight:500;display:block;overflow-wrap:anywhere}.message-dot{flex:0 0 7px;width:7px;height:7px;margin-top:6px;border-radius:50%}.message-dot.unread{background:var(--theme-accent)}.message-dot.unread.important{background:var(--theme-warning)}
 .message-popover footer button{width:100%;padding:14px}.message-empty{text-align:center;padding:32px 18px;line-height:1.8}.message-error{padding:0 18px;font-size:13px;color:var(--theme-danger)}
-.message-toast{position:absolute;top:58px;right:0;width:min(350px,calc(100vw - 24px));padding:18px 35px 12px 18px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-popover-surface);box-shadow:var(--theme-shadow-md),inset 0 .5px 0 var(--theme-highlight-soft);backdrop-filter:var(--theme-chrome-blur);-webkit-backdrop-filter:var(--theme-chrome-blur);transform-origin:top right}
+.message-toast{position:absolute;top:58px;right:0;width:min(350px,calc(100vw - 24px));padding:18px 35px 12px 18px;border:1px solid var(--theme-border);border-radius:var(--theme-toast-radius);background:var(--theme-toast-surface);box-shadow:var(--theme-toast-shadow),inset 0 .5px 0 var(--theme-highlight-soft);backdrop-filter:var(--theme-toast-blur);-webkit-backdrop-filter:var(--theme-toast-blur);transform-origin:top right}
 .message-toast.important{border-left:3px solid var(--theme-warning)}.message-toast strong{display:block;margin:8px 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}.message-toast small{color:var(--theme-text-muted)}.message-toast .message-toast-close{position:absolute;right:8px;top:5px;font-size:20px;color:var(--theme-text-muted)}
 .message-flyout-enter-active{transition:opacity 160ms var(--theme-ease-out,ease),transform 160ms var(--theme-ease-out,ease)}
 .message-flyout-leave-active{transition:opacity 130ms ease-out,transform 130ms ease-out}

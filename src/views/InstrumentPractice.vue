@@ -1549,7 +1549,7 @@ button {
 
 .status-loading .status-indicator {
   background: #f1c57d;
-  animation: status-breathe 1s ease-in-out infinite alternate;
+  animation: status-breathe 1s ease-in-out 2 alternate;
 }
 
 .status-error .status-indicator,
@@ -1740,7 +1740,7 @@ button {
   border-radius: 50%;
   background: var(--practice-cyan);
   box-shadow: 0 0 0.65rem rgba(96, 230, 238, 0.72);
-  animation: status-breathe 760ms ease-in-out infinite alternate;
+  animation: status-breathe 760ms ease-in-out 2 alternate;
 }
 
 .score-playback-pulse.paused {
@@ -2580,12 +2580,12 @@ button {
 }
 </style>
 
-<style>
-.instrument-practice-sheet .mac-dialog-body {
+<style scoped>
+:global(.instrument-practice-sheet .mac-dialog-body) {
   padding: 0.8rem;
 }
 
-:root[data-theme="light"] .instrument-practice-page {
+:global(:root[data-theme="light"]) .instrument-practice-page {
   color: #17242b;
   background:
     radial-gradient(circle at 15% 8%, rgba(72, 181, 192, 0.17), transparent 30rem),
@@ -2593,93 +2593,93 @@ button {
     linear-gradient(148deg, #f5f8f8, #e8f0f1 58%, #f4f1ed);
 }
 
-:root[data-theme="light"] .instrument-practice-page .practice-header {
+:global(:root[data-theme="light"]) .instrument-practice-page .practice-header {
   background: linear-gradient(180deg, rgba(250, 253, 253, 0.94), rgba(238, 246, 247, 0.82));
   border-color: rgba(31, 70, 78, 0.14);
   box-shadow: 0 1rem 2rem rgba(25, 62, 71, 0.08);
 }
 
-:root[data-theme="light"] .instrument-practice-page .page-identity h1,
-:root[data-theme="light"] .instrument-practice-page .tool-button,
-:root[data-theme="light"] .instrument-practice-page .record-button {
+:global(:root[data-theme="light"]) .instrument-practice-page .page-identity h1,
+:global(:root[data-theme="light"]) .instrument-practice-page .tool-button,
+:global(:root[data-theme="light"]) .instrument-practice-page .record-button {
   color: #17303a;
 }
 
-:root[data-theme="light"] .instrument-practice-page .page-identity p,
-:root[data-theme="light"] .instrument-practice-page .tool-button small {
+:global(:root[data-theme="light"]) .instrument-practice-page .page-identity p,
+:global(:root[data-theme="light"]) .instrument-practice-page .tool-button small {
   color: rgba(23, 48, 58, 0.54);
 }
 
-:root[data-theme="light"] .instrument-practice-page .icon-button,
-:root[data-theme="light"] .instrument-practice-page .audio-status {
+:global(:root[data-theme="light"]) .instrument-practice-page .icon-button,
+:global(:root[data-theme="light"]) .instrument-practice-page .audio-status {
   color: rgba(23, 48, 58, 0.76);
   background: rgba(255, 255, 255, 0.72);
   border-color: rgba(31, 70, 78, 0.14);
 }
 
-:root[data-theme="light"] .instrument-practice-page .instrument-switcher,
-:root[data-theme="light"] .instrument-practice-page .instrument-slide-button,
-:root[data-theme="light"] .instrument-practice-page .mode-switch,
-:root[data-theme="light"] .instrument-practice-page .tuning-switch,
-:root[data-theme="light"] .instrument-practice-page .bank-switch {
+:global(:root[data-theme="light"]) .instrument-practice-page .instrument-switcher,
+:global(:root[data-theme="light"]) .instrument-practice-page .instrument-slide-button,
+:global(:root[data-theme="light"]) .instrument-practice-page .mode-switch,
+:global(:root[data-theme="light"]) .instrument-practice-page .tuning-switch,
+:global(:root[data-theme="light"]) .instrument-practice-page .bank-switch {
   background: rgba(255, 255, 255, 0.68);
   border-color: rgba(31, 70, 78, 0.13);
 }
 
-:root[data-theme="light"] .instrument-practice-page .instrument-switcher button,
-:root[data-theme="light"] .instrument-practice-page .instrument-slide-button,
-:root[data-theme="light"] .instrument-practice-page .mode-switch button,
-:root[data-theme="light"] .instrument-practice-page .tuning-switch button,
-:root[data-theme="light"] .instrument-practice-page .bank-switch button {
+:global(:root[data-theme="light"]) .instrument-practice-page .instrument-switcher button,
+:global(:root[data-theme="light"]) .instrument-practice-page .instrument-slide-button,
+:global(:root[data-theme="light"]) .instrument-practice-page .mode-switch button,
+:global(:root[data-theme="light"]) .instrument-practice-page .tuning-switch button,
+:global(:root[data-theme="light"]) .instrument-practice-page .bank-switch button {
   color: rgba(23, 48, 58, 0.6);
 }
 
-:root[data-theme="light"] .instrument-practice-page .instrument-switcher button.selected,
-:root[data-theme="light"] .instrument-practice-page .mode-switch button.selected,
-:root[data-theme="light"] .instrument-practice-page .tuning-switch button.selected,
-:root[data-theme="light"] .instrument-practice-page .bank-switch button.selected {
+:global(:root[data-theme="light"]) .instrument-practice-page .instrument-switcher button.selected,
+:global(:root[data-theme="light"]) .instrument-practice-page .mode-switch button.selected,
+:global(:root[data-theme="light"]) .instrument-practice-page .tuning-switch button.selected,
+:global(:root[data-theme="light"]) .instrument-practice-page .bank-switch button.selected {
   color: #06151d;
 }
 
-:root[data-theme="light"] .instrument-practice-page .practice-toolbar {
+:global(:root[data-theme="light"]) .instrument-practice-page .practice-toolbar {
   background: linear-gradient(180deg, rgba(250, 253, 253, 0.9), rgba(235, 244, 246, 0.94));
   border-color: rgba(31, 70, 78, 0.16);
   box-shadow: 0 1.2rem 3rem rgba(30, 61, 69, 0.18), inset 0 1px rgba(255, 255, 255, 0.8);
 }
 
-:root[data-theme="light"] .instrument-practice-page .score-playback-strip {
+:global(:root[data-theme="light"]) .instrument-practice-page .score-playback-strip {
   color: #17303a;
   background: linear-gradient(145deg, rgba(250, 253, 253, 0.96), rgba(231, 243, 246, 0.97));
   border-color: rgba(31, 117, 128, 0.24);
   box-shadow: 0 1rem 2.6rem rgba(30, 61, 69, 0.2), inset 0 1px rgba(255, 255, 255, 0.9);
 }
 
-:root[data-theme="light"] .instrument-practice-page .score-playback-copy small {
+:global(:root[data-theme="light"]) .instrument-practice-page .score-playback-copy small {
   color: rgba(23, 48, 58, 0.52);
 }
 
-:root[data-theme="light"] .instrument-practice-page .score-playback-actions button {
+:global(:root[data-theme="light"]) .instrument-practice-page .score-playback-actions button {
   color: rgba(23, 48, 58, 0.82);
   background: rgba(30, 91, 104, 0.08);
   border-color: rgba(31, 70, 78, 0.13);
 }
 
-:root[data-theme="light"] .instrument-practice-page .landscape-chrome-toggle {
+:global(:root[data-theme="light"]) .instrument-practice-page .landscape-chrome-toggle {
   color: rgba(23, 48, 58, 0.76);
   background: rgba(248, 252, 252, 0.86);
   border-color: rgba(31, 70, 78, 0.16);
   box-shadow: 0 0.55rem 1.5rem rgba(30, 61, 69, 0.14), inset 0 1px rgba(255, 255, 255, 0.88);
 }
 
-:root[data-theme="light"] .instrument-practice-page .practice-notice,
-:root[data-theme="light"] .instrument-practice-page .loading-material {
+:global(:root[data-theme="light"]) .instrument-practice-page .practice-notice,
+:global(:root[data-theme="light"]) .instrument-practice-page .loading-material {
   color: #17303a;
   background: rgba(247, 252, 252, 0.94);
   border-color: rgba(31, 117, 128, 0.2);
 }
 
 @media (max-width: 720px) {
-  .instrument-practice-sheet.mobile-presentation-sheet {
+  :global(.instrument-practice-sheet.mobile-presentation-sheet) {
     max-height: min(78dvh, 42rem);
   }
 }

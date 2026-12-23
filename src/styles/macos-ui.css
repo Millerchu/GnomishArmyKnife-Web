@@ -42,11 +42,11 @@
   --theme-divider: rgba(255, 255, 255, 0.09);
   --theme-text: #f5f5f7;
   --theme-text-soft: rgba(245, 245, 247, 0.86);
-  --theme-text-muted: rgba(235, 235, 245, 0.6);
+  --theme-text-muted: #babac4;
   --theme-text-inverse: #1d1d1f;
-  --theme-on-accent: #ffffff;
+  --theme-on-accent: #101116;
   --theme-accent: #0a84ff;
-  --theme-accent-strong: #0068d8;
+  --theme-accent-strong: #369aff;
   --theme-accent-soft: rgba(10, 132, 255, 0.14);
   --theme-link: #69adff;
   --theme-link-hover: #91c4ff;
@@ -82,8 +82,17 @@
   --theme-table-head-text: rgba(244, 245, 249, 0.68);
   --theme-table-empty-text: rgba(236, 239, 245, 0.5);
   --theme-chart-grid: rgba(235, 235, 245, 0.16);
-  --theme-chart-axis: rgba(235, 235, 245, 0.6);
+  --theme-chart-axis: var(--theme-text-muted);
   --theme-chart-point-stroke: #101116;
+  --theme-chart-surface: var(--theme-card-surface-muted);
+  --theme-chart-primary: #69adff;
+  --theme-chart-secondary: #b6a4ff;
+  --theme-chart-reference: #63da86;
+  --theme-chart-reference-band: rgba(48, 209, 88, 0.12);
+  --theme-calculator-number: #38383d;
+  --theme-calculator-function: #55555b;
+  --theme-calculator-operator: #ff9f0a;
+  --theme-calculator-operator-text: #241500;
 }
 
 :root[data-theme="light"] {
@@ -129,7 +138,7 @@
   --theme-divider: rgba(29, 29, 31, 0.09);
   --theme-text: #1d1d1f;
   --theme-text-soft: rgba(29, 29, 31, 0.84);
-  --theme-text-muted: rgba(29, 29, 31, 0.56);
+  --theme-text-muted: #5e5e65;
   --theme-text-inverse: #f5f5f7;
   --theme-on-accent: #ffffff;
   --theme-accent: #0071e3;
@@ -169,8 +178,17 @@
   --theme-table-head-text: rgba(29, 29, 31, 0.6);
   --theme-table-empty-text: rgba(29, 29, 31, 0.46);
   --theme-chart-grid: rgba(29, 29, 31, 0.14);
-  --theme-chart-axis: rgba(29, 29, 31, 0.56);
+  --theme-chart-axis: var(--theme-text-muted);
   --theme-chart-point-stroke: #ffffff;
+  --theme-chart-surface: var(--theme-card-surface-muted);
+  --theme-chart-primary: #0066cc;
+  --theme-chart-secondary: #6651c4;
+  --theme-chart-reference: #137735;
+  --theme-chart-reference-band: rgba(22, 138, 59, 0.1);
+  --theme-calculator-number: #e9e9ed;
+  --theme-calculator-function: #d4d4da;
+  --theme-calculator-operator: #ff9f0a;
+  --theme-calculator-operator-text: #241500;
 }
 
 :root {
@@ -1415,3 +1433,24 @@ select option:checked,
     grid-column: auto;
   }
 }
+
+/* 通知浮层与业务页触屏/无障碍收口；各通知仍保留原有定位与行为。 */
+:root { --theme-toast-radius: 16px; --theme-toast-surface: var(--theme-popover-surface); --theme-toast-shadow: var(--theme-shadow-md); --theme-toast-blur: var(--theme-chrome-blur); --theme-toast-ease: var(--theme-ease-out); }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --theme-toast-blur: none; }
+  :root[data-theme="dark"], :root:not([data-theme]) { --theme-toast-surface: #22242b; --theme-card-surface: #1c1e25; --theme-card-surface-muted: #262830; }
+  :root[data-theme="light"] { --theme-toast-surface: #fafafc; --theme-card-surface: #ffffff; --theme-card-surface-muted: #f6f7fa; }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"], :root:not([data-theme]) { --theme-text-muted: #e2e2e8; --theme-border: #b7b7c0; --theme-divider: #9999a3; }
+  :root[data-theme="light"] { --theme-text-muted: #33333a; --theme-border: #55555e; --theme-divider: #66666e; }
+}
+.standard-app-page :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+.standard-app-page :is(.filter-panel,.filter-grid,.filter-bar,.filters,.system-log-filters,.toolbar) :is(input:not([type=checkbox]):not([type=radio]),select) { min-height: 40px; }
+@media (max-width: 720px) {
+  .standard-app-page :is(.filter-panel,.filter-grid,.filter-bar,.filters,.system-log-filters,.toolbar) :is(input:not([type=checkbox]):not([type=radio]),select) { min-height: 44px; font-size: 16px; }
+}
+
+.apple-toast-enter-active,.apple-toast-leave-active { transition: opacity 180ms var(--theme-toast-ease), translate 180ms var(--theme-toast-ease); }
+.apple-toast-enter-from,.apple-toast-leave-to { opacity: 0; translate: 0 6px; }
+@media (prefers-reduced-motion: reduce) { .apple-toast-enter-active,.apple-toast-leave-active { transition: opacity 120ms linear; } .apple-toast-enter-from,.apple-toast-leave-to { translate: none; } }
