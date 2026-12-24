@@ -858,6 +858,7 @@ import {
 import {readAuthState} from '@/utils/authStorage'
 import {
   STANDARD_OFF_WORK_TIME,
+  aggregateZentaoNumbers,
   calculateWeekdayOvertimeHours,
   formatBackendOffWorkTime,
   isWeekendDate
@@ -1075,19 +1076,6 @@ function normalizeWorkItemList(item) {
 
 function createEmptyWorkItem(status = WORK_STATUS_COMPLETED) {
   return {content: '', status: normalizeWorkStatus(status), zentaoNo: '', personDay: 0}
-}
-
-function aggregateZentaoNumbers(values = []) {
-  const zentaoNumbers = new Set()
-  values.forEach((value) => {
-    `${value || ''}`.split(/[,，]/).forEach((zentaoNumber) => {
-      const normalizedZentaoNumber = zentaoNumber.trim()
-      if (normalizedZentaoNumber) {
-        zentaoNumbers.add(normalizedZentaoNumber)
-      }
-    })
-  })
-  return Array.from(zentaoNumbers).join(',')
 }
 
 function normalizeLog(item) {

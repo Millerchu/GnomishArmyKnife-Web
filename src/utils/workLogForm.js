@@ -40,3 +40,16 @@ function minutesFromTime(value) {
   }
   return Number(matched[1]) * 60 + Number(matched[2])
 }
+
+export function aggregateZentaoNumbers(values = []) {
+  const zentaoNumbers = new Set()
+  values.forEach((value) => {
+    `${value || ''}`.split(/[,，]/).forEach((zentaoNumber) => {
+      const normalizedZentaoNumber = zentaoNumber.trim()
+      if (normalizedZentaoNumber) {
+        zentaoNumbers.add(normalizedZentaoNumber)
+      }
+    })
+  })
+  return Array.from(zentaoNumbers).join(',')
+}

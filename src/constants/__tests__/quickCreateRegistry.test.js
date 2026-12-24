@@ -54,10 +54,23 @@ test('password memo quick create defaults to an optional empty password', () => 
   assert.equal(field.maxlength, 128)
 })
 
-test('work log quick create defaults every work item to completed', () => {
+test('work log quick create defaults every work item to completed with zentaoNo', () => {
   const workLog = QUICK_CREATE_TYPES.find((item) => item.typeCode === 'WORK_LOG')
   const statusField = workLog.fields.find((field) => field.key === 'status')
+  const zentaoField = workLog.fields.find((field) => field.key === 'zentaoNo')
 
-  assert.deepEqual(workLog.defaults().workItems, [{content: '', status: 'COMPLETED', personDay: 1}])
+  assert.deepEqual(workLog.defaults().workItems, [{content: '', status: 'COMPLETED', zentaoNo: '', personDay: 1}])
   assert.equal(statusField, undefined)
+  assert.equal(zentaoField?.type, 'readonly')
+})
+
+test('knowledge and todo quick create options stay aligned with app dialogs', () => {
+  const knowledge = QUICK_CREATE_TYPES.find((item) => item.typeCode === 'KNOWLEDGE_ENTRY')
+  const categoryField = knowledge.fields.find((field) => field.key === 'category')
+  assert.equal(knowledge.defaults().category, '工作')
+  assert.deepEqual(categoryField.options.map(([value]) => value), ['工作', '生活', '学习', '工具', '健康', '财务', '其他'])
+
+  const todo = QUICK_CREATE_TYPES.find((item) => item.typeCode === 'TODO_ITEM')
+  const listField = todo.fields.find((field) => field.key === 'listCode')
+  assert.deepEqual(listField.options.map(([value]) => value), ['MY_DAY', 'WORK', 'PERSONAL', 'LEARNING', 'SHOPPING'])
 })

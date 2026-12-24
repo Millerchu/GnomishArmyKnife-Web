@@ -30,13 +30,19 @@ async function open() {
   await flushPromises()
   return wrapper
 }
-it('submits effort per content item and derives the total', async () => {
+it('submits effort per content item and derives the total and zentao summary', async () => {
   const wrapper = await open()
   await wrapper.find('.work-item-row input[type="text"]').setValue('联调')
+  await wrapper.find('.work-item-row .work-item-zentao').setValue('ZT-101, ZT-102')
   await wrapper.find('.work-item-row input[type="number"]').setValue('0.3')
+  expect(wrapper.find('.field-zentaoNo .readonly-value').text()).toBe('ZT-101,ZT-102')
   await wrapper.find('#quick-create-form').trigger('submit')
   await flushPromises()
-  expect(createWorkLog).toHaveBeenCalledWith(expect.objectContaining({personDay: 0.3, workItems: [{content: '联调', status: 'COMPLETED', personDay: 0.3}]}))
+  expect(createWorkLog).toHaveBeenCalledWith(expect.objectContaining({
+    personDay: 0.3,
+    zentaoNo: 'ZT-101,ZT-102',
+    workItems: [{content: '联调', status: 'COMPLETED', zentaoNo: 'ZT-101, ZT-102', personDay: 0.3}]
+  }))
 })
 it('allows leave with no content and supplies the leave affiliation', async () => {
   const wrapper = await open()

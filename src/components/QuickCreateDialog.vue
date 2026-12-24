@@ -56,7 +56,8 @@
             v-model:bank-card-id="form.bankCardId" v-model:account-name="form.accountName" />
           <label v-else class="form-field" :class="[{'wide-field': ['textarea', 'work-items'].includes(field.type)}, `field-${field.key}`]">
             <span>{{ field.label }}<b v-if="field.required && !(isWorkLogLeave && field.key === 'workItems')"> *</b></span>
-            <textarea v-if="field.type === 'textarea'" v-model.trim="form[field.key]" :rows="field.rows || 3" :maxlength="field.maxlength" :placeholder="field.placeholder" @change="handleFieldChange(field)" />
+            <div v-if="field.type === 'readonly'" class="readonly-value">{{ readonlyFieldValue(field) }}</div>
+            <textarea v-else-if="field.type === 'textarea'" v-model.trim="form[field.key]" :required="field.required" :rows="field.rows || 3" :maxlength="field.maxlength" :placeholder="field.placeholder" @change="handleFieldChange(field)" />
             <select v-else-if="field.type === 'select'" v-model="form[field.key]" :required="field.required" @change="handleFieldChange(field)">
               <option v-for="option in field.options" :key="option[0]" :value="option[0]">{{ option[1] }}</option>
             </select>
@@ -95,6 +96,14 @@
                   type="text"
                   maxlength="4000"
                   :placeholder="index === 0 ? '填写工作内容、处理结果或跟进结论' : '继续添加工作事项'"
+                />
+                <input
+                  v-model.trim="workItem.zentaoNo"
+                  class="work-item-zentao"
+                  type="text"
+                  maxlength="255"
+                  placeholder="禅道号（选填）"
+                  :aria-label="`第 ${index + 1} 条工作内容禅道号`"
                 />
                 <input v-if="!isWorkLogLeave" v-model.number="workItem.personDay" type="number"
                   min="0" max="1" step="0.1" required :aria-label="`第 ${index + 1} 条工作内容人天`" placeholder="人天" />
@@ -160,7 +169,7 @@ import {serializeWorkItemEntries, getPreviousLogDate, selectPreviousLogDefaults}
 import {growthPayload, hasGrowthMeasurement} from '@/utils/growthRecords'
 import {travelPayload, validateTravelRecord} from '@/utils/travelRecords'
 import {applyFuelVehicleDefaults, fuelEnergyFieldLabels, fuelEnergyOptions, fuelRecordPayload, normalizeFuelVehicle, resolveFuelEnergyType, validateFuelRecord} from '@/utils/fuelRecordForm'
-import {calculateWeekdayOvertimeHours, formatBackendOffWorkTime, isWeekendDate, WORK_LOG_TYPE_CODES} from '@/utils/workLogForm'
+import {aggregateZentaoNumbers, calculateWeekdayOvertimeHours, formatBackendOffWorkTime, isWeekendDate, WORK_LOG_TYPE_CODES} from '@/utils/workLogForm'
 import {getAllowedFactionsByRaceCode, getAllowedRaceCodesByClassCode, getAllowedSpecCodesByClassCode} from '@/constants/wowCharacterRules'
 import AppPresetIcon from '@/components/AppPresetIcon.vue'
 import {useLocalToday} from '@/composables/useLocalToday'
@@ -209,6 +218,8 @@ const isWorkLogLeave = computed(() => activeType.value?.api === 'workLog' && for
 const isWorkLogWeekend = computed(() => isWeekendDate(form.logDate))
 const hasWorkLogCityTrip = computed(() => Boolean(form.typeCodes?.includes(WORK_LOG_TYPE_CODES.CITY_BUSINESS_TRIP)))
 const hasWorkLogOutOfCityTrip = computed(() => Boolean(form.typeCodes?.includes(WORK_LOG_TYPE_CODES.OUT_OF_CITY_BUSINESS_TRIP) || form.typeCodes?.includes(WORK_LOG_TYPE_CODES.LEGACY_BUSINESS_TRIP)))
+const workLogZentaoSummary = computed(() => aggregateZentaoNumbers((form.workItems || []).map((item) => item?.zentaoNo)))
+const workLogCalculatedOvertimeHours = computed(() => calculateWeekdayOvertimeHours(form.offWorkTime))
 const currentFuelVehicle = computed(() => fuelVehicles.value.find((item) => item.vehicleName === form.vehicleName) || null)
 const fuelVehiclePlaceholder = computed(() => {
   if (loadingDependencies.value) return '正在加载车辆...'
@@ -227,7 +238,7 @@ const visibleFields = computed(() => {
     return fields.filter(field => {
       if (field.key === 'personDay') return isWorkLogLeave.value
       if (isWorkLogLeave.value) return !['projectCode', 'location', 'businessTripAllowanceScene', 'businessTripReimbursed'].includes(field.key)
-      if (field.key === 'offWorkTime') return !weekend
+      if (field.key === 'offWorkTime' || field.key === 'calculatedOvertimeHours') return !weekend
       if (field.key === 'overtimeHours') return weekend
       if (field.key === 'businessTripAllowanceScene') return hasWorkLogOutOfCityTrip.value
       if (field.key === 'businessTripReimbursed') return hasWorkLogCityTrip.value || hasWorkLogOutOfCityTrip.value
@@ -239,21 +250,37 @@ const visibleFields = computed(() => {
     const labels = fuelEnergyFieldLabels(energyType)
     const {fuelTypeOptions, fillTypeOptions} = fuelEnergyOptions(energyType)
     const pairOptions = (options) => options.map((item) => [item.value, item.label])
-    return fields.map(field => {
-      if (field.key === 'fuelDate') return {...field, label: energyType === 'ELECTRIC' ? '充电日期' : '加油日期'}
-      if (field.key === 'fuelType') return {...field, label: labels.fuelType, options: pairOptions(fuelTypeOptions), selectKey: energyType}
-      if (field.key === 'fillType') return {...field, label: labels.fillType, options: pairOptions(fillTypeOptions), selectKey: energyType}
-      if (field.key === 'fuelVolume') return {...field, label: labels.volume}
-      if (labels[field.key]) return {...field, label: labels[field.key]}
-      return field
-    })
+    return fields
+      .filter(field => energyType !== 'ELECTRIC' || field.key !== 'fuelWarningLight')
+      .map(field => {
+        if (field.key === 'fuelDate') return {...field, label: energyType === 'ELECTRIC' ? '充电日期' : '加油日期'}
+        if (field.key === 'fuelType') return {...field, label: labels.fuelType, options: pairOptions(fuelTypeOptions), selectKey: energyType}
+        if (field.key === 'fillType') return {...field, label: labels.fillType, options: pairOptions(fillTypeOptions), selectKey: energyType}
+        if (field.key === 'fuelVolume') return {...field, label: labels.volume}
+        if (field.key === 'totalAmount') return {...field, label: labels.totalAmount, placeholder: energyType === 'ELECTRIC' ? '请输入桩显金额' : '请输入机显金额'}
+        if (field.key === 'lastRecordKnown') return {...field, label: energyType === 'ELECTRIC' ? '上次充电记录已知' : '上次加油记录已知'}
+        if (labels[field.key]) return {...field, label: labels[field.key]}
+        return field
+      })
   }
   if (type?.api === 'bill') return fields.filter(field => field.key !== 'refund' || form.billType === 'EXPENSE')
+  if (type?.api === 'dentalCleaning') {
+    return fields.map(field => field.key === 'cleaningDate' ? {...field, max: today.value} : field)
+  }
+  if (type?.api === 'travel') {
+    return fields.map(field => field.key === 'serviceNumber'
+      ? {...field, label: form.transportType === 'FLIGHT' ? '航班号' : '车次 / 班次'}
+      : field)
+  }
   if (!type?.growthKind) return fields
   const allowFuture = type.growthKind === 'vaccination' && form.status === 'PLANNED'
-  return fields.map(field => field.type === 'date' ? {
-    ...field, min: selectedGrowthChild.value?.birthday, max: allowFuture ? undefined : today.value
-  } : field)
+  return fields.map(field => {
+    if (field.type !== 'date') return field
+    const label = type.growthKind === 'vaccination' && field.key === 'vaccinationDate'
+      ? (form.status === 'PLANNED' ? '预约日期' : '接种日期')
+      : field.label
+    return {...field, label, min: selectedGrowthChild.value?.birthday, max: allowFuture ? undefined : today.value}
+  })
 })
 
 const activeApp = computed(() => props.apps.find((item) => item.featureCode === activeType.value?.featureCode) || null)
@@ -361,6 +388,9 @@ async function loadDependencies(type) {
 
 async function handleFieldChange(field) {
   if (activeType.value?.api === 'wow') normalizeWowSelection(field.key)
+  if (activeType.value?.api === 'bill' && field.key === 'billType' && form.billType !== 'EXPENSE') {
+    form.refund = false
+  }
   if (activeType.value?.api === 'fuel' && field.key === 'vehicleName' && currentFuelVehicle.value) {
     applyFuelVehicleDefaults(form, currentFuelVehicle.value)
   }
@@ -488,7 +518,12 @@ function handleVisibleChange(value) {
 function nullable(value) { return value === '' || value === undefined ? null : value }
 function numeric(value) { return value === '' || value === null ? null : Number(value) }
 function usesImageIcon(iconType) { return ['UPLOAD', 'URL'].includes(iconType) }
-function addWorkItem(fieldKey) { form[fieldKey].push({content: '', status: 'COMPLETED', personDay: 0}) }
+function readonlyFieldValue(field) {
+  if (field.key === 'zentaoNo') return workLogZentaoSummary.value || '暂无'
+  if (field.key === 'calculatedOvertimeHours') return `${workLogCalculatedOvertimeHours.value} 小时`
+  return ''
+}
+function addWorkItem(fieldKey) { form[fieldKey].push({content: '', status: 'COMPLETED', zentaoNo: '', personDay: 0}) }
 function removeWorkItem(fieldKey, index) {
   if (form[fieldKey].length > 1) form[fieldKey].splice(index, 1)
 }
@@ -500,8 +535,10 @@ function validateWorkLogForm() {
   if (isWorkLogLeave.value && !(Number(form.personDay) >= 0)) return '请填写请假人天。'
   const totalPersonDay = isWorkLogLeave.value ? Number(form.personDay)
     : Number(form.workItems.filter((item) => item.content.trim()).reduce((sum, item) => sum + Number(item.personDay || 0), 0).toFixed(1))
-  if (!isWorkLogLeave.value && !serializeWorkItemEntries(form.workItems.map((item) => item?.content))) return '请至少填写一条工作内容。'
-  if (!isWorkLogLeave.value && form.workItems.some((item) => item.content.trim() && (!Number.isFinite(Number(item.personDay)) || Number(item.personDay) < 0 || Number(item.personDay) > 1))) {
+  const serializedWorkItem = serializeWorkItemEntries(form.workItems.map((item) => item?.content))
+  if (!isWorkLogLeave.value && !serializedWorkItem) return '请至少填写一条工作内容。'
+  if (serializedWorkItem.length > 4000) return '工作内容合计不能超过 4000 个字符。'
+  if (!isWorkLogLeave.value && form.workItems.some((item) => item.content.trim() && (!Number.isFinite(Number(item.personDay)) || Number(item.personDay) < 0 || Number(item.personDay) > 1 || Math.abs(Number(item.personDay) * 10 - Math.round(Number(item.personDay) * 10)) > 1e-8))) {
     return '每条工作内容人天须为 0 到 1 之间且最多一位小数。'
   }
   if (totalPersonDay > workLogRemainingPersonDay.value + 1e-9) {
@@ -530,6 +567,13 @@ function validateWowForm() {
 
 function validateHealthRecordForm(api) {
   if (api === 'healthVisit') {
+    const amountText = `${form.amount ?? ''}`.trim()
+    if (amountText) {
+      const amountNum = Number(amountText)
+      if (!Number.isFinite(amountNum) || amountNum < 0 || amountNum > 9999999999.99 || !/^\d+(?:\.\d{1,2})?$/.test(amountText)) {
+        return '实际自付金额须为 0 到 9999999999.99 之间，最多保留两位小数。'
+      }
+    }
     const hasDetail = ['chiefComplaint', 'diagnosisSummary', 'treatmentPlan', 'doctorAdvice'].some((key) => `${form[key] || ''}`.trim())
     if (!hasDetail) return '主诉、诊断摘要、治疗方案、医嘱至少填写一项。'
   }
@@ -556,15 +600,17 @@ function buildPayload(type) {
       : (hasWorkLogOutOfCityTrip.value ? form.businessTripAllowanceScene : null)
     payload.businessTripReimbursed = hasWorkLogCityTrip.value || hasWorkLogOutOfCityTrip.value ? Boolean(form.businessTripReimbursed) : false
     payload.workItems = form.workItems
-      .map((item) => ({content: `${item?.content || ''}`.trim(), status: item?.status || 'COMPLETED', ...(isWorkLogLeave.value ? {} : {personDay: Number(item.personDay)})}))
+      .map((item) => ({content: `${item?.content || ''}`.trim(), status: item?.status || 'COMPLETED', zentaoNo: `${item?.zentaoNo || ''}`.trim(), ...(isWorkLogLeave.value ? {} : {personDay: Number(item.personDay)})}))
       .filter((item) => item.content)
+    payload.zentaoNo = aggregateZentaoNumbers(payload.workItems.map((item) => item.zentaoNo))
     payload.workItem = serializeWorkItemEntries(payload.workItems.map((item) => item.content))
     payload.status = payload.workItems.some((item) => item.status === 'UNFINISHED') ? 'UNFINISHED' : 'COMPLETED'
   }
   if (type.api === 'todo') {
     payload.steps = `${form.stepsText}`.split('\n').map((title) => title.trim()).filter(Boolean).map((title, index) => ({title, done: false, sortNo: index + 1}))
     delete payload.stepsText
-    payload.reminderAt = nullable(payload.reminderAt)
+    const reminderText = `${payload.reminderAt || ''}`.trim()
+    payload.reminderAt = reminderText ? (reminderText.length === 16 ? `${reminderText}:00` : reminderText) : null
     payload.dueDate = nullable(payload.dueDate)
   }
   if (type.api === 'fuel') return fuelRecordPayload(form)
@@ -588,7 +634,7 @@ function buildPayload(type) {
     })
   }
   if (type.api === 'knowledge') {
-    payload.tags = `${form.tagsText}`.split(/[,，]/).map((item) => item.trim()).filter(Boolean)
+    payload.tags = `${form.tagsText}`.split(/[，,、/\n]/).map((item) => item.trim()).filter(Boolean)
     delete payload.tagsText
     payload.source = nullable(payload.source)
   }
@@ -604,7 +650,9 @@ async function saveTravel(payload) {
   try {
     return await createTravelRecord(payload)
   } catch (error) {
-    if (error?.response?.data?.code !== 'TRAVEL_DUPLICATE') throw error
+    const code = error?.response?.data?.code
+    const message = `${error?.response?.data?.message || error?.message || ''}`
+    if (code !== 'TRAVEL_DUPLICATE' && !message.includes('TRAVEL_DUPLICATE') && !message.includes('重复')) throw error
     const confirmed = await confirmDialog('存在相同日期、车次和起终点的行程，仍要保存吗？', {
       title: '发现相似行程',
       confirmText: '仍然保存',
@@ -636,8 +684,15 @@ async function submit() {
   if (!type || submitting.value || loadingDependencies.value) return
   submitError.value = ''
   submitFailure.value = null
-  const passwordIdentityMissing = type.api === 'passwordMemo' && !form.username && !form.registeredPhone && !form.registeredEmail
+  const passwordIdentityMissing = type.api === 'passwordMemo'
+    && !`${form.username || ''}`.trim()
+    && !`${form.registeredPhone || ''}`.trim()
+    && !`${form.registeredEmail || ''}`.trim()
   if (passwordIdentityMissing) { submitError.value = '用户名、注册手机、注册邮箱至少填写一项。'; return }
+  if (type.api === 'dentalCleaning' && !`${form.hospitalName || ''}`.trim()) {
+    submitError.value = '请填写洁牙机构。'
+    return
+  }
   if (type.api === 'fuel') {
     submitError.value = validateFuelRecord(form)
     if (submitError.value) return
@@ -874,6 +929,20 @@ watch(() => props.modelValue, async (visible) => {
   resize: vertical;
 }
 
+.readonly-value {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-card-surface-muted);
+  color: var(--theme-text-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .check-control {
   min-height: 41px;
   display: flex !important;
@@ -980,13 +1049,13 @@ watch(() => props.modelValue, async (visible) => {
 
 .work-item-row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 88px auto auto;
+  grid-template-columns: 30px minmax(0, 1fr) 138px 82px auto auto;
   align-items: center;
   gap: 8px;
 }
 
 .work-item-row.without-person-day {
-  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  grid-template-columns: 30px minmax(0, 1fr) 138px auto auto;
 }
 
 .work-item-index {
@@ -1193,7 +1262,8 @@ watch(() => props.modelValue, async (visible) => {
     grid-template-columns: 26px minmax(0, 1fr);
   }
 
-  .work-item-row input[type="number"] {
+  .work-item-row input[type="number"],
+  .work-item-row .work-item-zentao {
     grid-column: 2;
   }
 
