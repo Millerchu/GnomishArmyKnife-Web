@@ -2720,70 +2720,26 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 16px 20px 24px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: #fff;
-  cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-panel,
 .spotlight-panel,
 .filter-panel,
 .list-panel,
 .insight-panel {
   border-radius: 18px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
-.hero-panel,
 .spotlight-panel,
 .filter-panel {
   margin-bottom: 14px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -2797,7 +2753,6 @@ export default {
   gap: 12px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -2808,7 +2763,6 @@ export default {
   justify-content: space-between;
 }
 
-.page-title,
 .panel-title,
 .insight-title,
 .dialog-block-title,
@@ -2817,20 +2771,14 @@ export default {
   margin: 0;
 }
 
-.page-title {
-  font-size: 28px;
-}
-
-.page-subtitle,
 .panel-tip,
 .mobile-card-subtitle,
 .empty-card-content span,
 .dialog-block-tip {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
-.hero-tags,
 .toolbar-left,
 .toolbar-right,
 .row-actions,
@@ -2841,19 +2789,21 @@ export default {
 }
 
 .vault-mini-btn {
-  border-color: rgba(218, 164, 60, 0.5);
-  color: #ffe4a0;
-  background: linear-gradient(135deg, rgba(103, 64, 19, 0.58), rgba(37, 25, 17, 0.7));
-  box-shadow: inset 0 1px 0 rgba(255, 232, 155, 0.15);
+  border-color: var(--theme-danger-soft);
+  color: var(--theme-warning);
+  background: var(--theme-card-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
 }
+
+@media (hover: hover) and (pointer: fine) {
 
 .vault-mini-btn:not(:disabled):hover {
-  border-color: rgba(255, 214, 119, 0.9);
-  color: #fff4d2;
-  background: linear-gradient(135deg, rgba(149, 95, 23, 0.72), rgba(56, 36, 18, 0.82));
+  border-color: var(--theme-warning-soft);
+  color: var(--theme-text);
+  background: var(--theme-card-surface);
+}
 }
 
-.hero-tag,
 .faction-chip,
 .spec-chip {
   display: inline-flex;
@@ -2863,11 +2813,6 @@ export default {
   padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
-}
-
-.hero-tag {
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
 }
 
 .spotlight-grid,
@@ -2924,8 +2869,8 @@ export default {
   bottom: -8px;
   font-size: 122px;
   line-height: 1;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  color: var(--theme-text-muted);
   pointer-events: none;
 }
 
@@ -2942,8 +2887,8 @@ export default {
   width: 58px;
   height: 58px;
   border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.16), 0 10px 18px rgba(0, 0, 0, 0.22);
+  border: 2px solid var(--theme-border);
+  box-shadow: inset 0 2px 8px var(--theme-highlight-soft), 0 10px 18px var(--theme-highlight-soft);
   font-size: 18px;
   font-weight: 700;
 }
@@ -2965,14 +2910,14 @@ export default {
 }
 
 .spec-chip {
-  background: rgba(255, 218, 119, 0.18);
-  color: #ffe7a0;
+  background: var(--theme-warning-soft);
+  color: var(--theme-warning);
 }
 
 .card-subtitle {
   margin: 6px 0 0;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
 .card-stats {
@@ -2985,8 +2930,8 @@ export default {
   position: relative;
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgba(4, 14, 28, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-border);
 }
 
 .score-stat {
@@ -2999,20 +2944,18 @@ export default {
 }
 
 .score-cell {
-  color: #ffd76e;
-  font-weight: 800;
+  color: var(--theme-warning);
+  font-weight: 600;
 }
 
 .score-popover {
   position: relative;
   padding: 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 207, 89, 0.22);
+  border: 1px solid var(--theme-warning-soft);
   background:
-    linear-gradient(135deg, rgba(6, 7, 13, 0.9), rgba(35, 25, 42, 0.82)),
-    radial-gradient(circle at 18% 18%, rgba(255, 206, 78, 0.2), transparent 28%),
-    radial-gradient(circle at 84% 36%, rgba(54, 169, 255, 0.16), transparent 32%);
-  box-shadow: 0 22px 36px rgba(0, 0, 0, 0.42);
+    var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-md);
   backdrop-filter: blur(16px);
 }
 
@@ -3050,7 +2993,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: #ffdf5f;
+  color: var(--theme-warning);
 }
 
 .mythic-panel-header strong {
@@ -3063,9 +3006,9 @@ export default {
   height: 26px;
   border: none;
   border-radius: 999px;
-  color: #ffffff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
 }
 
 .mythic-panel-score {
@@ -3078,8 +3021,8 @@ export default {
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px solid rgba(255, 207, 89, 0.16);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-warning-soft);
 }
 
 .mythic-panel-score div {
@@ -3092,11 +3035,11 @@ export default {
 .mythic-panel-score p {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-soft);
 }
 
 .mythic-panel-score strong {
-  color: #ff9f1c;
+  color: var(--theme-danger);
   font-size: 30px;
   line-height: 1;
   letter-spacing: 0;
@@ -3114,7 +3057,7 @@ export default {
 .cell-muted,
 .mini-field span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
 }
 
 .card-stat strong {
@@ -3123,7 +3066,7 @@ export default {
   font-size: 20px;
   line-height: 1.15;
   word-break: break-word;
-  color: #ffd76e;
+  color: var(--theme-warning);
 }
 
 .card-meta {
@@ -3135,14 +3078,14 @@ export default {
 .card-meta span {
   padding: 7px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-highlight-soft);
 }
 
 .empty-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(14, 28, 48, 0.8), rgba(21, 44, 70, 0.76));
+  background: var(--theme-card-surface);
 }
 
 .empty-card-content {
@@ -3191,16 +3134,16 @@ export default {
 .insight-panel-head {
   flex-wrap: wrap;
   padding-bottom: 9px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .overview-level-switch {
   display: flex;
   margin-left: auto;
   padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 9px;
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--theme-card-surface-muted);
 }
 
 .overview-level-switch button {
@@ -3208,7 +3151,7 @@ export default {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
   font: inherit;
   font-size: 12px;
   white-space: nowrap;
@@ -3216,9 +3159,9 @@ export default {
 }
 
 .overview-level-switch button[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
   color: inherit;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .overview-level-switch button:focus-visible {
@@ -3251,8 +3194,8 @@ export default {
 .dialog-block,
 .weekly-vault-card {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
 }
 
 .overview-metric {
@@ -3272,7 +3215,7 @@ export default {
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #ffd76e;
+  color: var(--theme-warning);
 }
 
 .overview-metric span {
@@ -3280,7 +3223,7 @@ export default {
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
 }
 
 .summary-card {
@@ -3302,7 +3245,7 @@ export default {
 .compact-insight-block {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--theme-border);
 }
 
 .insight-detail-grid {
@@ -3321,7 +3264,7 @@ export default {
 }
 
 .insight-head-meta {
-  color: rgba(255, 255, 255, 0.54);
+  color: var(--theme-text-muted);
   font-size: 11px;
 }
 
@@ -3393,7 +3336,7 @@ export default {
   color: inherit;
   font: inherit;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--theme-border);
   background: transparent;
   cursor: pointer;
 }
@@ -3412,11 +3355,11 @@ export default {
 }
 
 .realm-summary-row span {
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--theme-text-muted);
 }
 
 .realm-summary-row b {
-  color: rgba(255, 215, 110, 0.9);
+  color: var(--theme-warning);
   font-weight: 600;
 }
 
@@ -3442,16 +3385,19 @@ export default {
   transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .insight-filter-item:hover {
-  border-color: rgba(255, 215, 110, 0.52);
-  background-color: rgba(255, 215, 110, 0.1);
+  border-color: var(--theme-warning-soft);
+  background-color: var(--theme-warning-soft);
   transform: translateY(-1px);
+}
 }
 
 .insight-filter-item.active {
-  border-color: rgba(255, 215, 110, 0.86);
-  background: linear-gradient(135deg, rgba(255, 205, 84, 0.2), rgba(255, 255, 255, 0.07));
-  box-shadow: inset 3px 0 0 #ffd76e, 0 5px 14px rgba(0, 0, 0, 0.14);
+  border-color: var(--theme-warning-soft);
+  background: var(--theme-accent-soft);
+  box-shadow: inset 3px 0 0 var(--theme-highlight-soft), 0 5px 14px var(--theme-highlight-soft);
 }
 
 .class-stat-main {
@@ -3525,7 +3471,7 @@ export default {
 .icon-toggle-btn {
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -3536,34 +3482,37 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
+  background: var(--theme-accent);
 }
 
 .reset-weekly-btn {
-  border: 1px solid rgba(255, 195, 74, 0.5);
-  color: #ffe5a8;
-  background: linear-gradient(135deg, rgba(143, 83, 15, 0.7), rgba(91, 45, 12, 0.74));
-  box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.14);
+  border: 1px solid var(--theme-danger-soft);
+  color: var(--theme-warning);
+  background: var(--theme-card-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .reset-weekly-btn:not(:disabled):hover {
-  border-color: rgba(255, 218, 119, 0.92);
-  color: #fff5d7;
-  background: linear-gradient(135deg, rgba(184, 111, 18, 0.82), rgba(118, 58, 13, 0.86));
+  border-color: var(--theme-warning-soft);
+  color: var(--theme-text);
+  background: var(--theme-accent-soft);
+}
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .mini-btn {
   min-height: 30px;
   padding: 0 10px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-surface-raised);
 }
 
 .mini-btn.danger {
-  background: rgba(239, 68, 68, 0.65);
+  background: var(--theme-danger-soft);
 }
 
 .icon-toggle-btn {
@@ -3572,8 +3521,8 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--theme-control-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .icon-toggle-btn img {
@@ -3604,18 +3553,18 @@ export default {
 .character-table td {
   padding: 10px 8px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid var(--theme-border);
   font-size: 13px;
 }
 
 .character-table th {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--theme-text);
   font-weight: 600;
 }
 
 .faction-column {
   width: 58px;
-  text-align: center !important;
+  text-align: center;
 }
 
 .sort-header-btn {
@@ -3637,20 +3586,26 @@ export default {
   opacity: 0.62;
 }
 
-.sort-header-btn.active,
+.sort-header-btn.active {
+  color: var(--theme-warning);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
 .sort-header-btn:hover {
-  color: #f8cf62;
+  color: var(--theme-warning);
+}
 }
 
 .sort-indicator {
   width: 12px;
-  color: rgba(255, 255, 255, 0.46);
+  color: var(--theme-text-muted);
   font-size: 12px;
   text-align: center;
 }
 
 .sort-header-btn.active .sort-indicator {
-  color: #f8cf62;
+  color: var(--theme-warning);
 }
 
 .faction-icon {
@@ -3676,8 +3631,11 @@ export default {
   background: linear-gradient(90deg, rgba(185, 28, 28, 0.12), rgba(185, 28, 28, 0.03));
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .character-row:hover {
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--theme-surface-hover);
+}
 }
 
 .name-badge {
@@ -3763,7 +3721,7 @@ export default {
 }
 
 .mobile-card-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 8px;
   gap: 8px;
 }
@@ -3772,7 +3730,7 @@ export default {
   margin: 0;
   padding: 8px 9px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -3805,27 +3763,27 @@ export default {
   border-radius: 8px;
   height: 32px;
   padding: 0 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-surface-raised);
 }
 
 .pager-select option {
-  color: #222;
+  color: var(--theme-text-muted);
 }
 
 .input {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   outline: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--theme-text-muted);
 }
 
 .textarea {
@@ -3842,8 +3800,8 @@ export default {
 .character-fields-section {
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
 }
 
 .character-fields-head {
@@ -3867,9 +3825,9 @@ export default {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 10px;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(56, 189, 248, 0.1);
-  border: 1px solid rgba(56, 189, 248, 0.24);
+  color: var(--theme-text-soft);
+  background: var(--theme-accent-soft);
+  border: 1px solid var(--theme-accent-soft);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3921,12 +3879,10 @@ export default {
   padding: 14px;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid rgba(255, 207, 89, 0.2);
+  border: 1px solid var(--theme-warning-soft);
   background:
-    linear-gradient(135deg, rgba(7, 8, 16, 0.9), rgba(39, 28, 43, 0.78)),
-    radial-gradient(circle at 20% 18%, rgba(255, 206, 78, 0.2), transparent 26%),
-    radial-gradient(circle at 84% 34%, rgba(48, 145, 255, 0.14), transparent 28%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 26px rgba(0, 0, 0, 0.24);
+    var(--theme-card-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft), 0 14px 26px var(--theme-highlight-soft);
 }
 
 .mythic-season-top {
@@ -3943,13 +3899,13 @@ export default {
 }
 
 .mythic-season-kicker {
-  color: #ffe16f;
+  color: var(--theme-warning);
   font-size: 13px;
   font-weight: 700;
 }
 
 .mythic-season-top strong {
-  color: #ff9f1c;
+  color: var(--theme-danger);
   font-size: 34px;
   line-height: 1;
   letter-spacing: 0;
@@ -3960,8 +3916,8 @@ export default {
   min-width: 180px;
   padding: 9px 11px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 207, 89, 0.14);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-warning-soft);
 }
 
 .mythic-current-key span,
@@ -3969,12 +3925,12 @@ export default {
   display: block;
   margin-bottom: 3px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--theme-text-muted);
 }
 
 .mythic-current-key b {
   display: block;
-  color: #fff5c8;
+  color: var(--theme-text);
   font-size: 13px;
 }
 
@@ -3998,18 +3954,16 @@ export default {
   min-width: 0;
   overflow: hidden;
   border-radius: 10px;
-  border: 1px solid rgba(255, 207, 89, 0.22);
+  border: 1px solid var(--theme-warning-soft);
   background:
-    linear-gradient(180deg, rgba(143, 64, 21, 0.72), rgba(38, 14, 21, 0.94)),
-    radial-gradient(circle at 50% 4%, rgba(255, 207, 89, 0.32), transparent 34%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    var(--theme-card-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
 }
 
 .mythic-dungeon-tile.empty {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--theme-border);
   background:
-    linear-gradient(180deg, rgba(47, 56, 72, 0.74), rgba(17, 21, 32, 0.92)),
-    radial-gradient(circle at 50% 4%, rgba(255, 255, 255, 0.14), transparent 34%);
+    var(--theme-card-surface);
 }
 
 .dungeon-tile-art {
@@ -4019,8 +3973,7 @@ export default {
   justify-content: center;
   padding: 7px 5px;
   background:
-    linear-gradient(180deg, rgba(9, 18, 31, 0.12), rgba(0, 0, 0, 0.44)),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 10px);
+    var(--theme-card-surface);
 }
 
 .dungeon-tile-art span {
@@ -4029,9 +3982,9 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffd45f;
+  color: var(--theme-warning);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.62);
 }
 
@@ -4044,16 +3997,16 @@ export default {
 }
 
 .dungeon-tile-score strong {
-  color: #ff9f1c;
+  color: var(--theme-danger);
   font-size: 19px;
   line-height: 1;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.58);
 }
 
 .dungeon-tile-score span {
-  color: #ffd76e;
+  color: var(--theme-warning);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.05;
 }
 
@@ -4062,20 +4015,20 @@ export default {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 7px;
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--theme-field-surface);
 }
 
 .tile-input {
   width: 100%;
   height: 32px;
   padding: 0 5px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 7px;
-  color: #ffffff;
-  background: rgba(6, 13, 25, 0.66);
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
   outline: none;
   text-align: center;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .compact-dungeon-tile .dungeon-tile-art {
@@ -4088,14 +4041,14 @@ export default {
   align-items: center;
   padding: 0 10px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
 }
 
 .mythic-run-score {
   min-height: 40px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -4103,7 +4056,7 @@ export default {
 }
 
 .mythic-run-score strong {
-  color: #ffd76e;
+  color: var(--theme-warning);
 }
 
 .weekly-vault-card {
@@ -4130,7 +4083,7 @@ export default {
   align-items: center;
   gap: 8px;
   min-height: 34px;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -4140,7 +4093,7 @@ export default {
 }
 
 .quick-vault-progress-grid .mini-field:first-child .input {
-  color: #ffe4a0;
+  color: var(--theme-warning);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4171,12 +4124,10 @@ export default {
   padding: 18px;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid rgba(205, 147, 54, 0.28);
+  border: 1px solid var(--theme-danger-soft);
   background:
-    linear-gradient(135deg, rgba(12, 11, 13, 0.94), rgba(32, 23, 21, 0.9)),
-    radial-gradient(circle at 50% 8%, rgba(221, 157, 58, 0.18), transparent 36%),
-    url('/brand/wow-great-vault-icon.png') right 18px top 18px/92px 92px no-repeat;
-  box-shadow: inset 0 1px 0 rgba(255, 232, 155, 0.08), 0 16px 28px rgba(0, 0, 0, 0.24);
+    var(--theme-card-surface);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft), 0 16px 28px var(--theme-highlight-soft);
 }
 
 .vault-grand-board::before {
@@ -4185,8 +4136,7 @@ export default {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(255, 210, 112, 0.08), transparent 24%, transparent 76%, rgba(255, 210, 112, 0.06)),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 14px);
+    var(--theme-card-surface-muted);
   opacity: 0.72;
 }
 
@@ -4203,17 +4153,17 @@ export default {
   align-items: center;
   gap: 4px;
   padding-right: 88px;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--theme-text-soft);
   text-align: center;
 }
 
 .vault-grand-copy strong {
-  color: #f5e7c5;
+  color: var(--theme-text);
   font-size: 17px;
 }
 
 .vault-grand-copy span {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
   font-size: 14px;
 }
 
@@ -4221,7 +4171,7 @@ export default {
   width: min(460px, 72%);
   height: 14px;
   margin: 12px auto 16px;
-  border-top: 1px solid rgba(206, 149, 57, 0.54);
+  border-top: 1px solid var(--theme-danger-soft);
 }
 
 .vault-grand-divider::after {
@@ -4232,9 +4182,9 @@ export default {
   width: 14px;
   height: 14px;
   transform: translateX(-50%) rotate(45deg);
-  border-right: 1px solid rgba(206, 149, 57, 0.78);
-  border-bottom: 1px solid rgba(206, 149, 57, 0.78);
-  background: rgba(22, 15, 12, 0.9);
+  border-right: 1px solid var(--theme-danger-soft);
+  border-bottom: 1px solid var(--theme-danger-soft);
+  background: var(--theme-card-surface);
 }
 
 .vault-reward-row {
@@ -4258,15 +4208,13 @@ export default {
   padding: 20px 18px 14px;
   overflow: hidden;
   border-radius: 8px;
-  border: 1px solid rgba(206, 149, 57, 0.18);
+  border: 1px solid var(--theme-danger-soft);
   background:
-    linear-gradient(90deg, rgba(16, 12, 10, 0.52), rgba(16, 12, 10, 0.18)),
-    radial-gradient(circle at 72% 42%, rgba(245, 158, 11, 0.3), transparent 36%),
-    linear-gradient(135deg, rgba(88, 37, 18, 0.84), rgba(16, 23, 28, 0.88));
+    var(--theme-card-surface);
 }
 
 .vault-track-scene strong {
-  color: #d9a43c;
+  color: var(--theme-danger);
   font-size: 25px;
   line-height: 1;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
@@ -4276,25 +4224,21 @@ export default {
   width: max-content;
   padding: 4px 8px;
   border-radius: 999px;
-  color: #ffe4a0;
+  color: var(--theme-warning);
   font-size: 12px;
-  font-weight: 800;
-  background: rgba(0, 0, 0, 0.36);
-  border: 1px solid rgba(255, 210, 112, 0.2);
+  font-weight: 600;
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-warning-soft);
 }
 
 .vault-track-mythic {
   background:
-    linear-gradient(90deg, rgba(9, 15, 18, 0.58), rgba(9, 15, 18, 0.14)),
-    radial-gradient(circle at 72% 40%, rgba(55, 189, 201, 0.28), transparent 38%),
-    linear-gradient(135deg, rgba(18, 54, 57, 0.82), rgba(15, 18, 27, 0.9));
+    var(--theme-card-surface);
 }
 
 .vault-track-world {
   background:
-    linear-gradient(90deg, rgba(11, 15, 11, 0.56), rgba(11, 15, 11, 0.16)),
-    radial-gradient(circle at 74% 42%, rgba(126, 183, 69, 0.26), transparent 40%),
-    linear-gradient(135deg, rgba(42, 57, 30, 0.86), rgba(17, 18, 24, 0.9));
+    var(--theme-card-surface);
 }
 
 .vault-reward-grid {
@@ -4350,10 +4294,10 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: #111318;
+  color: var(--theme-text-muted);
   font-size: 12px;
-  font-weight: 900;
-  background: rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  background: var(--theme-surface-raised);
 }
 
 .vault-reward-card.unlocked .vault-state-mark {
@@ -4377,7 +4321,7 @@ export default {
   align-self: flex-end;
   color: #d9a43c;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .vault-reward-card.unlocked .vault-reward-value {
@@ -4389,8 +4333,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.68);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--theme-text-muted);
+  background: var(--theme-highlight-soft);
   border-radius: 14px;
 }
 
@@ -4408,8 +4352,8 @@ export default {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .keybinding-row > div {
@@ -4425,17 +4369,17 @@ export default {
 
 .keybinding-row span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--theme-text-muted);
 }
 
 .keybinding-row span.saved {
-  color: #86efac;
+  color: var(--theme-success);
 }
 
 .keybinding-actions {
-  flex-direction: row !important;
+  flex-direction: row;
   flex-shrink: 0;
-  gap: 6px !important;
+  gap: 6px;
 }
 
 .keybinding-empty {
@@ -4460,7 +4404,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 button:disabled {
@@ -4476,10 +4420,10 @@ button:disabled {
   display: flex;
   gap: 1px;
   padding: 0 14px;
-  border: 1px solid rgba(217, 184, 102, 0.42);
+  border: 1px solid var(--theme-warning-soft);
   border-bottom: 0;
   border-radius: 18px 18px 0 0;
-  background: linear-gradient(100deg, rgba(18, 12, 11, 0.98), rgba(18, 29, 30, 0.96));
+  background: var(--theme-card-surface);
 }
 
 .season-intelligence-tabs button {
@@ -4490,19 +4434,19 @@ button:disabled {
   padding: 11px 15px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
-  color: #707d76;
+  color: var(--theme-text-muted);
   background: transparent;
   cursor: pointer;
 }
 
 .season-intelligence-tabs button.active {
-  border-bottom-color: #d8b96d;
-  color: #fff3d2;
-  background: linear-gradient(0deg, rgba(217, 184, 102, 0.08), transparent 80%);
+  border-bottom-color: var(--theme-warning-soft);
+  color: var(--theme-text);
+  background: var(--theme-accent-soft);
 }
 
 .season-intelligence-tabs button > span {
-  color: #a98c4e;
+  color: var(--theme-warning);
   font-family: Georgia, serif;
   font-size: 18px;
 }
@@ -4520,7 +4464,7 @@ button:disabled {
 
 .season-intelligence-tabs button small {
   margin-top: 1px;
-  color: #536159;
+  color: var(--theme-text-muted);
   font-size: 8px;
   letter-spacing: 0.12em;
 }
@@ -4529,12 +4473,11 @@ button:disabled {
   display: grid;
   grid-template-columns: 160px minmax(270px, 0.7fr) minmax(400px, 1fr) minmax(480px, 1.2fr);
   overflow: hidden;
-  border: 1px solid rgba(217, 184, 102, 0.42);
+  border: 1px solid var(--theme-warning-soft);
   border-radius: 0 0 18px 18px;
   background:
-    radial-gradient(circle at 42% 10%, rgba(174, 73, 32, 0.25), transparent 40%),
-    linear-gradient(110deg, rgba(18, 12, 11, 0.96), rgba(24, 35, 37, 0.93));
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.3), inset 0 1px rgba(255, 235, 181, 0.12);
+    var(--theme-card-surface);
+  box-shadow: 0 18px 42px var(--theme-highlight-soft), inset 0 1px var(--theme-highlight-soft);
 }
 
 .season-version-mark {
@@ -4542,68 +4485,68 @@ button:disabled {
   flex-direction: column;
   justify-content: center;
   padding: 16px 20px;
-  border-right: 1px solid rgba(217, 184, 102, 0.26);
-  background: linear-gradient(145deg, rgba(118, 29, 18, 0.68), rgba(35, 13, 12, 0.25));
+  border-right: 1px solid var(--theme-warning-soft);
+  background: var(--theme-card-surface);
 }
 
 .season-version-mark span,
 .season-kicker,
 .season-pool-head span {
-  color: #d8b96d;
+  color: var(--theme-warning);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .season-version-mark strong { margin: 6px 0 3px; font-size: 30px; line-height: 1; }
-.season-version-mark b { color: #f1dfb3; font-size: 13px; }
+.season-version-mark b { color: var(--theme-warning); font-size: 13px; }
 .season-main-copy { align-self: center; padding: 15px 22px; }
-.season-main-copy h2 { margin: 6px 0; color: #fff6df; font-size: 20px; }
-.season-main-copy p { margin: 0; color: #c8c2b6; font-size: 12px; line-height: 1.55; }
+.season-main-copy h2 { margin: 6px 0; color: var(--theme-text); font-size: 20px; }
+.season-main-copy p { margin: 0; color: var(--theme-text); font-size: 12px; line-height: 1.55; }
 .season-highlight-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.season-highlight-list span { padding: 5px 9px; border: 1px solid rgba(222, 188, 106, 0.24); border-radius: 4px; color: #e4d3a6; background: rgba(211, 151, 62, 0.08); font-size: 11px; }
-.season-dungeon-pool { align-self: stretch; padding: 14px 18px; border-left: 1px solid rgba(217, 184, 102, 0.2); background: rgba(4, 15, 17, 0.35); }
+.season-highlight-list span { padding: 5px 9px; border: 1px solid var(--theme-warning-soft); border-radius: 4px; color: var(--theme-warning); background: var(--theme-danger-soft); font-size: 11px; }
+.season-dungeon-pool { align-self: stretch; padding: 14px 18px; border-left: 1px solid var(--theme-warning-soft); background: var(--theme-card-surface-muted); }
 .season-pool-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
-.season-pool-head b { color: #9db6a7; font-size: 12px; }
+.season-pool-head b { color: var(--theme-text); font-size: 12px; }
 .season-dungeon-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px 12px; }
-.season-dungeon-grid span { overflow: hidden; color: #e4e9e5; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.season-dungeon-grid i { margin-right: 8px; color: #6e8178; font-style: normal; font-size: 10px; }
-.season-operations-board { grid-column: 1 / -1; border-top: 1px solid rgba(217, 184, 102, 0.24); background: rgba(3, 11, 12, 0.48); }
-.crest-limit-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-left: 1px solid rgba(217, 184, 102, 0.2); background: rgba(5, 13, 13, 0.3); }
-.crest-limit-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 10px 7px; border-right: 1px solid rgba(217, 184, 102, 0.18); text-align: center; }
+.season-dungeon-grid span { overflow: hidden; color: var(--theme-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.season-dungeon-grid i { margin-right: 8px; color: var(--theme-text-muted); font-style: normal; font-size: 10px; }
+.season-operations-board { grid-column: 1 / -1; border-top: 1px solid var(--theme-warning-soft); background: var(--theme-card-surface-muted); }
+.crest-limit-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-left: 1px solid var(--theme-warning-soft); background: var(--theme-card-surface-muted); }
+.crest-limit-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 10px 7px; border-right: 1px solid var(--theme-warning-soft); text-align: center; }
 .crest-limit-item:last-child { border-right: 0; }
-.crest-limit-item span { color: #f3ead4; font-size: 11px; font-weight: 800; line-height: 1.25; }
-.crest-limit-item strong { color: #fff7e6; font-size: 18px; line-height: 1; }
-.crest-limit-item b { color: #71857b; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
-.special-limit-item { background: rgba(217, 184, 102, 0.035); }
-.special-limit-item strong { color: #d8c58e; font-size: 15px; }
+.crest-limit-item span { color: var(--theme-text); font-size: 11px; font-weight: 600; line-height: 1.25; }
+.crest-limit-item strong { color: var(--theme-text); font-size: 18px; line-height: 1; }
+.crest-limit-item b { color: var(--theme-text-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+.special-limit-item { background: var(--theme-warning-soft); }
+.special-limit-item strong { color: var(--theme-warning); font-size: 15px; }
 .season-activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.season-activity-card { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 92px; padding: 15px 18px; border-right: 1px solid rgba(217, 184, 102, 0.16); }
+.season-activity-card { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 92px; padding: 15px 18px; border-right: 1px solid var(--theme-warning-soft); }
 .season-activity-card:last-child { border-right: 0; }
-.season-activity-card > b { color: #f2eee3; font-size: 14px; }
-.season-activity-card > strong { color: #d7c691; font-size: 12px; }
-.season-activity-card > span { color: #afb9b4; font-size: 11px; }
+.season-activity-card > b { color: var(--theme-text); font-size: 14px; }
+.season-activity-card > strong { color: var(--theme-warning); font-size: 12px; }
+.season-activity-card > span { color: var(--theme-text); font-size: 11px; }
 .world-boss-card { flex-direction: row; align-items: center; justify-content: flex-start; gap: 13px; }
 .world-boss-card div { display: flex; flex-direction: column; gap: 5px; }
-.world-boss-card b { color: #f2eee3; }
-.world-boss-card strong { color: #d7c691; font-size: 12px; }
-.activity-icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid rgba(217, 184, 102, 0.3); border-radius: 4px; color: #cdb97f; background: radial-gradient(circle, rgba(124, 91, 39, 0.24), rgba(10, 23, 21, 0.82)); font-size: 20px; }
+.world-boss-card b { color: var(--theme-text); }
+.world-boss-card strong { color: var(--theme-warning); font-size: 12px; }
+.activity-icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid var(--theme-warning-soft); border-radius: 4px; color: var(--theme-warning); background: var(--theme-card-surface); font-size: 20px; }
 .activity-token-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.activity-token-list span { padding: 5px 8px; color: #c9d1cd; background: rgba(211, 220, 215, 0.1); font-size: 11px; }
+.activity-token-list span { padding: 5px 8px; color: var(--theme-text); background: var(--theme-control-surface); font-size: 11px; }
 
 .mythic-history-list { display: grid; gap: 12px; }
-.mythic-history-card { padding: 16px; border: 1px solid rgba(217, 184, 102, 0.25); border-radius: 12px; background: linear-gradient(135deg, rgba(31, 24, 17, 0.8), rgba(12, 31, 39, 0.76)); }
+.mythic-history-card { padding: 16px; border: 1px solid var(--theme-warning-soft); border-radius: 12px; background: var(--theme-card-surface); }
 .mythic-history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .mythic-history-head div { display: flex; flex-direction: column; gap: 4px; }
-.mythic-history-head span { color: #a58d55; font-size: 10px; letter-spacing: 0.12em; }
-.mythic-history-head strong { color: #fff1c9; }
-.mythic-history-head > b { color: #f7d57e; font-size: 22px; }
+.mythic-history-head span { color: var(--theme-warning); font-size: 10px; letter-spacing: 0.12em; }
+.mythic-history-head strong { color: var(--theme-text); }
+.mythic-history-head > b { color: var(--theme-warning); font-size: 22px; }
 .mythic-history-runs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 14px; }
-.mythic-history-runs span { padding: 7px; border-radius: 6px; color: #aebcc2; background: rgba(255,255,255,0.04); font-size: 11px; }
-.mythic-history-runs b { color: #e4eef2; }
-.mythic-history-card p { margin: 12px 0 0; color: #697d87; font-size: 10px; }
-.season-reset-btn { border-color: rgba(217, 184, 102, 0.4); color: #f0d795; }
+.mythic-history-runs span { padding: 7px; border-radius: 6px; color: var(--theme-text); background: var(--theme-highlight-soft); font-size: 11px; }
+.mythic-history-runs b { color: var(--theme-text); }
+.mythic-history-card p { margin: 12px 0 0; color: var(--theme-link); font-size: 10px; }
+.season-reset-btn { border-color: var(--theme-warning-soft); color: var(--theme-warning); }
 
 @media (max-width: 1400px) {
   .season-briefing {
@@ -4611,11 +4554,11 @@ button:disabled {
   }
 
   .season-version-mark {
-    border-bottom: 1px solid rgba(217, 184, 102, 0.2);
+    border-bottom: 1px solid var(--theme-warning-soft);
   }
 
   .season-main-copy {
-    border-bottom: 1px solid rgba(217, 184, 102, 0.2);
+    border-bottom: 1px solid var(--theme-warning-soft);
   }
 
   .season-dungeon-pool {
@@ -4691,13 +4634,13 @@ button:disabled {
   }
 
   .season-briefing { grid-template-columns: 1fr; }
-  .season-version-mark { border-right: 0; border-bottom: 1px solid rgba(217, 184, 102, 0.22); }
+  .season-version-mark { border-right: 0; border-bottom: 1px solid var(--theme-warning-soft); }
   .season-main-copy { border-bottom: 0; }
   .season-dungeon-pool { grid-column: auto; }
   .season-dungeon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .crest-limit-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(217, 184, 102, 0.2); border-left: 0; }
+  .crest-limit-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--theme-warning-soft); border-left: 0; }
   .season-activity-grid { grid-template-columns: 1fr; }
-  .crest-limit-item, .season-activity-card { border-right: 0; border-bottom: 1px solid rgba(217, 184, 102, 0.16); }
+  .crest-limit-item, .season-activity-card { border-right: 0; border-bottom: 1px solid var(--theme-warning-soft); }
   .season-activity-card:last-child { border-bottom: 0; }
   .mythic-history-runs { grid-template-columns: repeat(2, 1fr); }
   .wow-page {
@@ -4705,24 +4648,6 @@ button:disabled {
     font-size: 13px;
   }
 
-  .page-nav {
-    margin-bottom: 8px;
-  }
-
-  .back-home-btn {
-    min-height: 34px;
-    padding: 0 10px;
-    gap: 6px;
-    font-size: 12px;
-  }
-
-  .back-home-icon {
-    width: 22px;
-    height: 22px;
-    font-size: 13px;
-  }
-
-  .hero-panel,
   .filter-panel,
   .toolbar,
   .pager,
@@ -4732,14 +4657,12 @@ button:disabled {
     align-items: stretch;
   }
 
-  .hero-panel,
   .filter-panel,
   .list-panel {
     padding: 10px;
     border-radius: 12px;
   }
 
-  .hero-panel,
   .filter-panel {
     margin-bottom: 8px;
   }
@@ -4749,33 +4672,12 @@ button:disabled {
     display: none;
   }
 
-  .page-title {
-    font-size: 20px;
-    line-height: 1.18;
-  }
-
   .panel-title {
     font-size: 16px;
     line-height: 1.25;
   }
 
-  .page-subtitle,
   .panel-tip {
-    display: none;
-  }
-
-  .hero-tags {
-    gap: 6px;
-  }
-
-  .hero-tag {
-    min-height: 24px;
-    padding: 0 8px;
-    font-size: 11px;
-  }
-
-  .hero-tag:first-child,
-  .hero-tag:last-child {
     display: none;
   }
 
@@ -4859,18 +4761,18 @@ button:disabled {
     align-items: center;
     gap: 4px;
     padding: 0 8px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--theme-border);
     border-radius: 6px;
-    color: rgba(255, 255, 255, 0.76);
+    color: var(--theme-text-soft);
     font-size: 11px;
     cursor: pointer;
-    background: rgba(8, 20, 34, 0.62);
+    background: var(--theme-card-surface-muted);
   }
 
   .mobile-sort-btn.active {
-    border-color: rgba(248, 207, 98, 0.62);
-    color: #ffe39a;
-    background: rgba(108, 73, 17, 0.48);
+    border-color: var(--theme-warning-soft);
+    color: var(--theme-warning);
+    background: var(--theme-danger-soft);
   }
 
   .mobile-sort-btn:disabled {
@@ -4918,7 +4820,7 @@ button:disabled {
   }
 
   .mobile-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 6px;
     gap: 6px;
   }
@@ -5028,9 +4930,7 @@ button:disabled {
   .vault-grand-board {
     padding: 12px;
     background:
-      linear-gradient(135deg, rgba(12, 11, 13, 0.94), rgba(32, 23, 21, 0.9)),
-      radial-gradient(circle at 50% 8%, rgba(221, 157, 58, 0.18), transparent 36%),
-      url('/brand/wow-great-vault-icon.png') right 10px top 10px/58px 58px no-repeat;
+      var(--theme-card-surface);
   }
 
   .vault-grand-copy {
@@ -5106,21 +5006,12 @@ button:disabled {
 }
 
 @media (max-width: 560px) {
-  .hero-panel,
   .spotlight-panel,
   .filter-panel,
   .list-panel,
   .insight-panel {
     padding: 9px;
     border-radius: 12px;
-  }
-
-  .page-title {
-    font-size: 19px;
-  }
-
-  .hero-tags {
-    display: none;
   }
 
   .filter-actions .action-btn,

@@ -834,58 +834,21 @@ export default {
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  color: var(--theme-text);
-  cursor: pointer;
-  background: var(--theme-surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: var(--theme-control-surface);
-}
-
-.hero-panel,
 .filter-panel,
 .catalog-panel,
 .insight-card {
   border-radius: 18px;
   padding: 16px 18px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
-.hero-panel,
 .filter-panel,
 .catalog-panel {
   margin-bottom: 14px;
 }
 
-.hero-panel,
 .panel-head,
 .filter-actions,
 .pager,
@@ -896,7 +859,6 @@ export default {
   gap: 12px;
 }
 
-.hero-panel,
 .panel-head,
 .pager,
 .preview-card,
@@ -904,17 +866,11 @@ export default {
   justify-content: space-between;
 }
 
-.page-title,
 .panel-title,
 .insight-title {
   margin: 0;
 }
 
-.page-title {
-  font-size: 28px;
-}
-
-.page-subtitle,
 .panel-tip,
 .note-box p {
   margin: 6px 0 0;
@@ -922,14 +878,12 @@ export default {
   line-height: 1.6;
 }
 
-.hero-tags,
 .preview-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.hero-tag,
 .panel-tag,
 .tag,
 .status-chip,
@@ -945,11 +899,11 @@ export default {
 
 .tag.security,
 .status-chip.enabled {
-  background: rgba(22, 163, 74, 0.2);
+  background: var(--theme-success-soft);
 }
 
 .status-chip.disabled {
-  background: rgba(244, 63, 94, 0.2);
+  background: var(--theme-danger-soft);
 }
 
 .filter-grid,
@@ -1007,8 +961,8 @@ export default {
 .input:focus,
 .textarea:focus,
 .pager-select:focus {
-  border-color: rgba(96, 204, 255, 0.74);
-  box-shadow: 0 0 0 3px rgba(96, 204, 255, 0.14);
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 3px var(--theme-focus-ring);
 }
 
 .textarea {
@@ -1027,7 +981,7 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #0f766e, #2563eb);
+  background: var(--theme-accent);
 }
 
 .ghost-btn {
@@ -1071,7 +1025,7 @@ export default {
 }
 
 .table-row + .table-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--theme-border);
 }
 
 .cell {
@@ -1215,8 +1169,8 @@ export default {
 }
 
 .preset-card.active {
-  border-color: rgba(96, 204, 255, 0.74);
-  box-shadow: 0 0 0 2px rgba(96, 204, 255, 0.16);
+  border-color: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .preset-preview :deep(svg) {
@@ -1293,12 +1247,11 @@ export default {
   }
 
   .app-page .table-wrap {
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    overflow: visible !important;
-    backdrop-filter: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
   }
 
   .table-head {
@@ -1315,18 +1268,17 @@ export default {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 14px;
-    border: 1px solid var(--theme-border) !important;
+    border: 1px solid var(--theme-border);
     border-radius: 14px;
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.025)),
-      rgba(25, 28, 35, 0.84) !important;
+      var(--theme-card-surface);
     box-shadow:
-      0 14px 34px rgba(0, 0, 0, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+      0 14px 34px var(--theme-highlight-soft),
+      inset 0 1px 0 var(--theme-highlight-soft);
   }
 
   .table-row + .table-row {
-    border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-top: 1px solid var(--theme-border);
   }
 
   .table-row .cell {
@@ -1340,7 +1292,7 @@ export default {
     top: 2px;
     left: 0;
     width: 78px;
-    color: rgba(241, 243, 248, 0.48);
+    color: var(--theme-text-muted);
     content: attr(data-label);
     font-size: 11px;
     font-weight: 600;
@@ -1349,7 +1301,7 @@ export default {
 
   .table-row .app-cell {
     padding: 0 0 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+    border-bottom: 1px solid var(--theme-border);
   }
 
   .table-row .app-cell::before {
@@ -1361,7 +1313,6 @@ export default {
     min-height: 34px;
   }
 
-  .hero-panel,
   .panel-head,
   .pager,
   .preview-card,

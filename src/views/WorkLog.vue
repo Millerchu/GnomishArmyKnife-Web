@@ -136,21 +136,21 @@
       </div>
       <div class="actions">
         <button
-          class="action-btn current-location-action"
+          class="ghost-btn current-location-action"
           :disabled="loading"
           aria-label="定位到当前日期"
           @click="locateCurrentDate"
         >
           定位当前
         </button>
-        <button class="action-btn" :disabled="loading" @click="changeCalendarRange(-1)">
+        <button class="ghost-btn" :disabled="loading" @click="changeCalendarRange(-1)">
           {{ calendarView === 'month' ? '上一月' : '上一周' }}
         </button>
-        <button class="action-btn" :disabled="loading" @click="changeCalendarRange(1)">
+        <button class="ghost-btn" :disabled="loading" @click="changeCalendarRange(1)">
           {{ calendarView === 'month' ? '下一月' : '下一周' }}
         </button>
         <button class="action-btn create-log-action" aria-label="新增工作日志" :disabled="loading" @click="openCreateDialog">新增</button>
-        <button class="action-btn year-list-action" :disabled="loading" @click="toggleYearList">
+        <button class="ghost-btn year-list-action" :disabled="loading" @click="toggleYearList">
           {{ showYearList ? '收起年度' : '年度列表' }}
         </button>
       </div>
@@ -2550,8 +2550,7 @@ export default {
 .work-log-page {
   min-height: 0;
   height: 100%;
-  color: #fff;
-  width: min(100%, 1480px);
+  color: var(--theme-text);
   margin: 0 auto;
   padding: 18px;
   overflow-x: hidden;
@@ -2570,10 +2569,9 @@ export default {
 .month-view-panel,
 .detail-panel {
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .stats-chip,
@@ -2586,8 +2584,8 @@ export default {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.9);
+  background: var(--theme-control-surface);
+  color: var(--theme-text);
 }
 
 .top-bar {
@@ -2604,8 +2602,8 @@ export default {
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .view-switch-btn {
@@ -2613,23 +2611,26 @@ export default {
   padding: 0 12px;
   border: none;
   border-radius: 10px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
   background: transparent;
   cursor: pointer;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .view-switch-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  color: #fff;
+  color: var(--theme-text);
+}
 }
 
 .view-switch-btn.active {
-  color: #fff;
-  background: linear-gradient(135deg, rgba(50, 119, 175, 0.92), rgba(68, 146, 208, 0.9));
-  box-shadow: 0 8px 18px rgba(30, 93, 148, 0.26);
+  color: var(--theme-on-accent);
+  background: var(--theme-accent);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .view-switch-btn:disabled {
@@ -2650,35 +2651,36 @@ export default {
   border: none;
   border-radius: 12px;
   cursor: pointer;
-  color: #fff;
+  color: var(--theme-text);
   font-size: 13px;
   font-weight: 700;
   transition: transform 0.18s ease, opacity 0.18s ease;
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #3277af, #4492d0);
+  background: var(--theme-accent);
 }
 
-.action-btn.current-location-action {
+.ghost-btn.current-location-action {
   border: 1px solid color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border));
   background: color-mix(in srgb, var(--theme-accent) 18%, var(--theme-control-surface));
   box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
 }
 
-.action-btn:hover:not(:disabled),
-.ghost-btn:hover:not(:disabled),
-.mini-btn:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+
+.action-btn:hover:not(:disabled), .ghost-btn:hover:not(:disabled), .mini-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+}
 }
 
 .action-btn.danger,
 .mini-btn.danger {
-  background: rgba(191, 67, 67, 0.88);
+  background: var(--theme-danger-soft);
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .action-btn:disabled,
@@ -2715,7 +2717,7 @@ export default {
 .panel-tip {
   margin: 6px 0 0;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
   line-height: 1.55;
 }
 
@@ -2735,10 +2737,9 @@ export default {
   padding: 13px;
   border-radius: 18px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
-    linear-gradient(135deg, rgba(9, 32, 51, 0.96), rgba(13, 46, 70, 0.84));
-  border: 1px solid rgba(120, 186, 241, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    var(--theme-card-surface);
+  border: 1px solid var(--theme-accent-soft);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2750,7 +2751,7 @@ export default {
   inset: 0 auto auto 0;
   width: 100%;
   height: 3px;
-  background: linear-gradient(90deg, rgba(91, 191, 255, 0.92), rgba(95, 131, 255, 0));
+  background: var(--theme-card-surface-muted);
 }
 
 .stats-card-wide {
@@ -2773,18 +2774,18 @@ export default {
   padding: 0 8px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(168, 223, 255, 0.88);
-  background: rgba(85, 170, 237, 0.12);
-  border: 1px solid rgba(118, 197, 255, 0.14);
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
+  border: 1px solid var(--theme-accent-soft);
 }
 
 .stats-label {
   font-size: 11px;
   letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--theme-text-muted);
   text-transform: uppercase;
 }
 
@@ -2803,7 +2804,7 @@ export default {
 
 .stats-card small,
 .stats-empty {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
   font-size: 12px;
 }
 
@@ -2826,10 +2827,9 @@ export default {
 }
 
 .travel-allowance-card {
-  border-color: rgba(130, 212, 178, 0.24);
+  border-color: var(--theme-border);
   background:
-    linear-gradient(180deg, rgba(42, 95, 78, 0.28), rgba(255, 255, 255, 0.02)),
-    linear-gradient(135deg, rgba(9, 32, 51, 0.96), rgba(15, 56, 58, 0.84));
+    var(--theme-card-surface);
 }
 
 .weekly-report-head {
@@ -2840,10 +2840,10 @@ export default {
 .calendar-range-badge {
   flex: 0 0 auto;
   padding: 7px 10px;
-  border: 1px solid rgba(118, 197, 255, 0.18);
+  border: 1px solid var(--theme-accent-soft);
   border-radius: 6px;
-  color: rgba(184, 225, 255, 0.86);
-  background: rgba(85, 170, 237, 0.1);
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
   font-size: 12px;
   font-weight: 700;
 }
@@ -2857,12 +2857,12 @@ export default {
 .weekly-report-project {
   min-width: 0;
   padding: 2px 0 2px 14px;
-  border-left: 3px solid rgba(91, 191, 255, 0.74);
+  border-left: 3px solid var(--theme-accent-soft);
 }
 
 .weekly-report-project h3 {
   margin: 0;
-  color: #d6efff;
+  color: var(--theme-link);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -2878,7 +2878,7 @@ export default {
 
 .weekly-report-person-day {
   flex: 0 0 auto;
-  color: rgba(184, 225, 255, 0.86);
+  color: var(--theme-link);
   font-size: 12px;
   font-weight: 700;
 }
@@ -2887,7 +2887,7 @@ export default {
   display: flex;
   gap: 4px;
   margin: 0 0 10px;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-soft);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -2901,7 +2901,7 @@ export default {
 .weekly-report-project ol {
   margin: 0;
   padding-left: 22px;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--theme-text);
 }
 
 .weekly-report-project li {
@@ -2918,12 +2918,12 @@ export default {
 .weekly-report-project li b {
   margin-left: 1px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-soft);
 }
 
 .weekly-report-empty {
   padding: 20px 0 6px;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--theme-text-muted);
   font-size: 13px;
   text-align: center;
 }
@@ -2953,9 +2953,9 @@ export default {
 .month-week-row span {
   padding: 0 6px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.52);
+  color: var(--theme-text-muted);
   text-transform: uppercase;
 }
 
@@ -2971,24 +2971,25 @@ export default {
   padding: 10px;
   border-radius: 14px;
   background:
-    radial-gradient(circle at top right, rgba(80, 166, 239, 0.1), transparent 34%),
-    linear-gradient(180deg, rgba(10, 30, 49, 0.94), rgba(9, 24, 39, 0.86));
-  border: 1px solid rgba(109, 170, 218, 0.12);
+    var(--theme-card-surface);
+  border: 1px solid var(--theme-accent-soft);
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .month-day-card:hover:not(.muted) {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--theme-border);
+}
 }
 
 .month-day-card.active {
-  border-color: rgba(103, 180, 255, 0.92);
+  border-color: var(--theme-accent-soft);
   background:
-    radial-gradient(circle at top right, rgba(98, 181, 255, 0.16), transparent 34%),
-    linear-gradient(180deg, rgba(14, 38, 60, 0.98), rgba(12, 31, 49, 0.94));
+    var(--theme-card-surface);
 }
 
 .month-day-card.muted {
@@ -3015,25 +3016,26 @@ export default {
   padding: 12px;
   border-radius: 18px;
   background:
-    radial-gradient(circle at top right, rgba(80, 166, 239, 0.14), transparent 34%),
-    linear-gradient(180deg, rgba(10, 30, 49, 0.96), rgba(9, 24, 39, 0.88));
-  border: 1px solid rgba(109, 170, 218, 0.14);
-  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    var(--theme-card-surface);
+  border: 1px solid var(--theme-accent-soft);
+  box-shadow: 0 12px 22px var(--theme-highlight-soft), inset 0 1px 0 var(--theme-highlight-soft);
   cursor: pointer;
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .day-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--theme-border);
+}
 }
 
 .day-card.active {
-  border-color: rgba(103, 180, 255, 0.92);
+  border-color: var(--theme-accent-soft);
   background:
-    radial-gradient(circle at top right, rgba(98, 181, 255, 0.18), transparent 34%),
-    linear-gradient(180deg, rgba(14, 38, 60, 0.98), rgba(12, 31, 49, 0.94));
-  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(102, 176, 255, 0.15);
+    var(--theme-card-surface);
+  box-shadow: 0 14px 24px var(--theme-highlight-soft), inset 0 0 0 1px var(--theme-highlight-soft);
 }
 
 .day-head {
@@ -3042,7 +3044,7 @@ export default {
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 10px;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-soft);
 }
 
 .day-head-main {
@@ -3053,12 +3055,12 @@ export default {
 .day-head-main strong {
   font-size: 13px;
   line-height: 1.1;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--theme-text);
 }
 
 .day-head-main span {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--theme-text-muted);
 }
 
 .day-type-summary {
@@ -3094,7 +3096,7 @@ export default {
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-highlight-soft);
 }
 
 .type-color-bar span {
@@ -3148,7 +3150,7 @@ export default {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--theme-text);
   line-height: 1.45;
 }
 
@@ -3164,21 +3166,21 @@ export default {
   gap: 3px;
   padding: 8px 9px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .summary-metric small {
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.46);
+  color: var(--theme-text-muted);
 }
 
 .summary-metric strong {
   font-size: 13px;
   line-height: 1.15;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--theme-text);
 }
 
 .summary-foot {
@@ -3188,11 +3190,11 @@ export default {
   gap: 8px 12px;
   margin-top: 2px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.52);
+  color: var(--theme-text-muted);
 }
 
 .empty-text {
-  color: rgba(255, 255, 255, 0.52);
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -3206,8 +3208,8 @@ export default {
 .mobile-log-card {
   padding: 13px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
   cursor: pointer;
 }
 
@@ -3216,18 +3218,26 @@ export default {
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
-.detail-item:hover,
 .detail-item:focus-visible {
   transform: translateY(-1px);
-  border-color: rgba(103, 180, 255, 0.64);
-  background: rgba(24, 64, 100, 0.3);
+  border-color: var(--theme-accent);
+  background: var(--theme-card-surface-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.detail-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--theme-accent);
+  background: var(--theme-card-surface-muted);
+}
 }
 
 .detail-item.selected,
 .mobile-log-card.selectedMobileCard,
 .log-table tbody tr.selectedRow {
-  border-color: rgba(103, 180, 255, 0.78);
-  background: rgba(24, 64, 100, 0.34);
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-card-surface-muted);
 }
 
 .detail-item-head,
@@ -3245,7 +3255,7 @@ export default {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--theme-text-muted);
   font-size: 12px;
 }
 
@@ -3264,19 +3274,26 @@ export default {
   flex: 0 0 auto;
   min-height: 28px;
   padding: 0 9px;
-  border: 1px solid rgba(255, 135, 135, 0.24);
+  border: 1px solid var(--theme-border);
   border-radius: 6px;
-  color: rgba(255, 193, 193, 0.94);
-  background: rgba(191, 67, 67, 0.18);
+  color: var(--theme-danger);
+  background: var(--theme-danger-soft);
   cursor: pointer;
   font-size: 11px;
   font-weight: 700;
 }
 
-.detail-delete-btn:hover,
 .detail-delete-btn:focus-visible {
-  border-color: rgba(255, 135, 135, 0.52);
-  background: rgba(191, 67, 67, 0.3);
+  border-color: var(--theme-accent);
+  background: var(--theme-danger-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.detail-delete-btn:hover {
+  border-color: var(--theme-accent);
+  background: var(--theme-danger-soft);
+}
 }
 
 .detail-meta-row,
@@ -3286,7 +3303,7 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-muted);
   font-size: 12px;
 }
 
@@ -3295,7 +3312,7 @@ export default {
 .table-work-list {
   margin: 10px 0;
   padding-left: 22px;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--theme-text);
   line-height: 1.6;
   font-size: 13px;
 }
@@ -3316,14 +3333,14 @@ export default {
 
 .detail-edit-cue {
   margin-left: auto;
-  color: rgba(154, 214, 255, 0.92);
+  color: var(--theme-link);
   font-size: 12px;
   font-weight: 700;
 }
 
 .day-detail-empty {
   padding: 34px 12px;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--theme-text-muted);
   font-size: 13px;
   text-align: center;
 }
@@ -3358,10 +3375,10 @@ export default {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   outline: none;
   font-size: 13px;
 }
@@ -3383,14 +3400,14 @@ export default {
 .log-table th,
 .log-table td {
   padding: 10px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--theme-border);
   text-align: left;
   vertical-align: top;
   font-size: 13px;
 }
 
 .log-table th {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
   font-size: 13px;
   font-weight: 700;
 }
@@ -3400,8 +3417,11 @@ export default {
   transition: background 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .log-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--theme-surface-hover);
+}
 }
 
 .dialog-form {
@@ -3411,7 +3431,7 @@ export default {
 }
 
 #work-log-dialog-form {
-  gap: 8px 10px !important;
+  gap: 8px 10px;
 }
 
 #work-log-dialog-form .form-field {
@@ -3436,11 +3456,11 @@ export default {
 
 .form-field > span {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-soft);
 }
 
 .field-hint {
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--theme-text-muted);
   font-size: 11px;
 }
 
@@ -3527,11 +3547,19 @@ export default {
   transition: color 0.16s ease, background 0.16s ease;
 }
 
-.project-combobox-option:hover,
 .project-combobox-option:focus-visible {
   color: var(--theme-text);
   background: var(--theme-surface-hover);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.project-combobox-option:hover {
+  color: var(--theme-text);
+  background: var(--theme-surface-hover);
+  outline: none;
+}
 }
 
 .project-combobox-option.selected {
@@ -3559,10 +3587,17 @@ export default {
   font-weight: 700;
 }
 
-.project-combobox-create:hover,
 .project-combobox-create:focus-visible {
   background: var(--theme-accent-soft);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.project-combobox-create:hover {
+  background: var(--theme-accent-soft);
+  outline: none;
+}
 }
 
 .project-create-icon {
@@ -3573,7 +3608,7 @@ export default {
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  color: #fff;
+  color: var(--theme-on-accent);
   background: var(--theme-accent);
   font-size: 16px;
   line-height: 1;
@@ -3648,7 +3683,7 @@ export default {
   border-radius: 999px;
   white-space: nowrap;
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .work-status-badge.is-completed {
@@ -3692,7 +3727,7 @@ export default {
 
 .zentao-summary-value {
   overflow: hidden;
-  color: #9ed6ff;
+  color: var(--theme-link);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3704,20 +3739,20 @@ export default {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #9ed6ff;
-  background: rgba(78, 157, 219, 0.16);
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .work-item-remove,
 .work-item-add {
   min-height: 36px;
   padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(255, 255, 255, 0.07);
+  color: var(--theme-text-soft);
+  background: var(--theme-highlight-soft);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -3729,7 +3764,7 @@ export default {
 
 .work-item-add {
   justify-self: start;
-  color: #9ed6ff;
+  color: var(--theme-link);
 }
 
 .readonly-field .readonly-value {
@@ -3738,8 +3773,8 @@ export default {
   min-height: 42px;
   padding: 0 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--theme-highlight-soft);
+  border: 1px solid var(--theme-border);
   font-weight: 700;
 }
 
@@ -3749,19 +3784,19 @@ export default {
 }
 
 .multi-select.open .multi-select-trigger {
-  border-color: rgba(111, 187, 255, 0.64);
-  box-shadow: 0 0 0 3px rgba(73, 146, 211, 0.16);
-  background: rgba(18, 42, 66, 0.88);
+  border-color: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
+  background: var(--theme-field-surface);
 }
 
 .multi-select-trigger {
   width: 100%;
   min-height: 42px;
   padding: 6px 8px 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: linear-gradient(180deg, rgba(38, 58, 79, 0.92), rgba(27, 47, 68, 0.92));
-  color: #fff;
+  background: var(--theme-card-surface);
+  color: var(--theme-text);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -3801,9 +3836,12 @@ export default {
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .multi-select-tag:hover {
   border-color: var(--theme-accent);
   background: color-mix(in srgb, var(--theme-accent-soft) 72%, var(--theme-control-surface));
+}
 }
 
 .multi-select-tag b {
@@ -3849,9 +3887,9 @@ export default {
   margin-top: 8px;
   padding: 10px;
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(5, 17, 30, 0.98), rgba(9, 24, 39, 0.96));
-  border: 1px solid rgba(107, 180, 255, 0.16);
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.32);
+  background: var(--theme-card-surface);
+  border: 1px solid var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
   display: grid;
   gap: 10px;
   max-height: min(300px, 40vh);
@@ -3876,16 +3914,19 @@ export default {
 .mini-link {
   border: none;
   border-radius: 999px;
-  background: rgba(142, 204, 255, 0.1);
-  color: #8eccff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
   padding: 5px 10px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .mini-link:hover {
-  color: #d6ecff;
+  color: var(--theme-link);
+}
 }
 
 .multi-option-grid {
@@ -3909,21 +3950,24 @@ export default {
   min-height: 40px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
   cursor: pointer;
   transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .multi-option:hover {
   transform: translateY(-1px);
-  border-color: rgba(120, 191, 255, 0.28);
-  background: rgba(37, 65, 93, 0.62);
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-card-surface-muted);
+}
 }
 
 .multi-option.checked {
-  border-color: rgba(110, 191, 255, 0.52);
-  background: linear-gradient(135deg, rgba(18, 73, 130, 0.68), rgba(23, 95, 151, 0.5));
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-card-surface-muted);
 }
 
 .multi-option-input {
@@ -3938,9 +3982,9 @@ export default {
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  box-shadow: inset 0 1px 2px var(--theme-highlight-soft);
 }
 
 .multi-option-checkmark {
@@ -3954,12 +3998,12 @@ export default {
 }
 
 .multi-option.checked .multi-option-check {
-  border-color: rgba(153, 223, 255, 0.88);
-  background: linear-gradient(180deg, rgba(100, 189, 255, 0.96), rgba(44, 128, 236, 0.92));
+  border-color: var(--theme-border);
+  background: var(--theme-card-surface-muted);
 }
 
 .multi-option.checked .multi-option-checkmark {
-  border-color: #fff;
+  border-color: var(--theme-border);
   transform: rotate(40deg) scale(1);
 }
 
@@ -3970,7 +4014,7 @@ export default {
   white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--theme-text-muted);
 }
 
 .allowance-panel {
@@ -3978,10 +4022,9 @@ export default {
   gap: 12px;
   padding: 13px;
   border-radius: 16px;
-  border: 1px solid rgba(130, 212, 178, 0.18);
+  border: 1px solid var(--theme-border);
   background:
-    linear-gradient(135deg, rgba(31, 94, 75, 0.32), rgba(30, 74, 104, 0.18)),
-    rgba(255, 255, 255, 0.05);
+    var(--theme-card-surface);
 }
 
 .allowance-head,
@@ -3996,14 +4039,14 @@ export default {
 .allowance-head span,
 .allowance-fixed-row span,
 .allowance-checkbox span {
-  color: rgba(255, 255, 255, 0.76);
+  color: var(--theme-text-soft);
   font-size: 13px;
   font-weight: 700;
 }
 
 .allowance-head strong,
 .allowance-fixed-row strong {
-  color: #b8ffd8;
+  color: var(--theme-success);
   font-size: 18px;
 }
 
@@ -4017,9 +4060,9 @@ export default {
   min-height: 52px;
   padding: 8px 11px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   cursor: pointer;
   display: grid;
   gap: 3px;
@@ -4027,17 +4070,17 @@ export default {
 }
 
 .allowance-segment-btn.active {
-  border-color: rgba(142, 236, 187, 0.55);
-  background: linear-gradient(135deg, rgba(33, 122, 86, 0.72), rgba(42, 119, 146, 0.46));
+  border-color: var(--theme-border);
+  background: var(--theme-accent-soft);
 }
 
 .allowance-segment-btn span {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .allowance-segment-btn strong {
-  color: #b8ffd8;
+  color: var(--theme-success);
   font-size: 13px;
 }
 
@@ -4062,8 +4105,8 @@ export default {
   padding: 0 12px;
   border: none;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--theme-control-surface);
+  color: var(--theme-text);
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
@@ -4136,21 +4179,26 @@ export default {
   color: var(--theme-text-muted);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .view-switch-btn:hover:not(:disabled) {
   color: var(--theme-text);
   background: var(--theme-highlight-soft);
 }
+}
 
 .view-switch-btn.active,
 .action-btn {
-  color: #fff;
+  color: var(--theme-on-accent);
   background: var(--theme-accent);
   box-shadow: none;
 }
 
-.view-switch-btn.active:hover:not(:disabled),
-.action-btn:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+
+.view-switch-btn.active:hover:not(:disabled), .action-btn:hover:not(:disabled) {
   background: var(--theme-accent-strong);
+}
 }
 
 .ghost-btn,
@@ -4220,10 +4268,12 @@ export default {
   box-shadow: var(--theme-shadow-xs), inset 0 1px 0 var(--theme-highlight-soft);
 }
 
-.month-day-card:hover:not(.muted),
-.day-card:hover {
+@media (hover: hover) and (pointer: fine) {
+
+.month-day-card:hover:not(.muted), .day-card:hover {
   border-color: var(--theme-border-strong);
   background: var(--theme-surface-raised);
+}
 }
 
 .month-day-card.active,
@@ -4320,14 +4370,20 @@ export default {
   border-color: var(--theme-divider);
 }
 
-.detail-item:hover,
 .detail-item:focus-visible,
 .detail-item.selected,
 .mobile-log-card.selectedMobileCard,
-.log-table tbody tr.selectedRow,
-.log-table tbody tr:hover {
+.log-table tbody tr.selectedRow {
   border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-border));
   background: var(--theme-surface-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.detail-item:hover, .log-table tbody tr:hover {
+  border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-border));
+  background: var(--theme-surface-hover);
+}
 }
 
 .detail-delete-btn {
@@ -4397,10 +4453,17 @@ export default {
   box-shadow: var(--theme-shadow-md);
 }
 
-.multi-option:hover,
 .multi-option.checked {
   border-color: color-mix(in srgb, var(--theme-accent) 46%, var(--theme-border));
   background: var(--theme-accent-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.multi-option:hover {
+  border-color: color-mix(in srgb, var(--theme-accent) 46%, var(--theme-border));
+  background: var(--theme-accent-soft);
+}
 }
 
 .multi-option-check {
@@ -4446,7 +4509,6 @@ export default {
 
 @media (max-width: 1280px) {
   .work-log-page {
-    width: 100%;
     padding: 16px;
   }
 
@@ -4499,7 +4561,7 @@ export default {
     width: 100%;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     flex: 1 1 calc(33.333% - 8px);
     justify-content: center;
   }
@@ -4530,7 +4592,7 @@ export default {
     gap: 8px;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     flex: 1 1 calc(50% - 8px);
   }
 
@@ -4639,7 +4701,7 @@ export default {
     padding: 0 8px;
   }
 
-  .actions .action-btn,
+  .actions :is(.action-btn, .ghost-btn),
   .actions .ghost-btn {
     min-height: 34px;
     min-width: 0;
@@ -4729,7 +4791,7 @@ export default {
   }
 
   .desktop-calendar-tip {
-    display: none !important;
+    display: none;
   }
 
   .mobile-calendar-tip {
@@ -4770,7 +4832,6 @@ export default {
     isolation: isolate;
     display: flex;
     flex-direction: column;
-    width: 100%;
     height: 100dvh;
     max-height: none;
     padding:
@@ -4789,15 +4850,13 @@ export default {
     order: 2;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px !important;
+    gap: 8px;
     margin-bottom: 10px;
     padding: 8px;
     border: 1px solid var(--mobile-border);
     border-radius: var(--mobile-radius-card);
     background: var(--mobile-material-muted);
     box-shadow: var(--mobile-shadow-soft);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
   }
 
   .view-switch {
@@ -4812,7 +4871,7 @@ export default {
 
   .view-switch-btn {
     flex: 1;
-    min-height: var(--mobile-touch-target) !important;
+    min-height: var(--mobile-touch-target);
     border-radius: 12px;
     color: var(--theme-text-muted);
     font-size: 13px;
@@ -4823,8 +4882,8 @@ export default {
   }
 
   .view-switch-btn.active {
-    color: #fff;
-    background: linear-gradient(180deg, var(--theme-accent), var(--theme-accent-strong));
+    color: var(--theme-on-accent);
+    background: var(--theme-accent);
     box-shadow:
       0 5px 14px var(--theme-focus-ring),
       inset 0 1px 0 rgba(255, 255, 255, 0.26);
@@ -4858,20 +4917,20 @@ export default {
   .actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px !important;
+    gap: 7px;
     width: 100%;
   }
 
-  .actions .action-btn {
+  .actions :is(.action-btn, .ghost-btn) {
     min-width: 0;
-    min-height: var(--mobile-touch-target) !important;
-    padding: 0 8px !important;
-    border: 1px solid var(--mobile-border) !important;
-    border-radius: 13px !important;
-    color: var(--theme-text-soft) !important;
-    font-size: 12px !important;
-    background: var(--theme-control-surface) !important;
-    box-shadow: inset 0 1px 0 var(--theme-highlight-soft) !important;
+    min-height: var(--mobile-touch-target);
+    padding: 0 8px;
+    border: 1px solid var(--mobile-border);
+    border-radius: 13px;
+    color: var(--theme-text-soft);
+    font-size: 12px;
+    background: var(--theme-control-surface);
+    box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
   }
 
   .create-log-action {
@@ -4907,14 +4966,12 @@ export default {
   .month-view-panel,
   .detail-panel {
     margin-bottom: 10px;
-    padding: 14px !important;
-    border: 1px solid var(--mobile-border) !important;
-    border-radius: var(--mobile-radius-card) !important;
+    padding: 14px;
+    border: 1px solid var(--mobile-border);
+    border-radius: var(--mobile-radius-card);
     color: var(--theme-text);
-    background: var(--mobile-material) !important;
-    box-shadow: var(--mobile-shadow-soft) !important;
-    backdrop-filter: blur(18px) saturate(145%);
-    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    background: var(--mobile-material);
+    box-shadow: var(--mobile-shadow-soft);
   }
 
   .panel-head,
@@ -4926,14 +4983,14 @@ export default {
 
   .panel-title {
     color: var(--theme-text);
-    font-size: 18px !important;
+    font-size: 18px;
     font-weight: 720;
     letter-spacing: -0.012em;
   }
 
   .panel-tip {
-    color: var(--theme-text-muted) !important;
-    font-size: 11px !important;
+    color: var(--theme-text-muted);
+    font-size: 11px;
   }
 
   .calendar-range-badge,
@@ -4999,13 +5056,13 @@ export default {
   .calendar-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 9px !important;
+    gap: 9px;
     margin-bottom: 10px;
   }
 
   .day-card {
     min-height: 112px;
-    padding: 13px !important;
+    padding: 13px;
     border: 1px solid var(--mobile-border);
     border-radius: 18px;
     color: var(--theme-text);
@@ -5056,7 +5113,7 @@ export default {
   }
 
   .month-view-panel {
-    padding: 14px 10px 12px !important;
+    padding: 14px 10px 12px;
   }
 
   .month-view-head {
@@ -5163,9 +5220,9 @@ export default {
 
   .mobile-log-card,
   .detail-item {
-    padding: 13px !important;
-    border-radius: 17px !important;
-    background: var(--theme-surface-muted) !important;
+    padding: 13px;
+    border-radius: 17px;
+    background: var(--theme-surface-muted);
   }
 
   .year-log-group {
@@ -5202,18 +5259,18 @@ export default {
   }
 
   .year-log-group .mobile-log-card {
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .year-log-group .mobile-log-card + .mobile-log-card {
-    border-top: 1px solid var(--theme-divider) !important;
+    border-top: 1px solid var(--theme-divider);
   }
 
   .year-log-group .mobile-log-card.selectedMobileCard {
-    background: var(--theme-accent-soft) !important;
+    background: var(--theme-accent-soft);
   }
 
   .year-select {
@@ -5223,7 +5280,7 @@ export default {
 
   #work-log-dialog-form {
     --dialog-grid-columns: 1;
-    gap: 12px !important;
+    gap: 12px;
   }
 
   #work-log-dialog-form .dialog-span-2,
@@ -5235,13 +5292,13 @@ export default {
   #work-log-dialog-form input:not([type="checkbox"]):not([type="radio"]),
   #work-log-dialog-form select,
   #work-log-dialog-form .multi-select-trigger {
-    min-height: var(--mobile-control-height) !important;
-    font-size: 16px !important;
+    min-height: var(--mobile-control-height);
+    font-size: 16px;
   }
 
   #work-log-dialog-form textarea {
     min-height: 104px;
-    font-size: 16px !important;
+    font-size: 16px;
   }
 
   .work-item-input-row,
@@ -5274,7 +5331,7 @@ export default {
   .work-item-remove,
   .mini-link,
   .mobile-log-actions .mini-btn {
-    min-height: var(--mobile-touch-target) !important;
+    min-height: var(--mobile-touch-target);
   }
 
   .work-log-page button:active:not(:disabled),
@@ -5285,15 +5342,6 @@ export default {
 }
 
 @media (max-width: 720px) and (prefers-reduced-transparency: reduce) {
-  .top-bar,
-  .week-stats-panel,
-  .weekly-report-panel,
-  .month-view-panel,
-  .detail-panel,
-  .day-card {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 @media (max-width: 720px) and (prefers-contrast: more) {
@@ -5304,7 +5352,7 @@ export default {
   .detail-panel,
   .day-card,
   .month-day-card {
-    border-width: 2px !important;
+    border-width: 2px;
   }
 }
 
@@ -5312,14 +5360,13 @@ export default {
   .work-log-page button,
   .day-card,
   .month-day-card {
-    transform: none !important;
+    transform: none;
   }
 }
 
 /* 移动设备横屏时高度比宽度更能反映可用空间，避免继续套用五列桌面统计布局。 */
 @media (max-width: 720px) and (max-height: 640px) and (orientation: landscape) {
   .work-log-page {
-    width: 100%;
     padding:
       max(8px, env(safe-area-inset-top, 0px))
       max(12px, env(safe-area-inset-right, 0px))

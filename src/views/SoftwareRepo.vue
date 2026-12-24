@@ -1084,68 +1084,24 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 18px 22px 26px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: #fff;
-  cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-panel,
 .filter-panel,
 .list-panel,
 .insight-panel {
   border-radius: 18px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
-.hero-panel,
 .filter-panel {
   margin-bottom: 14px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -1159,7 +1115,6 @@ export default {
   gap: 12px;
 }
 
-.hero-panel,
 .toolbar,
 .panel-head,
 .pager,
@@ -1169,7 +1124,6 @@ export default {
   justify-content: space-between;
 }
 
-.page-title,
 .panel-title,
 .insight-title,
 .software-title,
@@ -1177,11 +1131,6 @@ export default {
   margin: 0;
 }
 
-.page-title {
-  font-size: 28px;
-}
-
-.page-subtitle,
 .panel-tip,
 .mobile-card-subtitle,
 .software-desc,
@@ -1189,10 +1138,9 @@ export default {
 .subtle-empty,
 .field-tip {
   margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
-.hero-tags,
 .toolbar-left,
 .toolbar-right,
 .row-actions,
@@ -1204,7 +1152,6 @@ export default {
   gap: 8px;
 }
 
-.hero-tag,
 .category-chip,
 .platform-chip,
 .recommended-chip {
@@ -1217,16 +1164,11 @@ export default {
   font-size: 12px;
 }
 
-.hero-tag {
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
-}
-
 .mock-tip {
   padding: 4px 8px;
   border-radius: 8px;
-  color: #ffecb3;
-  background: rgba(255, 184, 0, 0.2);
+  color: var(--theme-warning);
+  background: var(--theme-danger-soft);
 }
 
 .filter-panel {
@@ -1260,7 +1202,7 @@ export default {
 .summary-card span,
 .distribution-row span {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-soft);
 }
 
 .filter-actions {
@@ -1291,8 +1233,8 @@ export default {
 .software-card,
 .mobile-version-card {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-highlight-soft);
 }
 
 .summary-card,
@@ -1329,7 +1271,7 @@ export default {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 1px;
-  color: #fff;
+  color: var(--theme-text);
   flex-shrink: 0;
 }
 
@@ -1358,18 +1300,18 @@ export default {
 }
 
 .category-chip {
-  background: rgba(34, 197, 94, 0.16);
-  color: #bbf7d0;
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .platform-chip {
-  background: rgba(59, 130, 246, 0.16);
-  color: #dbeafe;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text);
 }
 
 .recommended-chip {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fde68a;
+  background: var(--theme-danger-soft);
+  color: var(--theme-warning);
 }
 
 .version-section {
@@ -1390,12 +1332,12 @@ export default {
 .version-table td {
   padding: 10px 8px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid var(--theme-border);
   font-size: 13px;
 }
 
 .version-table th {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--theme-text);
   font-weight: 600;
 }
 
@@ -1427,7 +1369,7 @@ export default {
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--theme-highlight-soft);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1461,7 +1403,7 @@ export default {
 .mini-btn {
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1472,21 +1414,21 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
+  background: var(--theme-accent);
 }
 
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-control-surface);
 }
 
 .mini-btn {
   min-height: 30px;
   padding: 0 10px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-surface-raised);
 }
 
 .mini-btn.danger {
-  background: rgba(239, 68, 68, 0.65);
+  background: var(--theme-danger-soft);
 }
 
 .pager {
@@ -1507,27 +1449,27 @@ export default {
   border-radius: 8px;
   height: 32px;
   padding: 0 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--theme-text);
+  background: var(--theme-surface-raised);
 }
 
 .pager-select option {
-  color: #222;
+  color: var(--theme-text-muted);
 }
 
 .input {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: var(--theme-highlight-soft);
+  color: var(--theme-text);
   outline: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--theme-text-muted);
 }
 
 .textarea {
@@ -1573,7 +1515,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 @media (max-width: 1080px) {
@@ -1598,7 +1540,6 @@ export default {
     order: -1;
   }
 
-  .hero-panel,
   .filter-panel,
   .toolbar,
   .pager,
@@ -1676,7 +1617,6 @@ export default {
 }
 
 @media (max-width: 560px) {
-  .hero-panel,
   .filter-panel,
   .list-panel,
   .insight-panel {
@@ -1684,15 +1624,6 @@ export default {
     border-radius: 16px;
   }
 
-  .page-title {
-    font-size: 24px;
-  }
-
-  .hero-tags {
-    gap: 6px;
-  }
-
-  .hero-tag,
   .category-chip,
   .platform-chip,
   .recommended-chip {

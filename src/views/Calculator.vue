@@ -955,87 +955,8 @@ export default {
   min-height: 100vh;
   height: 100%;
   padding: 18px 22px;
-  color: #fff;
+  color: var(--theme-text);
   overflow: auto;
-}
-
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: #fff;
-  cursor: pointer;
-  background: rgba(12, 32, 52, 0.58);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(16, 40, 64, 0.76);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.82), rgba(17, 49, 73, 0.72));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
-}
-
-.page-title {
-  margin: 0;
-  font-size: 26px;
-}
-
-.page-subtitle {
-  margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 13px;
-}
-
-.hero-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-tag {
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  background: rgba(91, 180, 255, 0.18);
-  color: #d7f0ff;
 }
 
 .calculator-layout {
@@ -1046,11 +967,10 @@ export default {
 
 .panel {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--theme-border);
   background:
-    linear-gradient(135deg, rgba(8, 26, 44, 0.76), rgba(16, 44, 69, 0.6));
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(14px);
+    var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .display-panel,
@@ -1081,7 +1001,7 @@ export default {
 .key-btn {
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
 }
 
@@ -1089,20 +1009,20 @@ export default {
 .ghost-btn {
   min-height: 36px;
   padding: 0 12px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--theme-surface-raised);
 }
 
 .keyboard-tip,
 .cache-tip {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--theme-text-muted);
 }
 
 .cache-tip {
   padding: 4px 8px;
   border-radius: 999px;
-  color: #ffecb3;
-  background: rgba(255, 184, 0, 0.18);
+  color: var(--theme-warning);
+  background: var(--theme-danger-soft);
 }
 
 .display-box {
@@ -1111,9 +1031,8 @@ export default {
   padding: 18px 16px;
   border-radius: 16px;
   background:
-    radial-gradient(circle at top right, rgba(91, 201, 255, 0.18), transparent 35%),
-    rgba(4, 15, 27, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+    var(--theme-card-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .expression-text {
@@ -1130,7 +1049,7 @@ export default {
   min-height: 22px;
   font-size: 14px;
   text-align: right;
-  color: rgba(162, 228, 255, 0.9);
+  color: var(--theme-link);
 }
 
 .display-actions {
@@ -1145,6 +1064,7 @@ export default {
 }
 
 .key-btn {
+  border-radius: 22px;
   min-height: 60px;
   padding: 10px 8px;
   display: flex;
@@ -1152,33 +1072,37 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--theme-calculator-number);
   transition: transform 0.18s ease, background 0.18s ease;
 }
 
-.key-btn:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .key-btn:hover { filter: brightness(1.1); }
 }
 
 .key-btn.operator {
-  background: rgba(54, 132, 255, 0.48);
+  background: var(--theme-calculator-operator);
+  color: var(--theme-calculator-operator-text);
 }
 
 .key-btn.secondary {
-  background: rgba(34, 197, 94, 0.22);
+  background: var(--theme-calculator-function);
+  color: var(--theme-text);
 }
 
 .key-btn.control {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--theme-calculator-function);
+  color: var(--theme-text);
 }
 
 .key-btn.accent {
-  background: linear-gradient(135deg, rgba(33, 189, 138, 0.96), rgba(55, 131, 255, 0.96));
+  background: var(--theme-calculator-operator);
+  color: var(--theme-calculator-operator-text);
 }
 
 .key-btn.danger {
-  background: rgba(239, 68, 68, 0.62);
+  background: var(--theme-calculator-function);
+  color: var(--theme-text);
 }
 
 .key-label {
@@ -1188,7 +1112,8 @@ export default {
 
 .key-sub-label {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  opacity: .86;
 }
 
 .history-head {
@@ -1214,17 +1139,20 @@ export default {
 }
 
 .history-main {
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--theme-border);
   border-radius: 12px;
   padding: 12px;
   text-align: left;
-  color: #fff;
+  color: var(--theme-text);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--theme-highlight-soft);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .history-main:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--theme-surface-hover);
+}
 }
 
 .history-expression,
@@ -1236,7 +1164,7 @@ export default {
 .history-expression {
   font-size: 13px;
   word-break: break-word;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--theme-text-soft);
 }
 
 .history-result {
@@ -1248,13 +1176,13 @@ export default {
 .history-time {
   margin-top: 8px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--theme-text-muted);
 }
 
 .history-delete {
   min-width: 58px;
   padding: 0 10px;
-  background: rgba(239, 68, 68, 0.62);
+  background: var(--theme-danger-soft);
 }
 
 .empty-history {
@@ -1262,7 +1190,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--theme-text-muted);
 }
 
 @media (max-width: 1080px) {
@@ -1274,11 +1202,6 @@ export default {
 @media (max-width: 760px) {
   .calculator-page {
     padding: 12px;
-  }
-
-  .hero-panel {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .display-actions .ghost-btn {
@@ -1337,4 +1260,6 @@ export default {
     flex-basis: 100%;
   }
 }
+.key-btn:active { transform: scale(var(--theme-press-scale)); filter: brightness(0.86); }
+.key-btn:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
 </style>

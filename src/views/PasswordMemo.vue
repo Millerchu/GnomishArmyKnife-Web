@@ -1273,20 +1273,10 @@ export default {
   scrollbar-gutter: stable;
 }
 
-.password-memo-page::before {
-  position: fixed;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(5, 8, 13, 0.28), rgba(5, 8, 13, 0.5)),
-    radial-gradient(circle at 48% -20%, rgba(91, 161, 255, 0.09), transparent 42%);
-}
-
 .password-memo-shell {
   position: relative;
   z-index: 1;
-  width: min(1680px, 100%);
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -1318,7 +1308,6 @@ export default {
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 var(--theme-highlight);
-  backdrop-filter: blur(36px) saturate(128%);
 }
 
 .memo-panel-heading {
@@ -1426,25 +1415,24 @@ export default {
 .memo-toolbar .memo-search input {
   min-width: 0;
   width: 100%;
-  height: 38px !important;
-  min-height: 38px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   outline: 0;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--theme-text) !important;
+  background: transparent;
+  box-shadow: none;
+  color: var(--theme-text);
   font-size: 13px;
-  backdrop-filter: none;
 }
 
 .memo-toolbar .memo-search input:focus {
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 .memo-toolbar .memo-search input::placeholder {
-  color: var(--theme-text-muted) !important;
+  color: var(--theme-text-muted);
 }
 
 .memo-search-clear {
@@ -1463,9 +1451,12 @@ export default {
   line-height: 1;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-search-clear:hover {
   background: var(--theme-surface-hover);
   color: var(--theme-text);
+}
 }
 
 .memo-search-submit {
@@ -1480,8 +1471,11 @@ export default {
   font-weight: 650;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-search-submit:not(:disabled):hover {
   color: var(--theme-link-hover);
+}
 }
 
 .memo-search-submit:disabled {
@@ -1530,27 +1524,36 @@ export default {
 
 .memo-button-primary {
   border-color: color-mix(in srgb, var(--theme-accent) 72%, var(--theme-border));
-  background: linear-gradient(180deg, var(--theme-accent), var(--theme-accent-strong));
-  color: #ffffff;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
   box-shadow:
     0 8px 20px color-mix(in srgb, var(--theme-accent) 24%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-button:not(:disabled):hover {
   transform: translateY(-1px);
 }
+}
+
+@media (hover: hover) and (pointer: fine) {
 
 .memo-button-secondary:not(:disabled):hover {
   border-color: color-mix(in srgb, var(--theme-accent) 38%, var(--theme-border));
   background: var(--theme-surface-hover);
 }
+}
+
+@media (hover: hover) and (pointer: fine) {
 
 .memo-button-primary:not(:disabled):hover {
   border-color: var(--theme-link-hover);
   box-shadow:
     0 11px 24px color-mix(in srgb, var(--theme-accent) 31%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
 }
 
 .memo-button:disabled,
@@ -1583,7 +1586,7 @@ export default {
 
 .memo-list-panel .memo-table td {
   height: 60px;
-  vertical-align: middle !important;
+  vertical-align: middle;
   color: var(--theme-table-text);
   font-size: 13px;
 }
@@ -1603,9 +1606,15 @@ export default {
   transition: background-color 140ms ease;
 }
 
-.memo-table tbody tr:hover,
 .memo-table tbody tr:focus-within {
   background: color-mix(in srgb, var(--theme-accent) 6%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.memo-table tbody tr:hover {
+  background: color-mix(in srgb, var(--theme-accent) 6%, transparent);
+}
 }
 
 .memo-table tbody tr:last-child td {
@@ -1626,7 +1635,7 @@ export default {
 
 .memo-action-column {
   width: 210px;
-  text-align: right !important;
+  text-align: right;
 }
 
 .memo-site-identity {
@@ -1702,10 +1711,13 @@ export default {
   white-space: nowrap;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-site-link:hover {
   color: var(--theme-link-hover);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
 }
 
 .memo-account-summary {
@@ -1748,7 +1760,7 @@ export default {
 }
 
 .memo-action-cell {
-  text-align: right !important;
+  text-align: right;
 }
 
 .memo-row-actions {
@@ -1770,30 +1782,39 @@ export default {
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-row-button:hover {
   border-color: var(--theme-border);
   background: var(--theme-control-surface);
   color: var(--theme-text);
+}
 }
 
 .memo-row-button-emphasis {
   color: var(--theme-link);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-row-button-emphasis:hover {
   border-color: color-mix(in srgb, var(--theme-accent) 34%, var(--theme-border));
   background: var(--theme-accent-soft);
   color: var(--theme-link-hover);
+}
 }
 
 .memo-row-button-danger {
   color: color-mix(in srgb, var(--theme-danger) 78%, var(--theme-text-muted));
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-row-button-danger:hover {
   border-color: color-mix(in srgb, var(--theme-danger) 28%, transparent);
   background: var(--theme-danger-soft);
   color: var(--theme-danger);
+}
 }
 
 .memo-mobile-list {
@@ -1931,11 +1952,11 @@ export default {
 }
 
 .memo-page-status select {
-  height: 32px !important;
-  min-height: 32px !important;
-  padding: 0 28px 0 10px !important;
-  border-radius: 9px !important;
-  box-shadow: none !important;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 28px 0 10px;
+  border-radius: 9px;
+  box-shadow: none;
   font-size: 12px;
 }
 
@@ -1954,10 +1975,13 @@ export default {
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .memo-page-actions button:not(:disabled):hover {
   border-color: color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border));
   background: var(--theme-surface-hover);
   color: var(--theme-text);
+}
 }
 
 .visually-hidden {
@@ -2015,10 +2039,17 @@ export default {
   -webkit-user-select: none;
 }
 
-.password-hold-button:hover,
 .password-hold-button.active {
   background: var(--theme-surface-hover);
   color: var(--theme-link-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+.password-hold-button:hover {
+  background: var(--theme-surface-hover);
+  color: var(--theme-link-hover);
+}
 }
 
 .password-hold-button.active {
@@ -2165,10 +2196,12 @@ export default {
   font-weight: 650;
 }
 
-.history-heading-actions button:hover,
-.history-row-actions button:hover {
+@media (hover: hover) and (pointer: fine) {
+
+.history-heading-actions button:hover, .history-row-actions button:hover {
   border-color: color-mix(in srgb, var(--theme-accent) 35%, var(--theme-border));
   background: var(--theme-surface-hover);
+}
 }
 
 .history-table-wrap {

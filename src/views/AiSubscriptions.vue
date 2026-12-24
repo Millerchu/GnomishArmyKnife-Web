@@ -1,28 +1,18 @@
 <template>
-  <main class="subs-page">
-    <header class="subs-header">
-      <RouterLink class="back-link" to="/home" aria-label="返回工作台" title="返回工作台">←</RouterLink>
-      <div class="brand">
-        <img src="/app-icons/app-ai-subscription.png" alt="" />
-        <div><p class="eyebrow">AI SUBS</p><h1>智订</h1></div>
-      </div>
-      <div class="subs-header-actions">
-        <ThemeToggle />
-        <MessageHost inline />
-      </div>
-    </header>
+  <main class="subs-page standard-app-page">
+    <AppPageHeader title="智订" icon="/app-icons/app-ai-subscription.png" @back="router?.push('/home')" />
     <p v-if="loading" role="status" class="notice">正在读取应用权限…</p>
     <section v-else-if="source === 'unavailable'" class="notice" role="alert"><h2>暂时无法读取应用权限</h2><button type="button" @click="reload">重新读取</button></section>
     <section v-else-if="!allowed" class="notice"><h2>尚未获得智订访问权限</h2><p>请联系管理员在权限管理中授权。</p></section>
     <template v-else>
-      <nav class="view-nav" aria-label="智订视图"><button v-for="view in views" :key="view.key" type="button" :aria-current="active === view.key ? 'page' : undefined" @click="active = view.key">{{ view.label }}</button></nav>
+      <nav class="view-nav apple-segmented apple-segmented--auto" aria-label="智订视图"><button v-for="view in views" :key="view.key" type="button" :aria-current="active === view.key ? 'page' : undefined" :aria-pressed="active === view.key" @click="active = view.key">{{ view.label }}</button></nav>
       <div v-if="active !== 'quota'" class="toolbar"><div class="filters"><label>工具<select v-model="toolFilter"><option value="">全部工具</option><option v-for="tool in tools" :key="tool.code" :value="tool.code">{{ tool.name }}</option></select></label><label v-if="active !== 'overview'">账号<select v-model="accountFilter"><option value="">全部账号</option><option v-for="account in filteredAccounts" :key="account.id" :value="String(account.id)">{{ account.alias }}{{ account.archived ? '（已归档）' : '' }}</option></select></label></div><button type="button" :disabled="dataLoading" @click="loadData">{{ dataLoading ? '读取中…' : '刷新记录' }}</button></div>
       <p v-if="dataError" class="notice error" role="alert">{{ dataError }} <button type="button" @click="loadData">重试</button><span v-if="summary"> · 当前保留上次读取的数据</span></p>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
       <section class="workspace" aria-live="polite" :aria-busy="dataLoading">
         <p v-if="dataLoading && !summary" role="status">正在读取智订记录…</p>
         <template v-else-if="active === 'overview'">
-          <div class="subs-section-heading"><div><p class="eyebrow">YOUR AI, IN ONE PLACE</p><h2>订阅有序，投入可见</h2></div><label>统计月份<input v-model="month" type="month" @change="loadSummary" /></label></div>
+          <div class="subs-section-heading"><div><h2>订阅有序，投入可见</h2></div><label>统计月份<input v-model="month" type="month" @change="loadSummary" /></label></div>
           <p v-if="summary && summary.month !== month" class="warning">当前仍显示 {{ summary.month }} 的统计，请等待新月份读取完成或重试。</p><p class="subs-muted">总览统计全部账号（含历史归档），不受工具筛选影响。默认按 Asia/Shanghai 日期记录。</p>
           <p v-if="summaryError" class="error" role="alert">{{ summaryError }} <button type="button" @click="loadSummary">重试统计</button></p>
           <div v-if="!summary?.hasRecords" class="empty-state"><h3>从第一份 AI 订阅开始</h3><p>添加账号后，分别记录固定订阅、用量与真实支付。</p><button type="button" @click="openEditor('account')">＋ 添加账号</button></div>
@@ -38,20 +28,20 @@
           :focus-account-id="typeof route?.query.accountId === 'string' ? route.query.accountId : ''"
           @create-account="openEditor('account')" />
         <template v-else-if="active === 'accounts'">
-          <div class="subs-section-heading"><div><p class="eyebrow">SUBSCRIPTIONS & ACCOUNTS</p><h2>订阅与账号</h2></div><div class="actions"><button type="button" @click="openEditor('account')">＋ 账号</button><button type="button" @click="openEditor('subscription')">＋ 订阅</button></div></div>
+          <div class="subs-section-heading"><div><h2>订阅与账号</h2></div><div class="actions"><button type="button" @click="openEditor('account')">＋ 账号</button><button type="button" @click="openEditor('subscription')">＋ 订阅</button></div></div>
           <div v-if="!visibleAccounts.length" class="empty-state"><h3>还没有符合条件的账号</h3><p>支持同一工具多个账号，无密码备忘录也可使用。</p></div>
           <div v-for="account in visibleAccounts" :key="account.id" class="account-block"><header @dblclick="openRowDetail($event, () => openAccountDetails(account))"><div><h3>{{ account.alias }} <small>{{ toolName(account.toolCode) }}</small></h3><p class="subs-muted">{{ account.archived ? '已归档 · 历史记录保留' : account.note || '手动记录账号' }}</p><RouterLink v-if="account.passwordMemoId && account.passwordMemoAvailable" :to="{path: '/password-memo', query: {memoId: String(account.passwordMemoId)}}">{{ account.passwordMemoSummary || '查看关联备忘录' }}</RouterLink><p v-else-if="account.passwordMemoId" class="subs-muted">关联不可用，可编辑账号解绑或重选。</p></div><div v-if="!account.archived" class="actions"><button type="button" @click="openEditor('account', account)">编辑</button><button type="button" :disabled="mutating" @click="archiveAccount(account)">归档</button></div></header>
             <ul class="record-list"><li v-for="subscription in accountPlans(account.id)" :key="subscription.id" @dblclick="openRowDetail($event, () => openSubscriptionDetails(subscription))"><div><strong>{{ subscription.planName }}</strong><span>{{ aiSubscriptionStatus(subscription) }} · {{ subscription.autoRenew ? '计划自动续费' : '不自动续费' }}</span><small>{{ subscription.startDate }} — {{ subscription.endDate }}（不含） · 下次扣费 {{ subscription.nextBillingDate || '未记录' }}</small></div><div class="record-value"><b>{{ aiMoney(subscription.amount, subscription.currency) }}</b><small>{{ subscription.cycleMonths ? `每 ${subscription.cycleMonths} 个月` : '自定义周期' }}</small><button v-if="!subscription.terminated && !account.archived" type="button" @click="openEditor('subscription', subscription)">编辑订阅</button><button v-if="!subscription.terminated && !account.archived" type="button" :disabled="mutating" @click="terminateSubscription(subscription)">标记终止</button></div></li></ul><p v-if="!accountPlans(account.id).length" class="subs-muted">尚未配置固定订阅，可直接记录 API 用量与支付。</p>
           </div>
         </template>
         <template v-else-if="active === 'usage'">
-          <div class="subs-section-heading"><div><p class="eyebrow">USAGE & COST</p><h2>用量与费用</h2></div><div class="actions"><button type="button" @click="openEditor('usage')">＋ 用量</button><button type="button" @click="openEditor('payment')">＋ 支付</button></div></div>
+          <div class="subs-section-heading"><div><h2>用量与费用</h2></div><div class="actions"><button type="button" @click="openEditor('usage')">＋ 用量</button><button type="button" @click="openEditor('payment')">＋ 支付</button></div></div>
           <div class="filters period-filter"><label>从<input v-model="dateFrom" type="date" /></label><label>至（不含）<input v-model="dateTo" type="date" /></label><label>计量状态<select v-model="usageStatus"><option value="">全部</option><option value="INCLUDED">计入统计</option><option value="REVIEW">待核对</option><option value="SUPERSEDED">已替代</option></select></label></div>
           <h3>用量观测 <small>· 按记录来源核算</small></h3><ul class="record-list"><li v-for="record in visibleUsage" :key="record.id" @dblclick="openRowDetail($event, () => openUsageDetails(record))"><div><strong>{{ accountName(record.accountId) }} · {{ record.kind === 'PACKAGE' ? '套餐额度' : '独立 API' }}</strong><span>{{ record.source === 'OFFICIAL' ? '官方同步' : '手动记录' }} · {{ record.metric }} · {{ record.dimension || '不分维度' }} · {{ record.mode === 'CUMULATIVE' ? '周期累计' : '本次增量' }}</span><small>{{ record.startDate }} — {{ record.endDate }}（不含） · {{ record.zoneId }}</small><small :class="{error: record.status === 'REVIEW'}">{{ AI_USAGE_LABELS[record.status] || record.status }}{{ record.reason ? `：${record.reason}` : '' }}</small></div><div class="record-value"><b>{{ record.quantity }} {{ record.unit }}</b><span>{{ record.kind === 'PACKAGE' ? '套餐内不额外计费' : aiMoney(record.cost, record.currency) }}</span><small>采集 {{ record.recordedAt || '未记录' }}</small><div v-if="record.source !== 'OFFICIAL'" class="actions"><button v-if="record.status === 'REVIEW'" type="button" :disabled="mutating" @click="resolveUsage(record, 'INDEPENDENT')">标为独立补充</button><button v-if="!['WITHDRAWN', 'SUPERSEDED', 'EXCLUDED'].includes(record.status)" type="button" :disabled="mutating" @click="resolveUsage(record, 'EXCLUDE')">排除统计</button><button v-if="record.status === 'EXCLUDED'" type="button" :disabled="mutating" @click="resolveUsage(record, 'NORMAL')">重新核对</button></div></div></li></ul><p v-if="!visibleUsage.length" class="empty-line">暂无符合条件的用量记录。</p>
           <h3 class="payment-heading">支付流水</h3><ul class="record-list"><li v-for="payment in visiblePayments" :key="payment.id" :class="{target: String(payment.id) === focusPaymentId}" @dblclick="openRowDetail($event, () => openPaymentDetails(payment))"><div><strong>{{ accountName(payment.accountId) }} · {{ AI_PAYMENT_LABELS[payment.type] }}</strong><span>{{ payment.paymentDate }} · {{ payment.note || '无备注' }}</span><small v-if="payment.coverageStart">覆盖 {{ payment.coverageStart }} — {{ payment.coverageEnd }}（不含）</small><small v-if="payment.originalPaymentId">关联原支付 #{{ payment.originalPaymentId }}</small></div><b>{{ payment.type === 'REFUND' ? '− ' : '' }}{{ aiMoney(payment.amount, payment.currency) }}</b></li></ul><p v-if="!visiblePayments.length" class="empty-line">暂无符合条件的支付记录。</p>
         </template>
         <template v-else>
-          <div class="subs-section-heading"><div><p class="eyebrow">RENEWAL CALENDAR</p><h2>续费日历</h2></div><label>时间范围<select v-model.number="renewalDays"><option :value="7">未来 7 天</option><option :value="30">未来 30 天</option></select></label></div><p class="subs-muted">预计扣费不代表已支付。修改自动续费记录不会实际取消厂商订阅。</p><ul class="record-list"><li v-for="(event, index) in renewalEvents" :key="`${event.subscription.id}-${index}`" @dblclick="openRowDetail($event, () => openSubscriptionDetails(event.subscription))"><div><strong>{{ event.date }} · {{ event.label }}</strong><span>{{ accountName(event.subscription.accountId) }} · {{ event.subscription.planName }}</span></div><div class="record-value"><b v-if="event.label === '预计扣费'">{{ aiMoney(event.subscription.amount, event.subscription.currency) }}</b><button type="button" @click="openEditor('subscription', event.subscription)">管理续费记录</button></div></li></ul><p v-if="!renewalEvents.length" class="empty-line">未来 {{ renewalDays }} 天没有符合条件的续费事件。</p>
+          <div class="subs-section-heading"><div><h2>续费日历</h2></div><label>时间范围<select v-model.number="renewalDays"><option :value="7">未来 7 天</option><option :value="30">未来 30 天</option></select></label></div><p class="subs-muted">预计扣费不代表已支付。修改自动续费记录不会实际取消厂商订阅。</p><ul class="record-list"><li v-for="(event, index) in renewalEvents" :key="`${event.subscription.id}-${index}`" @dblclick="openRowDetail($event, () => openSubscriptionDetails(event.subscription))"><div><strong>{{ event.date }} · {{ event.label }}</strong><span>{{ accountName(event.subscription.accountId) }} · {{ event.subscription.planName }}</span></div><div class="record-value"><b v-if="event.label === '预计扣费'">{{ aiMoney(event.subscription.amount, event.subscription.currency) }}</b><button type="button" @click="openEditor('subscription', event.subscription)">管理续费记录</button></div></li></ul><p v-if="!renewalEvents.length" class="empty-line">未来 {{ renewalDays }} 天没有符合条件的续费事件。</p>
         </template>
         <footer class="scope-note"><strong>记录说明</strong><p>支持手动记录、OpenAI 组织和 xAI 团队的 API 费用同步。{{ summary?.updatedAt ? `最近记录：${summary.updatedAt}` : '' }}</p></footer>
         <AiIntegrationsPanel v-if="active === 'overview' && !dataLoading && !dataError" section="budget" :month="month" />
@@ -69,12 +59,11 @@
 <script setup>
 import {openRowDetail} from '@/utils/rowDetail'
 import {computed, inject, onBeforeUnmount, ref, watch} from 'vue'
-import {RouterLink, routeLocationKey} from 'vue-router'
+import {RouterLink, routeLocationKey, routerKey} from 'vue-router'
 import {useWorkbenchAccess} from '@/composables/useWorkbenchAccess'
 import MacDialog from '@/components/MacDialog.vue'
 import RecordDetailsDialog from '@/components/RecordDetailsDialog.vue'
-import MessageHost from '@/components/MessageHost.vue'
-import ThemeToggle from '@/components/ThemeToggle.vue'
+import AppPageHeader from '@/components/AppPageHeader.vue'
 import AiSubscriptionEditor from '@/components/ai-subscriptions/AiSubscriptionEditor.vue'
 import AiIntegrationsPanel from '@/components/ai-subscriptions/AiIntegrationsPanel.vue'
 import AiCostInsights from '@/components/ai-subscriptions/AiCostInsights.vue'
@@ -86,6 +75,7 @@ import {AI_EDITOR_LABELS, AI_PAYMENT_LABELS, AI_USAGE_LABELS, aiToday, aiMoney, 
 const {loading, source, featureCodes, reload} = useWorkbenchAccess()
 const allowed = computed(() => featureCodes.value.includes('APP_AI_SUBSCRIPTION'))
 const route = inject(routeLocationKey, null)
+const router = inject(routerKey, null)
 const active = ref(route?.query.view === 'quota' ? 'quota' : 'overview')
 const month = ref(aiToday().slice(0, 7)), toolFilter = ref(''), accountFilter = ref('')
 const dateFrom = ref(''), dateTo = ref(''), usageStatus = ref(''), renewalDays = ref(30)
@@ -222,21 +212,13 @@ watch(allowed, value => { if (value) loadData(); else { generation++; summaryGen
 onBeforeUnmount(() => { generation++; summaryGeneration++ })
 </script>
 <style scoped>
-.subs-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;box-sizing:border-box;max-width:1360px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 48px;color:var(--theme-text)}
-.back-link{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--theme-border);border-radius:14px;background:var(--theme-control-surface);color:var(--theme-text);text-decoration:none;font-size:21px}
-.subs-header{position:relative;z-index:20;display:flex;align-items:center;gap:16px;margin:0 0 20px}
-.subs-header-actions{display:inline-flex;align-items:center;gap:10px}
-.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.brand img{width:56px;height:56px;object-fit:contain}
-.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--theme-link);margin:0 0 10px}
+.subs-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;box-sizing:border-box;padding-block:24px 48px;color:var(--theme-text)}
 h1{font-size:27px;letter-spacing:-.04em;margin:0}
 h2{font-size:26px;margin:0 0 12px}
 h3{font-size:15px;margin:0}
 h3 small{font-weight:400;color:var(--theme-text-muted)}
-.view-nav{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto}
-.view-nav button{border:1px solid transparent;border-radius:12px;background:none;min-height:44px;padding:8px 12px;color:var(--theme-text-muted);font:inherit;white-space:nowrap;cursor:pointer}
-.view-nav button[aria-current]{color:var(--theme-link);border-color:var(--theme-border);background:var(--theme-surface-raised);font-weight:700}
-.workspace,.notice{background:var(--theme-surface);border:1px solid var(--theme-border);box-shadow:var(--theme-shadow-sm);backdrop-filter:blur(20px)}
+.view-nav{margin-bottom:16px;max-width:100%;overflow-x:auto}
+.workspace,.notice{background:var(--theme-card-surface);border:1px solid var(--theme-border);box-shadow:var(--theme-shadow-xs)}
 .workspace{border-radius:24px;padding:clamp(18px,3vw,28px)}
 .subs-section-heading,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .toolbar{margin-bottom:20px}
@@ -260,10 +242,10 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .empty-line{padding:20px 0}
 .notice{padding:16px;border:1px solid var(--theme-border);border-radius:12px;font-size:14px}
 .subs-page button{font:inherit;cursor:pointer}
-.subs-page button:not(.view-nav button, .theme-toggle, .message-host button){padding:8px 13px;border:1px solid var(--theme-border);background:var(--theme-control-surface);border-radius:8px;color:var(--theme-text);font-size:13px}
+.subs-page button:not(.view-nav button, .theme-toggle, .message-host button){padding:8px 13px;border:1px solid var(--theme-border);background:var(--theme-control-surface);border-radius:10px;color:var(--theme-text);font-size:14px;min-height:40px}
 .subs-page button:disabled{opacity:.55;cursor:wait}
 .subs-page label{display:flex;align-items:center;gap:8px;font-size:13px}
-.subs-page select,.subs-page input{font:inherit;padding:8px;border:1px solid var(--theme-border-strong);border-radius:7px;background:var(--theme-surface-muted);color:inherit;min-width:0;max-width:100%}
+.subs-page select,.subs-page input{font:inherit;padding:8px;border:1px solid var(--theme-border-strong);border-radius:10px;min-height:40px;background:var(--theme-field-surface);color:inherit;min-width:0;max-width:100%}
 .filters,.actions{display:flex;flex-wrap:wrap;gap:12px}
 .period-filter{margin:20px 0}
 .error{color:var(--theme-danger)}
@@ -280,15 +262,11 @@ h3 small{font-weight:400;color:var(--theme-text-muted)}
 .record-list .record-value{text-align:right;align-items:flex-end;flex-shrink:0;max-width:45%}
 .record-value b{font-variant-numeric:tabular-nums}
 .payment-heading{margin-top:32px}.record-list li.target{box-shadow:inset 3px 0 0 var(--theme-accent);background:var(--theme-surface-muted)}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding:16px 14px 32px}
-.subs-header{gap:8px}
-.subs-header-actions{gap:8px}
-.subs-header-actions :deep(.theme-toggle){width:44px;height:44px;flex-basis:44px;border-radius:14px}
-.brand img{width:46px;height:46px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--theme-accent);outline-offset:3px}@media(max-width:640px){.subs-page{padding-block:16px 32px}.subs-page button:not(.view-nav button){min-height:44px}.subs-page input,.subs-page select{min-height:44px;font-size:16px}
 h1{font-size:23px}
 .workspace{padding:22px 16px}
-.view-nav{gap:4px}
-.view-nav button{font-size:13px;padding-inline:8px}
+.view-nav{display:grid;width:100%;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-columns:minmax(0,1fr);gap:2px;overflow:visible}
+.view-nav>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:12px;padding:0 3px}
 .metrics{grid-template-columns:1fr}
 .metrics article{padding:18px}
 .metrics strong{margin:10px 0}

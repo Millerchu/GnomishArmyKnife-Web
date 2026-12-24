@@ -1396,80 +1396,6 @@ export default {
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  color: var(--theme-text);
-  cursor: pointer;
-  background: var(--theme-surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: var(--theme-surface);
-  border-color: var(--theme-border-strong);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: var(--theme-control-surface);
-}
-
-.hero-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  border: 1px solid var(--theme-border);
-  flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
-}
-
-.page-title {
-  margin: 0;
-  font-size: 28px;
-}
-
-.page-subtitle {
-  max-width: 860px;
-  margin: 6px 0 0;
-  color: var(--theme-text-muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.hero-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .hero-tag {
   padding: 7px 12px;
   min-height: 28px;
@@ -1504,9 +1430,8 @@ export default {
   padding: 16px 18px;
   border-radius: 18px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(135deg, rgba(7, 22, 39, 0.84), rgba(18, 49, 72, 0.76));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .panel-title {
@@ -1551,8 +1476,8 @@ export default {
 
 .tab-btn.active {
   color: var(--theme-text);
-  background: linear-gradient(135deg, rgba(17, 132, 255, 0.42), rgba(73, 215, 255, 0.3));
-  box-shadow: 0 10px 24px rgba(6, 78, 140, 0.24);
+  background: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .tab-tip {
@@ -1609,9 +1534,9 @@ export default {
 }
 
 .mode-card.active {
-  border-color: rgba(120, 201, 255, 0.36);
-  background: linear-gradient(135deg, rgba(17, 132, 255, 0.18), rgba(73, 215, 255, 0.12));
-  box-shadow: 0 12px 24px rgba(7, 22, 39, 0.22);
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
   transform: translateY(-1px);
 }
 
@@ -1691,7 +1616,7 @@ export default {
   font-size: 15px;
   font-weight: 700;
   color: var(--theme-on-accent);
-  background: linear-gradient(135deg, #0f766e, #2563eb);
+  background: var(--theme-accent);
   overflow: hidden;
 }
 
@@ -1726,13 +1651,13 @@ export default {
   padding: 4px 8px;
   border-radius: 999px;
   font-size: 12px;
-  color: #c7efff;
-  background: rgba(91, 180, 255, 0.16);
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
 }
 
 .mini-tag.soft {
-  color: #e2ebff;
-  background: rgba(114, 141, 255, 0.14);
+  color: var(--theme-text);
+  background: var(--theme-accent-soft);
 }
 
 .tag-group {
@@ -1791,7 +1716,7 @@ export default {
 .field-item textarea:focus,
 .field-item select:focus {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(115, 207, 255, 0.24);
+  box-shadow: 0 0 0 3px var(--theme-focus-ring);
 }
 
 .field-item input::placeholder,
@@ -1838,7 +1763,7 @@ export default {
 .upload-zone {
   margin-top: 18px;
   padding: 18px;
-  border: 1px dashed rgba(125, 212, 255, 0.34);
+  border: 1px dashed var(--theme-accent-soft);
   border-radius: 16px;
   display: flex;
   justify-content: space-between;
@@ -1849,8 +1774,8 @@ export default {
 }
 
 .upload-zone.dragging {
-  border-color: rgba(125, 212, 255, 0.56);
-  box-shadow: 0 0 0 3px rgba(115, 207, 255, 0.14);
+  border-color: var(--theme-accent-soft);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .file-input {
@@ -1900,7 +1825,7 @@ export default {
   justify-content: center;
   color: var(--theme-text);
   font-weight: 700;
-  background: linear-gradient(135deg, rgba(17, 132, 255, 0.82), rgba(73, 215, 255, 0.76));
+  background: var(--theme-card-surface-muted);
 }
 
 .flow-card strong {
@@ -2001,23 +1926,23 @@ export default {
 }
 
 .status-tag.on {
-  color: #047857;
-  background: rgba(4, 120, 87, 0.12);
+  color: var(--theme-success);
+  background: var(--theme-success-soft);
 }
 
 .status-tag.off {
-  color: #b91c1c;
-  background: rgba(185, 28, 28, 0.12);
+  color: var(--theme-danger);
+  background: var(--theme-danger-soft);
 }
 
 .status-tag.warn {
-  color: #b45309;
-  background: rgba(180, 83, 9, 0.12);
+  color: var(--theme-danger);
+  background: var(--theme-danger-soft);
 }
 
 .status-tag.pending {
-  color: #1d4ed8;
-  background: rgba(29, 78, 216, 0.12);
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
 }
 
 .task-meta {
@@ -2070,8 +1995,8 @@ export default {
 .action-btn {
   border: none;
   color: var(--theme-on-accent);
-  background: linear-gradient(135deg, #1f8fff, #42c6ff);
-  box-shadow: 0 12px 24px rgba(0, 119, 255, 0.22);
+  background: var(--theme-accent);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .ghost-btn {
@@ -2081,9 +2006,9 @@ export default {
 }
 
 .danger-btn {
-  border-color: rgba(248, 113, 113, 0.28);
+  border-color: var(--theme-danger-soft);
   color: var(--theme-danger);
-  background: rgba(127, 29, 29, 0.18);
+  background: var(--theme-danger-soft);
 }
 
 .action-btn:disabled,
@@ -2157,7 +2082,6 @@ export default {
 }
 
 @media (max-width: 640px) {
-  .hero-panel,
   .panel,
   .selector-card,
   .task-card {

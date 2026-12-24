@@ -894,91 +894,11 @@ export default {
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  color: var(--theme-text);
-  cursor: pointer;
-  background: var(--theme-surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: var(--theme-surface);
-  border-color: var(--theme-border-strong);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: var(--theme-control-surface);
-}
-
-.hero-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface-strong);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
-}
-
-.page-title {
-  margin: 0;
-  font-size: 26px;
-}
-
-.page-subtitle {
-  margin: 6px 0 0;
-  color: var(--theme-text-muted);
-  font-size: 13px;
-}
-
-.hero-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-tag {
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  background: var(--theme-accent-soft);
-  color: var(--theme-accent);
-}
-
 .panel {
   border-radius: 14px;
   background: var(--theme-surface);
   border: 1px solid var(--theme-border-strong);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(10px);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .filter-panel {
@@ -1139,7 +1059,7 @@ export default {
 .user-table th,
 .user-table td {
   padding: 10px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid var(--theme-border);
   text-align: left;
   font-size: 13px;
 }
@@ -1159,9 +1079,9 @@ export default {
 }
 
 .empty-cell {
-  text-align: center !important;
+  text-align: center;
   color: var(--theme-text-muted);
-  padding: 28px 8px !important;
+  padding: 28px 8px;
 }
 
 .status-tag {
@@ -1266,12 +1186,12 @@ export default {
 }
 
 .action-btn {
-  background: rgba(76, 170, 255, 0.72);
+  background: var(--theme-accent-soft);
 }
 
 .danger-btn,
 .mini-btn.danger {
-  background: rgba(239, 68, 68, 0.65);
+  background: var(--theme-danger-soft);
 }
 
 .ghost-btn:disabled,
@@ -1291,11 +1211,6 @@ export default {
 @media (max-width: 680px) {
   .user-page {
     padding: 12px;
-  }
-
-  .hero-panel {
-    align-items: stretch;
-    flex-direction: column;
   }
 
   .filter-grid {

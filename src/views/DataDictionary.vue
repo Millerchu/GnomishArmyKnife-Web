@@ -1084,92 +1084,12 @@ export default {
   overflow: auto;
 }
 
-.page-nav {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 12px;
-}
-
-.back-home-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  color: var(--theme-text);
-  cursor: pointer;
-  background: var(--theme-surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-
-.back-home-btn:hover {
-  transform: translateY(-1px);
-  background: var(--theme-surface);
-  border-color: var(--theme-border-strong);
-}
-
-.back-home-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
-  background: var(--theme-control-surface);
-}
-
-.hero-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface-strong);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px);
-}
-
-.page-title {
-  margin: 0;
-  font-size: 26px;
-}
-
-.page-subtitle {
-  margin: 6px 0 0;
-  color: var(--theme-text-muted);
-  font-size: 13px;
-}
-
-.hero-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-tag {
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  background: var(--theme-accent-soft);
-  color: var(--theme-accent);
-}
-
 .panel {
   border-radius: 14px;
   background:
-    linear-gradient(135deg, rgba(10, 40, 60, 0.62), rgba(7, 25, 46, 0.68));
+    var(--theme-card-surface);
   border: 1px solid var(--theme-border);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
-  backdrop-filter: blur(12px);
+  box-shadow: var(--theme-shadow-xs);
 }
 
 .filter-panel,
@@ -1222,7 +1142,7 @@ export default {
 }
 
 .field-item option {
-  color: #111;
+  color: var(--theme-text-muted);
 }
 
 .filter-actions,
@@ -1279,8 +1199,8 @@ export default {
 }
 
 .activeMobileCard {
-  border-color: rgba(82, 171, 255, 0.42);
-  background: rgba(82, 171, 255, 0.14);
+  border-color: var(--theme-accent-soft);
+  background: var(--theme-accent-soft);
 }
 
 .mobile-card-head {
@@ -1356,7 +1276,7 @@ export default {
 .dict-table th,
 .dict-table td {
   padding: 10px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--theme-border);
   text-align: left;
   font-size: 13px;
 }
@@ -1367,7 +1287,7 @@ export default {
 }
 
 .activeRow {
-  background: rgba(82, 171, 255, 0.14);
+  background: var(--theme-accent-soft);
 }
 
 .action-col {
@@ -1376,8 +1296,8 @@ export default {
 }
 
 .empty-cell {
-  text-align: center !important;
-  padding: 28px 8px !important;
+  text-align: center;
+  padding: 28px 8px;
   color: var(--theme-text-muted);
 }
 
@@ -1393,13 +1313,13 @@ export default {
 }
 
 .status-tag.on {
-  color: #c8f7d4;
-  background: rgba(34, 197, 94, 0.24);
+  color: var(--theme-success);
+  background: var(--theme-success-soft);
 }
 
 .status-tag.off {
-  color: #ffd0d0;
-  background: rgba(239, 68, 68, 0.22);
+  color: var(--theme-text);
+  background: var(--theme-danger-soft);
 }
 
 .pager-left,
@@ -1420,7 +1340,7 @@ export default {
 }
 
 .pager-left option {
-  color: #111;
+  color: var(--theme-text-muted);
 }
 
 .dialog-form {
@@ -1470,12 +1390,12 @@ export default {
 }
 
 .action-btn {
-  background: linear-gradient(135deg, rgba(53, 171, 154, 0.88), rgba(58, 128, 255, 0.88));
+  background: var(--theme-accent);
 }
 
 .danger,
 .mini-btn.danger {
-  background: rgba(224, 79, 79, 0.76);
+  background: var(--theme-danger-soft);
 }
 
 .ghost-btn:disabled,
@@ -1490,134 +1410,120 @@ export default {
   color: var(--theme-text);
 }
 
-.dict-page .hero-panel,
 .dict-page .filter-panel,
 .dict-page .table-panel,
 .dict-page .items-panel {
-  border: 1px solid var(--theme-border) !important;
+  border: 1px solid var(--theme-border);
   background:
     linear-gradient(180deg, var(--theme-surface-strong), var(--theme-surface)),
-    var(--theme-surface) !important;
+    var(--theme-surface);
   box-shadow:
     var(--theme-shadow-md),
-    inset 0 1px 0 var(--theme-highlight) !important;
-  backdrop-filter: blur(24px) saturate(150%);
+    inset 0 1px 0 var(--theme-highlight);
 }
 
-.dict-page .hero-panel,
 .dict-page .filter-panel {
-  border-radius: 24px !important;
+  border-radius: 24px;
 }
 
 .dict-page .table-panel,
 .dict-page .items-panel {
-  padding: 18px !important;
-  border-radius: 22px !important;
+  padding: 18px;
+  border-radius: 22px;
 }
 
-.dict-page .page-title {
-  color: var(--theme-text) !important;
-  font-weight: 860;
-  text-shadow: 0 1px 18px var(--theme-accent-soft);
-}
-
-.dict-page .page-subtitle,
 .dict-page .items-subtitle {
-  color: var(--theme-text-muted) !important;
+  color: var(--theme-text-muted);
 }
 
-.dict-page .hero-tag,
 .dict-page .toolbar-right {
   min-height: 34px;
   padding: 0 13px;
-  border: 1px solid var(--theme-border) !important;
+  border: 1px solid var(--theme-border);
   border-radius: 999px;
-  color: var(--theme-text-soft) !important;
-  background: var(--theme-control-surface) !important;
+  color: var(--theme-text-soft);
+  background: var(--theme-control-surface);
   box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
 }
 
 .dict-page .filter-actions {
-  justify-content: flex-start !important;
+  justify-content: flex-start;
 }
 
 .dict-page .filter-actions .ghost-btn {
-  margin-left: 0 !important;
+  margin-left: 0;
 }
 
 .dict-page .field-item {
-  color: var(--theme-text-soft) !important;
-  font-weight: 760;
+  color: var(--theme-text-soft);
+  font-weight: 600;
 }
 
 .dict-page .field-item input,
 .dict-page .field-item textarea {
-  border: 1px solid var(--theme-border-strong) !important;
-  border-radius: 14px !important;
-  color: var(--theme-text) !important;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 14px;
+  color: var(--theme-text);
   background:
     linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-field-surface) !important;
+    var(--theme-field-surface);
   box-shadow:
     inset 0 1px 0 var(--theme-highlight-soft),
-    var(--theme-shadow-xs) !important;
-  backdrop-filter: blur(18px) saturate(145%);
+    var(--theme-shadow-xs);
 }
 
 .dict-page .field-item input::placeholder,
 .dict-page .field-item textarea::placeholder {
-  color: var(--theme-text-muted) !important;
+  color: var(--theme-text-muted);
 }
 
 .dict-page .field-item input:focus,
 .dict-page .field-item textarea:focus {
-  border-color: var(--theme-accent) !important;
+  border-color: var(--theme-accent);
   box-shadow:
     0 0 0 3px var(--theme-focus-ring),
-    var(--theme-shadow-sm) !important;
+    var(--theme-shadow-sm);
 }
 
 .dict-page .toolbar,
 .dict-page .items-head,
 .dict-page .pager {
-  color: var(--theme-text) !important;
+  color: var(--theme-text);
 }
 
 .dict-page .toolbar {
-  margin-top: 0 !important;
-  margin-bottom: 14px !important;
+  margin-top: 0;
+  margin-bottom: 14px;
 }
 
 .dict-page .table-wrap {
-  border-radius: 16px !important;
-  border: 1px solid var(--theme-table-border) !important;
+  border-radius: 16px;
+  border: 1px solid var(--theme-table-border);
   background:
     linear-gradient(180deg, var(--theme-highlight-soft), transparent 18%),
     radial-gradient(circle at 12% 0%, var(--theme-accent-soft), transparent 30%),
-    var(--macos-table-surface) !important;
+    var(--macos-table-surface);
   box-shadow:
     var(--theme-shadow-md),
-    inset 0 1px 0 var(--theme-highlight) !important;
-  overflow: auto !important;
-  backdrop-filter: blur(34px) saturate(125%);
-  -webkit-backdrop-filter: blur(34px) saturate(125%);
+    inset 0 1px 0 var(--theme-highlight);
+  overflow: auto;
 }
 
 .dict-page .dict-table {
-  min-width: 1120px !important;
-  border-collapse: separate !important;
-  border-spacing: 0 !important;
-  background: transparent !important;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
 }
 
 .dict-page .dict-table th,
 .dict-page .dict-table td {
-  padding: 12px 13px !important;
-  border-bottom: 1px solid var(--macos-table-divider) !important;
-  color: var(--theme-table-text) !important;
-  font-size: 13px !important;
-  line-height: 1.45 !important;
-  text-align: left !important;
+  padding: 12px 13px;
+  border-bottom: 1px solid var(--macos-table-divider);
+  color: var(--theme-table-text);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
 }
 
 .dict-page .dict-table th {
@@ -1627,41 +1533,42 @@ export default {
   height: 44px;
   background:
     linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--macos-table-header) !important;
-  color: var(--theme-table-head-text) !important;
-  font-size: 11px !important;
-  font-weight: 650 !important;
-  letter-spacing: 0.015em !important;
+    var(--macos-table-header);
+  color: var(--theme-table-head-text);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
   box-shadow:
     inset 0 1px 0 var(--theme-highlight),
     inset 0 -1px 0 var(--theme-divider);
-  backdrop-filter: blur(26px) saturate(118%);
-  -webkit-backdrop-filter: blur(26px) saturate(118%);
 }
 
 .dict-page .dict-table tbody tr {
   cursor: pointer;
-  background: var(--theme-table-row) !important;
+  background: var(--theme-table-row);
   transition:
     background-color 150ms ease,
     box-shadow 150ms ease;
 }
 
 .dict-page .dict-table tbody tr:nth-child(even) {
-  background: var(--theme-table-row-even) !important;
+  background: var(--theme-table-row-even);
 }
 
+@media (hover: hover) and (pointer: fine) {
+
 .dict-page .dict-table tbody tr:hover {
-  background: var(--macos-table-hover) !important;
-  box-shadow: inset 3px 0 0 var(--theme-accent) !important;
+  background: var(--macos-table-hover);
+  box-shadow: inset 3px 0 0 var(--theme-accent);
+}
 }
 
 .dict-page .dict-table tbody tr.activeRow {
   background:
-    linear-gradient(90deg, var(--theme-accent-soft), var(--theme-table-hover)) !important;
+    linear-gradient(90deg, var(--theme-accent-soft), var(--theme-table-hover));
   box-shadow:
     inset 3px 0 0 var(--macos-system-blue),
-    inset 0 1px 0 var(--theme-highlight-soft) !important;
+    inset 0 1px 0 var(--theme-highlight-soft);
 }
 
 .dict-page .dict-table td:first-child,
@@ -1671,96 +1578,97 @@ export default {
 }
 
 .dict-page .dict-table td:first-child {
-  color: var(--theme-link) !important;
+  color: var(--theme-link);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-size: 13px !important;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .dict-page .dict-table td:nth-child(2),
 .dict-page .dict-table td:nth-child(5),
 .dict-page .dict-table td:nth-child(6) {
-  color: var(--theme-text) !important;
+  color: var(--theme-text);
   font-weight: 700;
 }
 
 .dict-page .action-col {
-  width: 320px !important;
-  text-align: right !important;
-  white-space: nowrap !important;
+  width: 320px;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .dict-page .action-col .mini-btn,
 .dict-page .mini-btn {
-  min-width: auto !important;
-  height: 32px !important;
-  margin-right: 6px !important;
-  padding: 0 12px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--theme-border) !important;
+  min-width: auto;
+  height: 32px;
+  margin-right: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--theme-border);
   background:
     linear-gradient(180deg, var(--theme-highlight-soft), transparent),
-    var(--theme-control-surface) !important;
-  color: var(--theme-text-soft) !important;
-  box-shadow: inset 0 1px 0 var(--theme-highlight-soft) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  backdrop-filter: blur(14px);
+    var(--theme-control-surface);
+  color: var(--theme-text-soft);
+  box-shadow: inset 0 1px 0 var(--theme-highlight-soft);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .dict-page .action-col .mini-btn:first-child {
-  border-color: color-mix(in srgb, var(--theme-accent) 34%, var(--theme-border)) !important;
-  background: var(--theme-accent-soft) !important;
-  color: var(--theme-link) !important;
+  border-color: color-mix(in srgb, var(--theme-accent) 34%, var(--theme-border));
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
-.dict-page .action-col .mini-btn:not(:disabled):hover,
-.dict-page .mini-btn:not(:disabled):hover {
+@media (hover: hover) and (pointer: fine) {
+
+.dict-page .action-col .mini-btn:not(:disabled):hover, .dict-page .mini-btn:not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--theme-accent) 52%, var(--theme-border)) !important;
-  background: var(--theme-surface-hover) !important;
+  border-color: color-mix(in srgb, var(--theme-accent) 52%, var(--theme-border));
+  background: var(--theme-surface-hover);
+}
 }
 
 .dict-page .action-col .mini-btn.danger,
 .dict-page .mini-btn.danger {
-  border-color: color-mix(in srgb, var(--theme-danger) 34%, transparent) !important;
-  background: var(--theme-danger-soft) !important;
-  color: var(--theme-danger) !important;
+  border-color: color-mix(in srgb, var(--theme-danger) 34%, transparent);
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
 .dict-page .status-tag {
-  height: 27px !important;
-  min-width: 58px !important;
-  padding: 0 12px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 820 !important;
+  height: 27px;
+  min-width: 58px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
   box-shadow:
     inset 0 1px 0 var(--theme-highlight),
     var(--theme-shadow-xs);
 }
 
 .dict-page .status-tag.on {
-  border: 1px solid color-mix(in srgb, var(--theme-success) 36%, transparent) !important;
-  background: var(--theme-success-soft) !important;
-  color: var(--theme-success) !important;
+  border: 1px solid color-mix(in srgb, var(--theme-success) 36%, transparent);
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .dict-page .status-tag.off {
-  border: 1px solid color-mix(in srgb, var(--theme-danger) 34%, transparent) !important;
-  background: var(--theme-danger-soft) !important;
-  color: var(--theme-danger) !important;
+  border: 1px solid color-mix(in srgb, var(--theme-danger) 34%, transparent);
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
 .dict-page .dict-table td.empty-cell {
-  color: var(--theme-table-empty-text) !important;
-  background: var(--theme-table-row-even) !important;
+  color: var(--theme-table-empty-text);
+  background: var(--theme-table-row-even);
   font-family: inherit;
   font-weight: 500;
 }
 
 .dict-page .pager {
-  margin-top: 14px !important;
+  margin-top: 14px;
   padding: 2px 0 0;
 }
 
@@ -1775,47 +1683,47 @@ export default {
 
 .dict-page .ghost-btn,
 .dict-page .action-btn {
-  min-height: 38px !important;
-  border-radius: 999px !important;
-  font-weight: 780 !important;
+  min-height: 38px;
+  border-radius: 999px;
+  font-weight: 600;
 }
 
 .dict-page .ghost-btn {
-  border: 1px solid var(--theme-border) !important;
-  background: var(--theme-control-surface) !important;
-  color: var(--theme-text-soft) !important;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
+  color: var(--theme-text-soft);
   box-shadow:
     inset 0 1px 0 var(--theme-highlight-soft),
-    var(--theme-shadow-xs) !important;
-  backdrop-filter: blur(16px) saturate(145%);
+    var(--theme-shadow-xs);
 }
 
 .dict-page .action-btn {
-  border: 1px solid rgba(91, 235, 218, 0.28) !important;
+  border: 1px solid var(--theme-accent-soft);
   background:
-    linear-gradient(180deg, rgba(32, 189, 173, 0.94), rgba(10, 125, 121, 0.96)) !important;
-  color: var(--theme-on-accent) !important;
+    var(--theme-accent);
+  color: var(--theme-on-accent);
   box-shadow:
-    0 14px 30px rgba(3, 105, 99, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    0 14px 30px var(--theme-highlight-soft),
+    inset 0 1px 0 var(--theme-highlight-soft);
 }
 
-.dict-page .ghost-btn:not(:disabled):hover,
-.dict-page .action-btn:not(:disabled):hover {
+@media (hover: hover) and (pointer: fine) {
+
+.dict-page .ghost-btn:not(:disabled):hover, .dict-page .action-btn:not(:disabled):hover {
   transform: translateY(-1px);
+}
 }
 
 .dict-page .checkbox-item {
-  color: var(--theme-text-soft) !important;
+  color: var(--theme-text-soft);
 }
 
 .dict-page .mobile-dict-card {
-  border: 1px solid var(--theme-border) !important;
-  background: var(--theme-surface-muted) !important;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-muted);
   box-shadow:
     var(--theme-shadow-sm),
-    inset 0 1px 0 var(--theme-highlight-soft) !important;
-  backdrop-filter: blur(18px) saturate(145%);
+    inset 0 1px 0 var(--theme-highlight-soft);
 }
 
 @media (max-width: 980px) {
@@ -1827,11 +1735,6 @@ export default {
 @media (max-width: 760px) {
   .dict-page {
     padding: 12px;
-  }
-
-  .hero-panel {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .filter-grid {
