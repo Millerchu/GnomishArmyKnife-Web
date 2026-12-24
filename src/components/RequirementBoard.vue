@@ -1040,7 +1040,6 @@ export default {
 <style scoped>
 .notice-board {
   position: relative;
-  z-index: 30;
   width: 100%;
   min-width: 0;
   color: var(--theme-text);
@@ -1261,6 +1260,7 @@ export default {
 }
 
 .notice-board-header {
+  flex-shrink: 0;
   justify-content: space-between;
   gap: 16px;
 }
@@ -1397,6 +1397,7 @@ export default {
 }
 
 .notice-toolbar {
+  flex-shrink: 0;
   gap: 8px;
   margin-top: 16px;
 }
@@ -1473,6 +1474,7 @@ export default {
 
 .notice-status-filter {
   display: flex;
+  flex-shrink: 0;
   gap: 3px;
   margin: 10px 0 13px;
   overflow-x: auto;
@@ -1845,6 +1847,7 @@ export default {
 }
 
 .notice-pager {
+  flex-shrink: 0;
   justify-content: space-between;
   margin-top: 12px;
   color: var(--theme-text-muted);

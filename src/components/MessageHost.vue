@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
 </script>
 <style scoped>
 .message-host{position:fixed;right:24px;top:18px;z-index:90;color:var(--theme-text)}
-.message-host.is-inline{position:relative;right:auto;top:auto;flex:0 0 40px}
+.message-host.is-inline{position:relative;right:auto;top:auto;z-index:20;flex:0 0 40px}
 .message-host button{font:inherit;color:inherit;cursor:pointer}
 .message-bell{margin-left:auto;position:relative;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--theme-border);border-radius:50%;color:var(--theme-text-soft);background:var(--theme-control-surface);box-shadow:var(--theme-shadow-xs);backdrop-filter:var(--theme-chrome-blur);-webkit-backdrop-filter:var(--theme-chrome-blur);transition:transform 120ms var(--theme-ease-out,ease),background-color 160ms var(--theme-ease-out,ease),border-color 160ms var(--theme-ease-out,ease),color 160ms var(--theme-ease-out,ease)}
 @media(hover:hover) and (pointer:fine){.message-bell:hover{border-color:color-mix(in srgb,var(--theme-accent) 42%,var(--theme-border));color:var(--theme-accent);background:var(--theme-surface-hover)}}
