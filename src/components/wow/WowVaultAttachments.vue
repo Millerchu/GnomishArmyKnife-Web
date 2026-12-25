@@ -63,17 +63,17 @@ async function downloadFile(attachment) {
 </script>
 
 <style scoped>
-.vault-attachment-box { margin-top: 12px; padding: 12px; border: 1px dashed rgba(125, 211, 252, 0.25); border-radius: 10px; background: rgba(3, 17, 28, 0.32); }
-.vault-attachment-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #d8e9f2; font-size: 12px; font-weight: 700; }
-.upload-mini-btn { min-height: 30px; padding: 0 10px; border: none; border-radius: 10px; color: #fff; background: rgba(255, 255, 255, 0.16); cursor: pointer; }
+.vault-attachment-box { margin-top: 12px; padding: 12px; border: 1px dashed var(--theme-border-strong); border-radius: 12px; background: var(--theme-card-surface-muted); }
+.vault-attachment-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--theme-text-soft); font-size: 12px; font-weight: 600; }
+.upload-mini-btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 999px; color: var(--theme-text-soft); background: var(--theme-control-surface); font-weight: 500; cursor: pointer; }
 .vault-attachment-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .attachment-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
-.attachment-chip { display: inline-flex; gap: 9px; min-width: 0; max-width: 260px; padding: 7px 9px; border: 1px solid rgba(125, 211, 252, 0.2); border-radius: 7px; color: #d8edf7; background: rgba(14, 50, 68, 0.52); cursor: pointer; }
+.attachment-chip { display: inline-flex; gap: 9px; min-width: 0; max-width: 260px; padding: 7px 10px; border: 1px solid var(--theme-border); border-radius: 9px; color: var(--theme-text); background: var(--theme-card-surface); cursor: pointer; }
 .attachment-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.attachment-chip b { color: #7f9aaa; font-size: 10px; white-space: nowrap; }
-.attachment-remove { flex: none; width: 25px; height: 25px; border: 0; border-radius: 50%; color: #ff9b9b; background: rgba(127, 29, 29, 0.36); cursor: pointer; }
+.attachment-chip b { color: var(--theme-text-muted); font-size: 10px; white-space: nowrap; }
+.attachment-remove { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; color: var(--theme-danger); background: var(--theme-danger-soft); cursor: pointer; }
 .upload-mini-btn:disabled, .attachment-remove:disabled { opacity: .5; cursor: default; }
-.attachment-empty { display: block; margin-top: 9px; color: #738a98; font-size: 11px; }
+.attachment-empty { display: block; margin-top: 9px; color: var(--theme-text-muted); font-size: 11px; }
 .attachment-error { margin-bottom: 0; color: var(--theme-danger); font-size: 12px; }
 
 @media (max-width: 720px) {

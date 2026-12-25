@@ -602,7 +602,7 @@ export default {
   color: #e6c98e;
   font-family: var(--theme-font-sans);
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.22em;
 }
 
@@ -610,9 +610,8 @@ export default {
   margin: 0 0 8px;
   font-family: var(--theme-font-sans);
   font-size: 23px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-shadow: 0 0 18px rgba(160, 209, 255, 0.28);
+  font-weight: 650;
+  letter-spacing: var(--theme-tracking-title, -0.016em);
 }
 
 .desc {
@@ -628,25 +627,29 @@ export default {
 }
 
 .enter-btn {
-  border: 1px solid rgba(237, 214, 168, 0.32);
-  border-radius: 10px;
-  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  min-height: 40px;
   width: 100%;
   padding: 0 12px;
-  color: #fff9ec;
+  color: #f5f5f7;
   cursor: pointer;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  background: linear-gradient(110deg, rgba(46, 130, 194, 0.78), rgba(181, 132, 66, 0.78));
-  transition: transform 0.18s ease, filter 0.18s ease;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: rgba(255, 255, 255, 0.14);
+  transition: transform 140ms var(--theme-ease-out, ease-out), background-color 160ms var(--theme-ease-out, ease-out), border-color 160ms var(--theme-ease-out, ease-out);
+}
+
+.enter-btn:active:not(:disabled) {
+  transform: scale(var(--theme-press-scale, 0.97));
+  transition-duration: 100ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
-
-.enter-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.14);
-}
+  .enter-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.34);
+  }
 }
 
 .camera-preview {

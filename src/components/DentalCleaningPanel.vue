@@ -205,7 +205,7 @@ onMounted(load)
   font-size: 20px;
 }
 .reminder-summary, .dental-empty, .dental-note, .dental-entry time {
-  color: #a9bfd5;
+  color: var(--theme-text-muted);
   font-size: 14px;
 }
 .reminder-summary, .dental-empty {
@@ -215,11 +215,11 @@ onMounted(load)
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
-  border-top: 1px solid #ffffff26;
+  border-top: 1px solid var(--theme-divider);
 }
 .dental-entry {
   padding: 10px 0;
-  border-bottom: 1px solid #ffffff1a;
+  border-bottom: 1px solid var(--theme-divider);
 }
 .dental-entry:last-child {
   padding-bottom: 0;
@@ -233,20 +233,24 @@ onMounted(load)
   overflow-wrap: anywhere;
 }
 .dental-panel button {
-  border: 0;
+  min-height: 36px;
+  border: 1px solid var(--theme-border);
   border-radius: 10px;
   padding: 8px 12px;
   white-space: nowrap;
-  color: #edf4ff;
-  background: #ffffff17;
+  color: var(--theme-text-soft);
+  background: var(--theme-control-surface);
+  font-weight: 500;
   cursor: pointer;
 }
 .dental-panel button.dental-primary, button.dental-primary {
-  border: 0;
+  min-height: 36px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  padding: 8px 12px;
-  color: #052433;
-  background: #5ce0c2;
+  padding: 8px 14px;
+  color: var(--theme-on-accent);
+  background: var(--theme-accent);
+  font-weight: 500;
   cursor: pointer;
 }
 button:disabled {
@@ -256,7 +260,7 @@ button:disabled {
 .dental-form {
   display: grid;
   gap: 12px;
-  color: #edf4ff;
+  color: var(--theme-text);
 }
 .dental-form label:not(.dental-toggle) {
   display: grid;
@@ -265,12 +269,13 @@ button:disabled {
 .dental-form input:not([type='checkbox']), .dental-form textarea {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid #94a3b84d;
+  min-height: 40px;
+  border: 1px solid var(--theme-border-strong);
   border-radius: 12px;
   padding: 9px 11px;
-  color: #edf4ff;
-  background: #122338;
-  color-scheme: dark;
+  color: var(--theme-text);
+  background: var(--theme-field-surface);
+  color-scheme: inherit;
 }
 .dental-form textarea {
   resize: vertical;
@@ -279,7 +284,19 @@ button:disabled {
   margin: 0;
 }
 .dental-error {
-  color: #fca5a5;
+  color: var(--theme-danger);
+}
+@media (max-width: 720px) {
+  .dental-panel button,
+  .dental-panel button.dental-primary,
+  button.dental-primary {
+    min-height: 44px;
+  }
+  .dental-form input:not([type='checkbox']),
+  .dental-form textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 @media (max-width: 540px) {
   .dental-header, .dental-entry {

@@ -727,14 +727,14 @@ watch(
 .details-shell {
   display: grid;
   gap: 14px;
-  color: #edf4ff;
+  color: var(--theme-text);
 }
 
 .details-card {
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgba(10, 26, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--theme-card-surface-muted);
+  border: 1px solid var(--theme-border);
   display: grid;
   gap: 12px;
 }
@@ -756,7 +756,7 @@ watch(
 .section-head p,
 .muted-tip {
   margin: 4px 0 0;
-  color: #9db3c8;
+  color: var(--theme-text-muted);
   font-size: 13px;
 }
 
@@ -768,8 +768,8 @@ watch(
 .selected-link-box {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--theme-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 32%, var(--theme-border));
 }
 
 .selected-link-info {
@@ -790,23 +790,23 @@ watch(
 }
 
 .link-badge {
-  background: rgba(39, 213, 164, 0.22);
-  color: #7bf0cc;
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .group-tag {
-  background: rgba(56, 189, 248, 0.18);
-  color: #bfe8ff;
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
 .code-tag {
-  background: rgba(255, 255, 255, 0.08);
-  color: #c7d6e5;
+  background: var(--theme-control-surface);
+  color: var(--theme-text-soft);
 }
 
 .occupied-tag {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fcd34d;
+  background: var(--theme-warning-soft);
+  color: var(--theme-warning);
 }
 
 .candidate-toolbar,
@@ -825,7 +825,7 @@ watch(
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #c9d8e8;
+  color: var(--theme-text-soft);
 }
 
 .candidate-list,
@@ -837,12 +837,12 @@ watch(
 .candidate-row {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(7, 20, 34, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--theme-card-surface);
+  border: 1px solid var(--theme-border);
 }
 
 .candidate-row.selected {
-  border-color: rgba(39, 213, 164, 0.5);
+  border-color: color-mix(in srgb, var(--theme-success) 52%, var(--theme-border));
 }
 
 .candidate-main {
@@ -854,14 +854,14 @@ watch(
 .detail-item-row {
   padding: 12px;
   border-radius: 14px;
-  background: rgba(7, 20, 34, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--theme-card-surface);
+  border: 1px solid var(--theme-border);
   display: grid;
   gap: 10px;
 }
 
 .detail-item-row.has-error {
-  border-color: rgba(248, 113, 113, 0.7);
+  border-color: var(--theme-danger);
 }
 
 .item-fields-grid {
@@ -874,7 +874,7 @@ watch(
   display: grid;
   gap: 4px;
   font-size: 12px;
-  color: #b7c9dc;
+  color: var(--theme-text-soft);
 }
 
 .field-wide {
@@ -883,12 +883,13 @@ watch(
 
 .input {
   width: 100%;
+  min-height: 38px;
   box-sizing: border-box;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid var(--theme-border-strong);
   border-radius: 10px;
   padding: 7px 10px;
-  background: rgba(8, 21, 35, 0.85);
-  color: #edf4ff;
+  background: var(--theme-field-surface);
+  color: var(--theme-text);
   font-size: 13px;
 }
 
@@ -897,12 +898,12 @@ watch(
 }
 
 .input-invalid {
-  border-color: #f87171;
+  border-color: var(--theme-danger);
 }
 
 .field-error,
 .inline-error {
-  color: #fca5a5;
+  color: var(--theme-danger);
   font-size: 12px;
   margin: 0;
 }
@@ -910,9 +911,9 @@ watch(
 .details-error-box {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  color: #fecaca;
+  background: var(--theme-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--theme-danger) 36%, transparent);
+  color: var(--theme-danger);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -926,31 +927,45 @@ watch(
 
 .filter-hint {
   font-size: 12px;
-  color: #9db3c8;
+  color: var(--theme-text-muted);
 }
 
 .mini-btn,
 .action-btn {
-  border: none;
   border-radius: 999px;
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
+  transition:
+    background-color 160ms var(--theme-ease-out, ease-out),
+    border-color 160ms var(--theme-ease-out, ease-out),
+    color 160ms var(--theme-ease-out, ease-out),
+    transform 100ms ease-out;
+}
+
+.mini-btn:active:not(:disabled),
+.action-btn:active:not(:disabled) {
+  transform: scale(var(--theme-press-scale, 0.97));
 }
 
 .mini-btn {
+  min-height: 32px;
   padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #e2edf8;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-control-surface);
+  color: var(--theme-text-soft);
 }
 
 .mini-btn.danger {
-  background: #fee2e2;
-  color: #b42318;
+  border-color: color-mix(in srgb, var(--theme-danger) 32%, transparent);
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger);
 }
 
 .mini-btn.active-btn {
-  background: rgba(39, 213, 164, 0.24);
-  color: #7bf0cc;
+  border-color: color-mix(in srgb, var(--theme-success) 36%, transparent);
+  background: var(--theme-success-soft);
+  color: var(--theme-success);
 }
 
 .link-btn {
@@ -958,9 +973,35 @@ watch(
 }
 
 .action-btn {
+  min-height: 38px;
   padding: 9px 18px;
-  background: linear-gradient(135deg, #1996ff, #27d5a4);
-  color: #fff;
+  border: 1px solid transparent;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mini-btn:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--theme-accent) 40%, var(--theme-border));
+    background: var(--theme-surface-hover);
+    color: var(--theme-text);
+  }
+
+  .mini-btn.danger:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--theme-danger) 52%, transparent);
+    background: color-mix(in srgb, var(--theme-danger) 18%, transparent);
+    color: var(--theme-danger);
+  }
+
+  .mini-btn.active-btn:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--theme-success) 52%, transparent);
+    background: color-mix(in srgb, var(--theme-success) 20%, transparent);
+    color: var(--theme-success);
+  }
+
+  .action-btn:not(:disabled):hover {
+    background: var(--theme-accent-strong);
+  }
 }
 
 button:disabled {
@@ -975,6 +1016,18 @@ button:disabled {
 
   .field-wide {
     grid-column: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .mini-btn,
+  .action-btn {
+    min-height: 44px;
   }
 }
 </style>

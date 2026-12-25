@@ -44,9 +44,9 @@
   --theme-text-soft: rgba(245, 245, 247, 0.86);
   --theme-text-muted: #babac4;
   --theme-text-inverse: #1d1d1f;
-  --theme-on-accent: #101116;
-  --theme-accent: #0a84ff;
-  --theme-accent-strong: #369aff;
+  --theme-on-accent: #ffffff;
+  --theme-accent: #0071e3;
+  --theme-accent-strong: #0068d8;
   --theme-accent-soft: rgba(10, 132, 255, 0.14);
   --theme-link: #69adff;
   --theme-link-hover: #91c4ff;
@@ -392,7 +392,7 @@ a:focus-visible,
 
 /* 星空页始终使用沉浸式深色画面，文字保持在深色背景上的反差。 */
 .star-page {
-  color: var(--theme-on-accent) !important;
+  color: #f5f5f7 !important;
 }
 
 .panel-head,

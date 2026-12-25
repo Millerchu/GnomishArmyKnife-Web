@@ -196,11 +196,13 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: var(--theme-chrome-blur);
   color: var(--theme-text);
   --system-dialog-color: var(--theme-warning);
+  --system-dialog-action-bg: var(--theme-accent);
 }
 
 .system-dialog-card.is-danger {
   --system-dialog-color: var(--theme-danger);
   --system-dialog-tint: var(--theme-danger-soft);
+  --system-dialog-action-bg: #d70015;
 }
 
 .system-dialog-card.is-success {
@@ -211,6 +213,7 @@ onBeforeUnmount(() => {
 .system-dialog-card.has-logout-icon {
   width: min(100%, 380px);
   align-items: center;
+  --system-dialog-action-bg: #d70015;
 }
 
 .has-logout-icon .system-dialog-copy p {
@@ -223,7 +226,7 @@ onBeforeUnmount(() => {
 
 .has-logout-icon .system-dialog-button.primary {
   border-color: transparent;
-  background: var(--theme-danger);
+  background: var(--system-dialog-action-bg);
   box-shadow: none;
 }
 
@@ -340,8 +343,8 @@ onBeforeUnmount(() => {
 }
 
 .system-dialog-button.primary {
-  border: 1px solid color-mix(in srgb, var(--system-dialog-color) 58%, transparent);
-  background: var(--system-dialog-color);
+  border: 1px solid color-mix(in srgb, var(--system-dialog-action-bg) 72%, transparent);
+  background: var(--system-dialog-action-bg);
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
   color: var(--theme-on-accent);
   font-weight: 600;

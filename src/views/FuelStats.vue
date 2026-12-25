@@ -217,14 +217,14 @@
                 <svg
                   class="amount-area-svg"
                   viewBox="0 0 360 190"
-                  preserveAspectRatio="none"
+                  preserveAspectRatio="xMidYMid meet"
                   role="img"
                   :aria-label="`${currentYearLabel}每月实付金额面积趋势图`"
                 >
                   <defs>
                     <linearGradient id="fuel-spend-area" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#ffb44a" stop-opacity="0.42" />
-                      <stop offset="100%" stop-color="#ffb44a" stop-opacity="0.02" />
+                      <stop offset="0%" stop-color="var(--theme-danger)" stop-opacity="0.32" />
+                      <stop offset="100%" stop-color="var(--theme-danger)" stop-opacity="0.02" />
                     </linearGradient>
                   </defs>
                   <line v-for="lineY in amountChartGridLines" :key="lineY" class="amount-chart-grid-line" x1="26" :y1="lineY" x2="338" :y2="lineY" />
@@ -2803,7 +2803,8 @@ export default {
 .amount-area-svg {
   display: block;
   width: 100%;
-  height: 190px;
+  height: auto;
+  aspect-ratio: 360 / 190;
   overflow: visible;
 }
 
@@ -2825,7 +2826,6 @@ export default {
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 5px 8px rgba(255, 159, 10, 0.18));
 }
 
 .amount-chart-point {
@@ -3486,7 +3486,7 @@ export default {
   }
 
   .amount-area-svg {
-    height: 184px;
+    height: auto;
   }
 
   .summary-card {
