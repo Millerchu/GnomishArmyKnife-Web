@@ -1275,7 +1275,7 @@ export default {
   height: 38px;
   border-radius: 11px;
   place-items: center;
-  color: var(--theme-accent);
+  color: var(--theme-link);
   background: var(--theme-accent-soft);
   font-size: 11px;
   font-weight: 600;
@@ -1371,6 +1371,7 @@ export default {
 }
 
 .notice-icon-button {
+  flex: 0 0 36px;
   width: 36px;
   border: 1px solid var(--theme-border);
   padding: 0;
@@ -1404,7 +1405,8 @@ export default {
 
 .notice-search {
   position: relative;
-  flex: 1 1 280px;
+  flex: 1 1 190px;
+  min-width: 0;
   max-width: 420px;
 }
 
@@ -1450,15 +1452,16 @@ export default {
 }
 
 .notice-select {
-  flex: 0 1 180px;
+  flex: 0 1 148px;
+  min-width: 0;
 }
 
 .notice-type-filter {
-  flex-basis: 122px;
+  flex: 0 0 112px;
 }
 
 .notice-priority-filter {
-  flex-basis: 138px;
+  flex: 0 0 128px;
 }
 
 .notice-search input:focus,
@@ -1538,6 +1541,7 @@ export default {
   align-content: start;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-auto-rows: max-content;
   gap: 10px;
   padding-right: 2px;
 }
@@ -1564,7 +1568,7 @@ export default {
 
 .requirement-card {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 8px;
   width: 100%;
@@ -1579,6 +1583,7 @@ export default {
 
 .notice-card-actions {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
@@ -1603,7 +1608,7 @@ export default {
 }
 
 .notice-quick-primary {
-  color: var(--theme-accent);
+  color: var(--theme-link);
   border-color: color-mix(in srgb, var(--theme-accent) 28%, var(--theme-border));
   background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-control-surface));
   font-weight: 650;
@@ -1777,7 +1782,7 @@ export default {
   flex: 0 0 auto;
   border-radius: 6px;
   place-items: center;
-  color: var(--theme-accent);
+  color: var(--theme-link);
   background: var(--theme-accent-soft);
   font-size: 10px;
   font-weight: 600;
